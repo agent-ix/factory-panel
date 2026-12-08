@@ -27,16 +27,16 @@ factory-panel is a Claude Code mod that keeps the state of an Agent IX factory i
 ### 2.1 In Scope
 
 - The ambient view: a one-row band above the prompt in the classic terminal layout and docked panes in the fullscreen layout.
-- The detail views (Factory, Focus, Work, Escalations, Message, Team) and how a person opens, switches and closes them.
-- Features and scopes the ambient view can show, how an agent or the user selects them, and the automatic defaults taken from the relay.
-- The files under `~/.ix/factory-panel/` that hold an agent's declaration and a user's choices.
+- The detail views (Factory, Scope, Work, Escalations, Message, Team) and how a person opens, switches and closes them.
+- Features and scopes the ambient view can show, how a program scope or the user selects them, and the automatic defaults taken from the relay.
+- The files under `~/.ix/factory-panel/` that hold a user's choices.
 - How the mod finds the factory's metrics endpoints.
 - The commands, help text and documentation a person uses to learn all of the above.
-- The Focus card of 0.7.0: progress per project, initiatives with their projects nested beneath, honest roll-up totals, and source errors folded into one footer warning icon.
+- The Scope card of 0.7.0: progress per project, initiatives with their projects nested beneath, honest roll-up totals, and source errors folded into one footer warning icon.
 - The Work tab of 0.8.0 (leads, their tickets and merges) and the Team tab's review, flow and retro-health additions, its teams by Linear key, its daily rows of completed issues and merged PRs and the coverage of its tiles.
 - The fleet’s hosts on the Team tab: each host’s lanes by state, CPU, finished work per hour and shortfall of ready work, read without writing anything.
 - The review, spec and gate events in the Work tab's Recent list, the work cell of the band, and the shared reads of the leads' work reports that show which leads could not be read.
-- The reads of 0.7.1: one combined progress call for the projects of a focus, a shared memory of selectors ix-board cannot answer, Linear-backed reads at most once in 30 minutes, and no read of what is not on screen.
+- The reads of 0.7.1: one combined progress call for the projects of a scope, a shared memory of selectors ix-board cannot answer, Linear-backed reads at most once in 30 minutes, and no read of what is not on screen.
 
 ### 2.2 Out of Scope
 
@@ -46,22 +46,22 @@ factory-panel is a Claude Code mod that keeps the state of an Agent IX factory i
 | Changing tickets or project state other than resolving or hiding escalations and sending relay announcements | Linear and ix-board own tracker writes. |
 | Mouse interaction in the classic layout | The terminal does not capture the mouse there; every action has a keyboard path. |
 | Per-user theming of the views | The shared style layer in `docs/STYLE.md` is deliberate and uniform. |
-| A named-focus field in ix-board | A focus is named by its lead's summary; ix-board owns its data model. |
+| Defining or storing scopes | ix-board owns scopes: `ix-board scope set` writes them, `ix-board scope resolve` names them; the mod only reads them. |
 | Role scores on the Team tab (FR-031 of 0.9.0, removed) | The rules the evaluation scores have no captured data. |
-| Writing anything to relay or Linear about focuses, fixing ix-board data or errors, per-ticket drill-down | Linear owns initiatives and projects, ix-board owns its own failures; the mod only reads and shows progress per selector. |
+| Writing anything to relay or Linear about scopes, fixing ix-board data or errors, per-ticket drill-down | Linear owns initiatives and projects, ix-board owns its own failures; the mod only reads and shows progress per selector. |
 | A new relay protocol | The mod reads `agent-msg whoami` and `agent-msg work` as they are. |
-| Roles as plugin configuration, including dynamic roles | Skills select features; the mod chooses nothing by role and draws nothing about roles. Dynamic role configuration is a possible later step. |
+| Roles as plugin configuration, including dynamic roles | Program scopes and the user select features; the mod chooses nothing by role and draws nothing about roles. Dynamic role configuration is a possible later step. |
 | Running in non-interactive (`-p`) sessions | There is no surface to draw on and nobody to ask. |
 
 ## 3. System Overview
 
 ### 3.1 Users
 
-Users are described by what they look at, not by a role in the mod; a skill or the user selects the features that fit.
+Users are described by what they look at, not by a role in the mod; the program scope or the user selects the features that fit.
 
 - **Someone who coordinates**: watches the whole factory (all hosts, the teams and their leads, escalations).
-- **Someone who leads one project**: watches this machine, their own focus and their lanes.
-- **Someone who plans**: watches progress, the ready queue and blockers of their own focus.
+- **Someone who leads one project**: watches this machine, their own scope and their lanes.
+- **Someone who plans**: watches progress, the ready queue and blockers of their own scope.
 
 ### 3.2 Layouts and how a person engages
 
@@ -89,12 +89,12 @@ Two engine facts shape the design. The arrow keys at an empty prompt open the en
 | US-004 | Set up once | [US-004](usecase/US-004-set-up-once.md) |
 | US-005 | Trust what I see | [US-005](usecase/US-005-trust-what-i-see.md) |
 | US-006 | The same in both layouts | [US-006](usecase/US-006-both-layouts.md) |
-| US-007 | See only my own focus | [US-007](usecase/US-007-own-focus.md) |
+| US-007 | See only my own scope | [US-007](usecase/US-007-own-scope.md) |
 | US-008 | See the teams under me | [US-008](usecase/US-008-coordinator-teams.md) |
-| US-009 | Let a skill select the features | [US-009](usecase/US-009-select-features.md) |
+| US-009 | Let an agent set what the panel shows | [US-009](usecase/US-009-agent-sets-the-scope.md) |
 | US-010 | Choose what to display | [US-010](usecase/US-010-choose-display.md) |
-| US-011 | Keep my focus progress when one source fails | [US-011](usecase/US-011-focus-survives-bad-data.md) |
-| US-012 | Know why this focus is shown and name it | [US-012](usecase/US-012-know-why-and-name-a-focus.md) |
+| US-011 | Keep my scope progress when one source fails | [US-011](usecase/US-011-scope-survives-bad-data.md) |
+| US-012 | Know why this scope is shown and choose one | [US-012](usecase/US-012-know-why-and-choose-a-scope.md) |
 | US-013 | See initiatives with their projects and trust the numbers | [US-013](usecase/US-013-see-initiatives-with-their-projects.md) |
 
 ### 4.2 Functional Requirements
@@ -111,16 +111,16 @@ Two engine facts shape the design. The arrow keys at an empty prompt open the en
 | FR-008 | Help and documentation | [FR-008](functional/FR-008-help-and-docs.md) |
 | FR-009 | Band cells and digits | [FR-009](functional/FR-009-band-cells.md) |
 | FR-010 | Features | [FR-010](functional/FR-010-features.md) |
-| FR-011 | Feature selection by an agent | [FR-011](functional/FR-011-feature-declaration.md) |
+| FR-011 | Program scope | [FR-011](functional/FR-011-program-scope.md) |
 | FR-012 | Selection precedence | [FR-012](functional/FR-012-selection-precedence.md) |
-| FR-013 | Scoping hosts, focus and teams | [FR-013](functional/FR-013-scoping.md) |
+| FR-013 | Scoping hosts, scope and teams | [FR-013](functional/FR-013-scoping.md) |
 | FR-014 | User choice of display | [FR-014](functional/FR-014-user-choice.md) |
 | FR-015 | Files kept under the ix home | [FR-015](functional/FR-015-own-files.md) |
 | FR-016 | Isolated selectors and partial progress | [FR-016](functional/FR-016-isolated-selectors.md) |
 | FR-017 | Last good progress | [FR-017](functional/FR-017-last-good-progress.md) |
 | FR-018 | Source errors visible and not fatal | [FR-018](functional/FR-018-errors-visible-not-fatal.md) |
-| FR-019 | Focus mode banner | [FR-019](functional/FR-019-focus-mode-banner.md) |
-| FR-020 | Focus choice | [FR-020](functional/FR-020-named-focus-resolution.md) |
+| FR-019 | Scope banner | [FR-019](functional/FR-019-scope-banner.md) |
+| FR-020 | Scope choice | [FR-020](functional/FR-020-scope-choice.md) |
 | FR-021 | Initiative expansion | [FR-021](functional/FR-021-initiative-expansion.md) |
 | FR-022 | Initiative roll-up and honest totals | [FR-022](functional/FR-022-initiative-rollup-and-honest-totals.md) |
 | FR-023 | Nested initiative display | [FR-023](functional/FR-023-nested-initiative-display.md) |

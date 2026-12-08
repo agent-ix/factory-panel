@@ -13,8 +13,8 @@ relationships:
 ## Story
 
 **As a** user of the mod
-**I want** to override the automatic view by choosing modules, focus, teams and hosts
-**So that** I see what I care about even when a skill or the default chose otherwise.
+**I want** to override the automatic view by choosing modules, scope, teams and hosts
+**So that** I see what I care about even when the program scope or the default chose otherwise.
 
 ## Context
 
@@ -22,8 +22,8 @@ Automatic is the default because the relay already supplies status and identity.
 
 ## Acceptance Examples (Illustrative)
 
-### US-010-EX-1: Looking at one focus
+### US-010-EX-1: Looking at one scope
 
-- **Given** the view shows this session's own focus
-- **When** the user types `/factory focus <name>`
-- **Then** the band follows the chosen focus until the user resets it
+- **Given** the view shows the program's scope
+- **When** the user types `/factory scope <name>`
+- **Then** the pane and the band follow the chosen scope until the user types `/factory reset`

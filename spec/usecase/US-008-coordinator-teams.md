@@ -20,12 +20,12 @@ relationships:
 
 ## Context
 
-A coordinator cares about all hosts; a single code lead cares only about its own machine's resources. The mod does not know which of these a session is. The coordinator's skill selects the wider scope.
+A coordinator cares about all hosts; a single code lead cares only about its own machine's resources. The mod does not know which of these a session is. The coordinator chooses the wider view with `/factory hosts all` and `/factory teams`, and its program's scope ([FR-011](../functional/FR-011-program-scope.md)) sets what the Scope pane shows.
 
 ## Acceptance Examples (Illustrative)
 
 ### US-008-EX-1: Coordinator view
 
-- **Given** a coordinator's skill selected all hosts and the leads grouped by team
+- **Given** a coordinator chose all hosts and the teams under it
 - **When** the band draws
 - **Then** it covers all hosts and groups the leads under their teams

@@ -24,7 +24,7 @@ relationships:
 
 ## Context
 
-The mod used to offer `/band`, `/factory`, `/focuses`, `/escalations`, `/relay` and `/team`, plus settings. Users could not tell which to type, and the help listed commands without saying what a person was trying to do.
+The mod used to offer `/band`, `/factory`, `/escalations`, `/relay`, `/team` and a command per other view, plus settings. Users could not tell which to type, and the help listed commands without saying what a person was trying to do.
 
 ## Acceptance Examples (Illustrative)
 

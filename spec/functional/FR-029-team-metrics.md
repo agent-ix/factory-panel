@@ -58,10 +58,10 @@ The Team view SHALL show, for each selected team ([Selected teams](#selected-tea
 ### Selected teams
 
 - The selected teams SHALL be the same for the rows, the retro health, the widget and the band's team cell.
-- Where the teams are chosen, by the user's teams choice or else a session declaration ([FR-012](./FR-012-selection-precedence.md)), the selected teams SHALL be those, whatever the focus is: `all` or a name. A `teams` choice of `all` selects no team in particular.
-- Where no teams are chosen, the selected teams SHALL be the session's own team, for the focus `all` and a chosen focus alike; a focus SHALL NOT select any.
+- Where the teams are chosen, by the user's teams choice ([FR-012](./FR-012-selection-precedence.md)), the selected teams SHALL be those, whatever the scope is: `all` or refs. A `teams` choice of `all` selects no team in particular.
+- Where no teams are chosen, the selected teams SHALL be the session's own team, for the scope `all` and refs alike; a scope SHALL NOT select any.
 - Where no teams are chosen and `agent-msg whoami` fails, no team is selected.
-- The leads the Work and Focus views read follow the focus, not this rule.
+- The leads the Work and Scope views read follow the scope, not this rule.
 - A team with a key that is not among the selected teams SHALL NOT be drawn. The selected teams SHALL be drawn in the order of the selection.
 - With no team selected, every team SHALL be drawn, those with a key first.
 - An exporter id with no team key cannot be matched to a selected team. Where a team is selected, each SHALL be drawn after the selected teams as one closed line, its id, `no team key` and its `○` where something is missing, which opens and closes its figures.
@@ -97,7 +97,7 @@ The Team view SHALL show, for each selected team ([Selected teams](#selected-tea
 
 - The mod SHALL read each selected team's department classes with `ix-board --json retro delta --config ~/.local/state/team-retro/<team>/config.json`, which reads the stored snapshots and makes no network call, for the selected teams, once every 5 minutes while the view is on screen ([FR-027](./FR-027-fetch-only-on-screen.md)).
 - The mod SHALL place each metric of the delta in the class the answer's `class` field names (ix-board 0.11.0 and later), and SHALL keep no table of its own of which metric belongs to which class.
-- The read SHALL wait until the session knows its teams, and a changed focus or teams choice SHALL make the retro health due again.
+- The read SHALL wait until the session knows its teams, and a changed scope or teams choice SHALL make the retro health due again.
 - Each selected team SHALL have exactly one health line, with or without data: `◔ Health  retro <age> ▸` where the delta has classes, and `○ Health  no retro ▸` otherwise. With several teams the line SHALL name its team.
 - The `◔` SHALL be red where any metric regresses, otherwise amber where a class has a metric with no value, inactive where no class has any value, and green otherwise.
 - Before the first read the view SHALL read `○ Health  reading`, and where a read found no team to ask for, `○ Health  no team`.
@@ -143,7 +143,7 @@ The Team view SHALL show, for each selected team ([Selected teams](#selected-tea
 | FR-029-AC-33 | A selected team with no series is its key and the `○`, which says why, and why an exporter id with no key cannot be told apart. | Test |
 | FR-029-AC-34 | The widget and the band team cell read the selected teams’ tickets closed, the widget a lower bound where one of them has no series, and `—` where no selected team has any. | Test |
 | FR-029-AC-35 | With a stage coverage of 0 and no age above zero no oldest age is drawn; below 1 with an age it reads `≥`; with every stage covered it reads exactly. | Test |
-| FR-029-AC-36 | A teams choice or declaration selects the Team view's teams under the focus `all` and a name; with none chosen each of those selects the session's own team. | Test |
+| FR-029-AC-36 | A teams choice selects the Team view's teams under the scope `all` and under refs; with none chosen each of those selects the session's own team. | Test |
 | FR-029-AC-37 | The team’s `○` lists each missing figure, `more`’s included, with why: no series published, no current sample, or an age not measured. | Test |
 | FR-029-AC-38 | At 60 columns every figure, `more`'s and the opened keyless rows' too, has its sparkline in one column, and at 90 columns in one of two columns a grid cell apart. | Test |
 | FR-029-AC-39 | A series with samples for part of the last 6 hours has `·` in each cell with none, between samples as before them. | Test |

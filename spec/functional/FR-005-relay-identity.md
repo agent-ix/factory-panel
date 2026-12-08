@@ -16,7 +16,7 @@ The mod SHALL read the session's identity from the relay to scope what it shows,
 
 ## Behavior
 
-- The mod SHALL read the host, team and focus of the session from `agent-msg whoami` and `agent-msg work`.
+- The mod SHALL read the host, team and lane scope of the session from `agent-msg whoami` and `agent-msg work`.
 - Where the output of `agent-msg whoami` is unreadable or has no `host:team:segment` form, the mod SHALL treat the identity as not detected.
 - The mod SHALL NOT interpret the third segment of the address.
 - The mod SHALL NOT ask a question at session start.
@@ -35,5 +35,5 @@ The mod SHALL read the session's identity from the relay to scope what it shows,
 
 ## Dependencies
 
-- **Upstream**: [US-004](../usecase/US-004-set-up-once.md), [US-007](../usecase/US-007-own-focus.md)
+- **Upstream**: [US-004](../usecase/US-004-set-up-once.md), [US-007](../usecase/US-007-own-scope.md)
 - **Superseded by**: [FR-012](FR-012-selection-precedence.md)

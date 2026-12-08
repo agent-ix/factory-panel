@@ -32,8 +32,8 @@ The mod SHALL read a source only while something on screen draws its data.
 - The mod SHALL redraw its sites at least every 15 seconds, or every `refreshSeconds` where that is shorter, so that a view that stays on screen keeps being read.
 - The mod SHALL start no read from a timer or from session start other than through a drawing, except the identity lookup of an interactive session at start.
 - A session that is not interactive SHALL run no identity lookup and no read.
-- A typed `/factory show` or choice command, and a choice made in the Work view's header, reads the focus source once, through the same 30 minute gate, although no view draws it ([FR-014](./FR-014-user-choice.md)).
-- A read of the focus source names its choices after the lead reports are in, through the gates of [FR-020](./FR-020-named-focus-resolution.md).
+- A typed `/factory show` or choice command, and a choice made in the Work view's header, reads the scope source once, through the same 30 minute gate, although no view draws it ([FR-014](./FR-014-user-choice.md)).
+- A read of the scope source names its refs through the gates of [FR-020](./FR-020-scope-choice.md).
 
 ### A terminal nobody can see
 
@@ -44,7 +44,7 @@ The engine draws into a terminal whether or not it can be seen, so for a drawing
 - In tmux (`TMUX_PANE` is set) the mod SHALL ask `tmux display-message` for the pane, and the pane is off view only where no client is viewing its window, or another pane is zoomed over it, and no control mode client is attached. With several clients attached, one that views the window is enough.
 - The mod SHALL count the pane on view where `TMUX_PANE` is set but `TMUX` is not, or `TERM_PROGRAM` is set to something other than `tmux`, since the variable is then left over from another terminal.
 - The mod SHALL count the pane on view where neither or both of herdr and tmux are set, where the command fails or takes more than 3 seconds, where its answer does not say, and where `FACTORY_PANEL_VIEW_CHECK` is `off`.
-- The mod SHALL run the check only when a drawn view has a read due of a source other than the selection, at most once in 15 seconds, and as one command. The selection is the local declaration and choice files, and is read without the check.
+- The mod SHALL run the check only when a drawn view has a read due of a source other than the selection, at most once in 15 seconds, and as one command. The selection is the choice file, the identity lookup and `ix-board program show`, and is read without the check.
 - The `r` key SHALL read without the check, since the person pressed it.
 
 ### What each view reads
@@ -53,48 +53,49 @@ The engine draws into a terminal whether or not it can be seen, so for a drawing
 |------|---------|
 | Factory pane | selection, Prometheus machines, `herdr api snapshot`, `agent-msg doctor`; `ix-board agents` while its ix-board chip is open |
 | Factory widget | Prometheus machines, `herdr api snapshot`, `agent-msg doctor` |
-| Focus pane | selection, focus |
-| Work pane | selection, `agent-msg work` reports, `agent-msg work events`, lane states (Prometheus fleet series), `ix-board issues`; under a chosen focus its focus status; with a lead open the project names; with Recent open the focus; with the focus list open the focus choices ([FR-028](./FR-028-work-tab.md)) |
-| Work widget | selection, `agent-msg work` reports; under a chosen focus its focus status and `ix-board issues` |
+| Scope pane | selection, scope |
+| Work pane | selection, `agent-msg work` reports, `agent-msg work events`, lane states (Prometheus fleet series), `ix-board issues`; with refs shown their scope status; with a lead open the project names; with Recent open the scope ([FR-028](./FR-028-work-tab.md)) |
+| Work widget | selection, `agent-msg work` reports; with refs shown their scope status and `ix-board issues` |
 | Escalations pane | `agent-msg escalations`, and `escalation show` of the rows of the shown view, the open rows and the selected row, where their detail is not held |
-| Message pane | `agent-msg log`, and the lead list `agent-msg who` the Focus and Work views share |
+| Message pane | `agent-msg log`, and the lead list `agent-msg who` the Scope and Work views share |
 | Team pane | selection, Prometheus team series, `ix-board retro delta`, fleet capacity (Prometheus fleet series and `ix-board fleet ledger query`) |
 | Team widget | selection, Prometheus team series, `ix-board retro delta` |
 | Band cells `health`, `local`, `agents`, `spend` | Prometheus machines |
-| Band cells `focus`, `queue` | focus |
-| Band cell `lead` | focus, `ix-board agents` |
+| Band cells `scope`, `queue` | scope |
+| Band cell `lead` | scope, `ix-board agents` |
 | Band cell `lanes` | `ix-board agents` |
-| Band cell `work` | focus, `agent-msg work` reports, `ix-board issues` |
+| Band cell `work` | scope, `agent-msg work` reports, `ix-board issues` |
 | Band cell `attention` | `agent-msg escalations` |
 | Band cell `relay` | `agent-msg doctor` |
 | Band cell `team` | Prometheus team series |
 
 - The band SHALL read the sources of every module it is selected to show, including a module that has nothing to say and draws no cell, and the selection.
-- The focus and the work reports share their reads of the leads, so a lead's report just read for one is not read again for the other ([FR-030](./FR-030-lead-report-reads.md)).
+- The scope and the work reports share their reads of the leads, so a lead's report just read for one is not read again for the other ([FR-030](./FR-030-lead-report-reads.md)).
 - The Message pane SHALL read `agent-msg log` for 14 days, at most 2000 messages, once in a session, and afterwards only the minutes since its last read that answered and one more, at most 500 messages, keeping the 30 newest broadcasts. An answer of 500 messages SHALL be followed at once by the full read, whose broadcasts replace those held.
-- The Message, Focus and Work views SHALL share one `agent-msg who` for 60 seconds; the refresh key of the Focus or Work view reads it anew.
+- The Message, Scope and Work views SHALL share one `agent-msg who` for 60 seconds; the refresh key of the Scope or Work view reads it anew.
 - The Escalations pane SHALL read the detail of a row once, and again when its status moves, at most 4 `escalation show` at once; a row of another view whose detail is not held is read when it is shown or selected. Until its detail is read an open row SHALL be drawn as being read, and SHALL be neither resolved nor counted as having no recommendation.
 
 ### How often
 
 | Source | Interval while on screen |
 |--------|--------------------------|
-| selection (declaration and choice files), Prometheus machines | `refreshSeconds` |
+| selection (choice file and identity), Prometheus machines | `refreshSeconds` |
+| `ix-board program show` | 30 seconds |
 | `herdr api snapshot`, `agent-msg doctor` | 60 seconds, or `refreshSeconds` where that is longer |
-| `ix-board agents`, escalations, escalation detail, relay broadcasts, work reports, fleet capacity, lane states, the Work view's project names and focus choices | 60 seconds |
+| `ix-board agents`, escalations, escalation detail, relay broadcasts, work reports, fleet capacity, lane states, the Work view's project names | 60 seconds |
 | work events | 30 seconds |
-| focus | 2 minutes |
+| scope | 2 minutes |
 | team series, `ix-board retro delta` | 5 minutes |
 | `ix-board issues` | asked of the shared gate every 60 seconds, which runs it as [FR-028](./FR-028-work-tab.md) says |
 
 - The mod SHALL read a source at once when a view that draws it comes on screen and the data is older than the interval.
 - Opening a view by command or band digit SHALL force no read.
 - The `r` key of a view SHALL read that view's sources at once, except that `ix-board agents` is read only while its chip is open and only once 60 seconds have passed since its last read.
-- The mod SHALL say that a team of the `teams` choice matched nothing only where both the focus reports and `ix-board agents` for that team have been read, so a band that reads only one of them says nothing about it.
+- The mod SHALL say that a team of the `teams` choice matched nothing only where both the lead reports and `ix-board agents` for that team have been read, so a band that reads only one of them says nothing about it.
 - A source that fails SHALL be next read after twice its interval, doubling with each further failure to at most 5 minutes, or its interval where that is longer, and SHALL return to its interval after a read that answers.
 - A read that answers more slowly than its limit SHALL NOT count as a failure: the next read of that source SHALL be due after one and a half times its interval, and slow answers in a row SHALL NOT stretch it further. The limits are 5 seconds for herdr, escalations and relay broadcasts, 10 seconds for `agent-msg doctor`, and for Prometheus (the machines, team series, fleet capacity and lane states) four times the median of that source's last 64 reads, and at least 2.5 seconds. Prometheus is across the LAN and several hosts are on wifi, so a slow answer is normal there.
 - While `agent-msg whoami` has not said who the session is, the mod SHALL ask it again with the same doubling, from `refreshSeconds` to 5 minutes; a command SHALL ask at once.
-- A changed focus or teams value SHALL make the focus, `ix-board agents`, work report, `ix-board issues`, project name, focus choice and `ix-board retro delta` reads due at the next drawing.
+- A changed scope or teams value SHALL make the scope, `ix-board agents`, work report, `ix-board issues`, project name and `ix-board retro delta` reads due at the next drawing.
 - The Linear-backed reads of `ix-board` stay held by their own 30 minute gate ([FR-025](./FR-025-per-project-last-good.md)); this requirement only decides when the mod asks.
 - `ix-board agents` reads herdr and makes no Linear call: the sessions of a machine SHALL share one read of it for 60 seconds through `~/.ix/factory-panel/agents-gate.json`, a file of its own beside the Linear gate, and Linear's rate limit SHALL neither hold it nor be set by it. A read is stamped when it starts and is asked again 5 seconds before its 60 seconds are up, so a read that takes seconds does not make the next ask find it fresh.
 - The mod SHALL make no Prometheus read before the metrics address is known ([FR-007](./FR-007-endpoint-discovery.md)), and SHALL NOT count a drawing before then as a failed read.
@@ -117,13 +118,13 @@ The mod SHALL count what it reads, so that how much it reads can be stated and c
 | Factory pane, ix-board chip open, Linear rate limited, 1 hour | none while the limit holds, else 2 (30 minutes old) | at most 61 `ix-board agents`, none held by the limit |
 | Escalations pane, 100 escalations of which 10 open, 10 minutes | 100 `escalation show`, all at once | at most 10, at most 4 at once |
 | Band of the attention cell, the same 100, 10 minutes | 100 `escalation show` | none |
-| Focus pane, a chosen focus Linear names, 11 leads, 30 minutes | 11 `work show` every 2 minutes | none |
-| Focus pane, 11 leads, 1 hour | 330 `work show` | at most 77 |
+| Scope pane, a chosen scope Linear names, 11 leads, 30 minutes | 11 `work show` every 2 minutes | none |
+| Scope pane, 11 leads, 1 hour | 330 `work show` | at most 77 |
 | Message pane, 1 hour | 60 reads of 14 days of the log | 1 read of 14 days, at most 60 of the minutes since |
-| Message and Focus panes, 1 hour | 90 `agent-msg who` | at most 61 |
+| Message and Scope panes, 1 hour | 90 `agent-msg who` | at most 61 |
 | Team pane, 1 hour | 60 reads of the team series | at most 13 |
 | Factory pane, Prometheus answering in 3 seconds, 10 minutes | 6 reads (each doubled the wait) | at least 30 reads, none failed |
-| Focus pane in herdr, on view, 20 minutes | 80 view checks | at most 11 |
+| Scope pane in herdr, on view, 20 minutes | 80 view checks | at most 11 |
 | Factory pane behind another herdr tab, 1 hour | 240 view checks and no other read | the same, the skipped reads counted off view |
 
 ## Constraints
@@ -152,11 +153,11 @@ The mod SHALL count what it reads, so that how much it reads can be stated and c
 | FR-027-AC-12 | The `r` key reads at once while the source is backed off and within its interval. | Test |
 | FR-027-AC-13 | Opening a view by command runs no read for data the mod already holds. | Test |
 | FR-027-AC-14 | With `agent-msg whoami` failing for 6 minutes it runs at most 6 times, and a command runs it at once. | Test |
-| FR-027-AC-15 | A teams value changed by a declaration file reads the lanes again before their interval is up. | Test |
+| FR-027-AC-15 | A teams value changed in the choice file reads the lanes again before their interval is up. | Test |
 | FR-027-AC-16 | In a real session the log of commands run and queries made shows reads while the panel is open, only the shown tab's after switching tabs, and none once the panel is closed. | Demonstration |
 | FR-027-AC-17 | A view drawn while the metrics address is still being looked up sends no Prometheus query, and reads as soon as the address is known, without waiting out a backed off interval. | Test |
 | FR-027-AC-18 | With its ix-board chip open, the `r` key of the Factory view reads `ix-board agents` again once 60 seconds have passed since its last read, and not before. | Test |
-| FR-027-AC-19 | No `team X matched nothing` note is drawn unless both the focus reports and `ix-board agents` for team X have been read. | Test |
+| FR-027-AC-19 | No `team X matched nothing` note is drawn unless both the lead reports and `ix-board agents` for team X have been read. | Test |
 | FR-027-AC-20 | A herdr snapshot counts the session off view only where its panes are all on tabs other than the focused one or under another zoomed pane; every pane of the focused tab counts on view. | Test |
 | FR-027-AC-21 | A herdr or tmux command that fails, or an answer that does not say, leaves a drawn view reading. | Test |
 | FR-027-AC-22 | A tmux answer counts the pane off view where no client views its window or another pane is zoomed over it, and on view where any one of several attached clients views it. | Test |
@@ -173,12 +174,12 @@ The mod SHALL count what it reads, so that how much it reads can be stated and c
 | FR-027-AC-33 | With the chip open for an hour while Linear's rate limit holds, `ix-board agents` runs at least 50 and at most 61 times, no gate outcome is a backoff and no Linear spend is sampled; an answer another session read 30 seconds ago is used without a read; an `ix-board agents` that takes 8 seconds still runs at least 55 times in the hour, and only `agents-gate.json` is written for it. | Test |
 | FR-027-AC-34 | With 100 escalations of which 10 are open, the Escalations pane runs exactly 10 `escalation show` in 10 minutes, at most 4 at once, and Resolve all offers the 10 recommendations; an open row whose detail is not yet read is drawn as being read, and neither Resolve all nor its own resolve sends it or counts it as having no recommendation. | Test |
 | FR-027-AC-35 | A band of the attention cell alone runs `agent-msg escalations` and no `escalation show`. | Test |
-| FR-027-AC-36 | A chosen focus that Linear names, with 10 more leads listed, is drawn in 30 minutes without a `work show`. | Test |
-| FR-027-AC-37 | The Focus pane with 11 leads runs at most 77 `work show` in an hour, and the refresh key reads every lead at once. | Test |
-| FR-027-AC-38 | The Message pane reads 14 days of the log once in an hour and otherwise at most 60 times the minutes since; with the Focus pane beside it `agent-msg who` runs at most 61 times in the hour; a later read that reaches its 500 messages is followed at once by a full read. | Test |
+| FR-027-AC-36 | A chosen scope that Linear names, with 10 more leads listed, is drawn in 30 minutes without a `work show`. | Test |
+| FR-027-AC-37 | The Scope pane with 11 leads runs at most 77 `work show` in an hour, and the refresh key reads every lead at once. | Test |
+| FR-027-AC-38 | The Message pane reads 14 days of the log once in an hour and otherwise at most 60 times the minutes since; with the Scope pane beside it `agent-msg who` runs at most 61 times in the hour; a later read that reaches its 500 messages is followed at once by a full read. | Test |
 | FR-027-AC-39 | The Team pane reads its series at most 13 times in an hour. | Test |
 | FR-027-AC-40 | A Prometheus that answers every query in 3 seconds is read at least 30 times in 10 minutes with `refreshSeconds` 15, with no failure and at most one slow answer. | Test |
-| FR-027-AC-41 | The Focus pane on view in herdr runs at most 11 view checks in 20 minutes while its focus is read at least 9 times. | Test |
+| FR-027-AC-41 | The Scope pane on view in herdr runs at most 11 view checks in 20 minutes while its scope is read at least 9 times. | Test |
 | FR-027-AC-42 | A Factory pane behind another herdr tab for an hour runs at most 241 view checks, no Prometheus call, no `agent-msg doctor` and no `ix-board`, and the meter counts the skipped Prometheus reads as off view. | Test |
 
 ## Dependencies

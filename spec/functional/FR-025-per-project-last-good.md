@@ -32,11 +32,11 @@ The mod SHALL key last-good records by project id, remember which projects belon
 - The mod SHALL NOT keep a progress record of an initiative.
 - Whenever an initiative is resolved, the mod SHALL store its project ids and names in the reserved top-level key `initiatives` of `progress.json`, under the initiative id where known and the name otherwise, with `at_ms` and `seen_ms`.
 - The mod SHALL prune an `initiatives` entry whose `seen_ms` is older than 24 hours.
-- The mod SHALL read the progress of a focus at most once in 30 minutes across all sessions on the machine, through the shared gate file `linear-gate.json`.
+- The mod SHALL read the progress of a scope at most once in 30 minutes across all sessions on the machine, through the shared gate file `linear-gate.json`.
 - A cached progress refresh that another version of the mod made, without the tickets and activity this one keeps, SHALL be read again at once, so that a session running an older build cannot leave a newer one without them. A refresh held after a failure, one another session is reading, and every read under a rate limit SHALL be left to their hold.
 - The mod SHALL hold every other gated read of Linear to the same 30 minutes. `ix-board agents` reads herdr and makes no Linear call: it is shared for 60 seconds and is not held by Linear's rate limit ([FR-027](./FR-027-fetch-only-on-screen.md)).
 - A refresh with a failed project, initiative, milestone, ticket or roadmap read SHALL be kept for the same 30 minutes.
-- Where a source error cut a refresh short, the mod SHALL NOT call ix-board for that focus again for 5 minutes.
+- Where a source error cut a refresh short, the mod SHALL NOT call ix-board for that scope again for 5 minutes.
 - Where ix-board is not called during those 5 minutes, the mod SHALL mark the outcome as earlier.
 - The mod SHALL ask ix-board again at the first poll after those 5 minutes.
 - Where a gated read fails outright with no rate limit, the mod SHALL hold it for 5 minutes and keep showing its error meanwhile.

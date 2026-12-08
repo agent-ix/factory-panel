@@ -33,7 +33,7 @@ In the classic layout the mod SHALL open the detail as a popup above the prompt 
 | FR-004-AC-3 | The popup shows the keys to switch, refresh and close on screen. | Test |
 | FR-004-AC-4 | No hotkey in the band or in any view is an arrow key. | Test |
 | FR-004-AC-5 | In a real classic session Esc closes the popup and the prompt has the keyboard again. | Demonstration |
-| FR-004-AC-6 | In a real fullscreen session `/factory focus` focuses the docked Focus tab. | Demonstration |
+| FR-004-AC-6 | In a real fullscreen session `/factory scope` focuses the docked Scope tab. | Demonstration |
 
 ## Dependencies
 

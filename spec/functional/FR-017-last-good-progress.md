@@ -61,15 +61,15 @@ The mod SHALL keep the last successful progress of each selector and show it, ma
 
 ## Superseded in 0.7.0
 
-[FR-025](./FR-025-per-project-last-good.md) keys project records by project id and drops the focus-level record. The focus-level bullets and the criteria listed below were removed from this requirement. Every other rule of this requirement remains.
+[FR-025](./FR-025-per-project-last-good.md) keys project records by project id and drops the scope-level record. The scope-level bullets and the criteria listed below were removed from this requirement. Every other rule of this requirement remains.
 
 | Removed | Replaced by |
 |---------|-------------|
-| FR-017-AC-12 (focus-level record written) | dropped; an initiative is a roll-up and has no record of its own, see FR-025-AC-6 |
-| FR-017-AC-13 (focus-level stand-in when all calls fail) | FR-025-AC-2 and FR-025-AC-8 |
-| FR-017-AC-14 (focus-level key mismatch) | dropped with the focus-level record |
+| FR-017-AC-12 (scope-level record written) | dropped; an initiative is a roll-up and has no record of its own, see FR-025-AC-6 |
+| FR-017-AC-13 (scope-level stand-in when all calls fail) | FR-025-AC-2 and FR-025-AC-8 |
+| FR-017-AC-14 (scope-level key mismatch) | dropped with the scope-level record |
 
 ## Dependencies
 
-- **Upstream**: [US-011](../usecase/US-011-focus-survives-bad-data.md)
+- **Upstream**: [US-011](../usecase/US-011-scope-survives-bad-data.md)
 - **See also**: [FR-015](FR-015-own-files.md), [FR-016](FR-016-isolated-selectors.md)

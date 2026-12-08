@@ -22,7 +22,7 @@ The mod SHALL answer four questions in its help text and its README, in the word
 - In the fullscreen layout the help SHALL describe the docked panel.
 - In the classic layout the help SHALL describe the band and its digits.
 - The README SHALL have the sections What you see, How to use it, Choosing what to show, Advanced settings, Install and Developing, in that order.
-- The help SHALL contain the declaration snippet of [FR-011](./FR-011-feature-declaration.md) and the choice commands of [FR-014](./FR-014-user-choice.md).
+- The help SHALL contain the `ix-board scope set` and `ix-board program show` commands an agent runs ([FR-011](./FR-011-program-scope.md)), in the words of the panel's agent skill `skills/factory-panel/SKILL.md`, and the choice commands of [FR-014](./FR-014-user-choice.md).
 - Every command and setting the README names SHALL exist in the plugin.
 
 ## Acceptance Criteria
@@ -34,7 +34,7 @@ The mod SHALL answer four questions in its help text and its README, in the word
 | FR-008-AC-3 | The README has the sections of the Behavior list in that order. | Inspection |
 | FR-008-AC-4 | Every `/command` and every setting the README names is registered by the plugin. | Test |
 | FR-008-AC-5 | Given only the README and `/factory help`, a first-time user completes US-002, US-003 and US-010 in a real session. | Demonstration |
-| FR-008-AC-6 | `/factory help` contains the declaration snippet and the choice commands. | Test |
+| FR-008-AC-6 | `/factory help` contains the `ix-board scope set` commands of the agent skill and the choice commands. | Test |
 
 ## Dependencies
 

@@ -40,7 +40,7 @@ The mod SHALL state wherever a part is missing or old.
 - A selected project in no selected initiative SHALL draw as a top-level row after the initiatives.
 - The footer warning expansion and `/factory show` SHALL name a selected project in no selected initiative under `not in a selected initiative`.
 - Where no project is counted, the mod SHALL draw no total.
-- Where no project is counted, the mod SHALL show the failed rows and the lead's summary.
+- Where no project is counted, the mod SHALL show the failed rows and the scope's description.
 - The mod SHALL draw an initiative row with no counted project as a name, an empty bar and `—`.
 
 ## Acceptance Criteria
@@ -52,7 +52,7 @@ The mod SHALL state wherever a part is missing or old.
 | FR-022-AC-3 | Given 17 of 18 projects counted whose done equals their total, the header is not drawn as complete or done, reads at most 99%, and the footer warning expansion reads partial with `17 of 18 projects`. | Test |
 | FR-022-AC-4 | Given project P is listed under initiatives A and B by the roadmap `also_in`, A and B each include P and the header counts P once. | Test |
 | FR-022-AC-5 | Given a selected project in no selected initiative, it is drawn after the initiatives and the footer warning expansion names it under `not in a selected initiative`. | Test |
-| FR-022-AC-6 | Given every project fails and no record exists, the card draws no total, shows each failed row, and still draws the lead's summary. | Test |
+| FR-022-AC-6 | Given every project fails and no record exists, the card draws no total, shows each failed row, and still draws the scope's description. | Test |
 | FR-022-AC-7 | Given 17 projects fresh and one drawn from a record 5 minutes old, the initiative reads `18 of 18 projects` and not partial, and says `includes old data (oldest 5m)`, in the footer warning expansion. | Test |
 | FR-022-AC-8 | Given 17 distinct projects with done d1 to d17 and total t1 to t17, the header done is the sum of d and the total the sum of t and it reads `17 of 17 projects`. | Test |
 | FR-022-AC-9 | Given initiative A whose 4 projects all fail with no record and initiative B whose projects succeed, A reads `0 of 4 projects` with no total, B is drawn, and the header sums B only and is partial. | Test |

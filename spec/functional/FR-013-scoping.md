@@ -1,6 +1,6 @@
 ---
 id: FR-013
-title: Scoping hosts, focus and teams
+title: Scoping hosts, scope and teams
 type: FR
 relationships:
   - target: "ix://agent-ix/factory-panel/US-007"
@@ -12,52 +12,52 @@ relationships:
   - target: "ix://agent-ix/factory-panel/FR-019"
     type: traces_to
 ---
-# FR-013: Scoping hosts, focus and teams
+# FR-013: Scoping hosts, scope and teams
 
 ## Description
 
-The mod SHALL narrow the hosts, focuses, tickets and lanes it shows to the scope selected for each.
+The mod SHALL narrow the hosts, scopes, tickets and lanes it shows to the selection made for each.
 
 ## Behavior
 
 - The default hosts scope SHALL be `local`.
 - The hosts scope `all` SHALL show every machine.
-- Teams and focus SHALL be two settings, each chosen and remembered on its own.
+- Teams and scope SHALL be two settings, each chosen and remembered on its own.
 - The teams setting SHALL say which leads are listed and read: one or more teams, or `all`, which is every team.
 - The default `teams` list SHALL be the session's own team.
 - A `teams` selection SHALL replace the default `teams` list.
 - A `teams` list that names `all` SHALL select every team.
-- The focus setting SHALL be one Linear initiative or project, or `all` ([FR-020](./FR-020-named-focus-resolution.md)).
-- The default focus SHALL be `all`.
-- A focus value of `own` or `team`, typed, stored or declared, SHALL mean `all`.
-- A focus SHALL narrow what is shown within the selected teams.
-- A focus SHALL NOT change or widen the selected teams.
-- With focus `all` the mod SHALL show the lead entries of the selected teams, together under each team in the order the teams are listed, under the team's name where more than one team is shown.
-- With a chosen focus the Focus view and band SHALL show that focus in place of the lead entries.
-- Where the chosen focus is not known, the mod SHALL show what focus `all` shows and say so.
-- The Work view SHALL narrow its tickets by the focus as [FR-028](./FR-028-work-tab.md) says.
+- The scope setting SHALL be `all` or an ordered list of refs ([FR-020](./FR-020-scope-choice.md)), chosen by the user or set for the program ([FR-011](./FR-011-program-scope.md)).
+- The default scope SHALL be `all`.
+- A stored scope of `all`, in any case, SHALL mean `all`.
+- A scope SHALL narrow what is shown within the selected teams.
+- A scope SHALL NOT change or widen the selected teams.
+- With scope `all` the mod SHALL show one card per lane of the selected teams that has a lane scope, named by the lane scope's description and dated `set <age>` from its `set_at_ms`, together under each team in the order the teams are listed, under the team's name where more than one team is shown.
+- With refs shown the Scope view and band SHALL show their card in place of the lane cards.
+- A stored scope that is unusable SHALL show no card and say what is wrong, as [FR-014](./FR-014-user-choice.md) says.
+- The Work view SHALL narrow its tickets by the scope as [FR-028](./FR-028-work-tab.md) says.
 - Lanes SHALL show only the teams of the `teams` list.
-- Where `agent-msg whoami` fails and no `teams` selection exists, the mod SHALL show every machine, every focus and every team's lanes.
-- Where `agent-msg whoami` fails and a `teams` selection exists, the mod SHALL restrict focuses and lanes to those teams.
+- Where `agent-msg whoami` fails and no `teams` selection exists, the mod SHALL show every machine, every lane scope and every team's lanes.
+- Where `agent-msg whoami` fails and a `teams` selection exists, the mod SHALL restrict lane scopes and lanes to those teams.
 - Where `agent-msg whoami` fails, the mod SHALL say it could not tell who this session is.
 
 ## Acceptance Criteria
 
 | ID | Criteria | Verification |
 |----|----------|--------------|
-| FR-013-AC-1 | Given focus entries for `host1:QSL:code`, `host2:ENG:code` and `host3:SWM:code`, the session `host1:QSL:plan` and nothing selected, only the QSL entry is shown. | Test |
-| FR-013-AC-2 | Given `teams` of QSL and ENG, the view groups the leads under QSL and ENG, and given every team it shows every entry. | Test |
+| FR-013-AC-1 | Given lane scopes for `host1:QSL:code`, `host2:ENG:code` and `host3:SWM:code`, the session `host1:QSL:plan` and nothing selected, only the QSL card is shown. | Test |
+| FR-013-AC-2 | Given `teams` of QSL and ENG, the view groups the lane cards under QSL and ENG, and given every team it shows every card. | Test |
 | FR-013-AC-3 | Given hosts `local` the band shows only this machine, and given `all` it shows every machine. | Test |
-| FR-013-AC-4 | Given a chosen focus, the Focus view and band show it in place of the lead entries, and with focus `all` the lead entries of the selected teams. | Test |
-| FR-013-AC-5 | Given a chosen focus nothing is held for, the lead entries of the selected teams stay shown, and what is wrong with the focus is said. | Test |
-| FR-013-AC-6 | Given a stored focus that is not a stored form, the focus is `all` and a note says so. | Test |
-| FR-013-AC-7 | Given a stored or declared focus of `own` or `team`, in any case, the focus is `all`. | Test |
-| FR-013-AC-8 | Given whoami fails and no `teams` selection, the band shows every machine, every focus and all lanes, and says it could not tell who the session is. | Test |
-| FR-013-AC-9 | Given whoami fails and `teams` of ENG, focuses and lanes show only ENG. | Test |
+| FR-013-AC-4 | Given refs shown, the Scope view and band show their card in place of the lane cards, and with scope `all` the lane cards of the selected teams. | Test |
+| FR-013-AC-5 | Given a chosen scope no progress is held for yet, neither the Scope view nor the band is blank. | Test |
+| FR-013-AC-6 | Given a stored scope that is not `all` or a list of refs, no card is shown and a note names the file and the value. | Test |
+| FR-013-AC-7 | Given a stored scope of `all` in any case, the scope is `all`. | Test |
+| FR-013-AC-8 | Given whoami fails and no `teams` selection, the band shows every machine, every lane scope and all lanes, and says it could not tell who the session is. | Test |
+| FR-013-AC-9 | Given whoami fails and `teams` of ENG, lane scopes and lanes show only ENG. | Test |
 | FR-013-AC-10 | Given the session `host1:QSL:code` and no `teams` selection, lanes shows only QSL, and given `teams` of ENG it shows only ENG. | Test |
 | FR-013-AC-11 | Given `teams` naming `all`, every team is selected. | Test |
 
 ## Dependencies
 
-- **Upstream**: [US-007](../usecase/US-007-own-focus.md), [US-008](../usecase/US-008-coordinator-teams.md)
-- **See also**: [FR-019](FR-019-focus-mode-banner.md), [FR-020](FR-020-named-focus-resolution.md)
+- **Upstream**: [US-007](../usecase/US-007-own-scope.md), [US-008](../usecase/US-008-coordinator-teams.md)
+- **See also**: [FR-011](FR-011-program-scope.md), [FR-019](FR-019-scope-banner.md), [FR-020](FR-020-scope-choice.md)

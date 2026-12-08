@@ -24,14 +24,14 @@ The mod SHALL read the work reports of the leads once for the views that draw th
 
 ### Reading
 
-- The Focus view, the Work view and the band cells that draw them SHALL share one reader of `agent-msg who` and `agent-msg work --lead <address> show`.
+- The Scope view, the Work view and the band cells that draw them SHALL share one reader of `agent-msg who` and `agent-msg work --lead <address> show`.
 - The reader SHALL give up on one lead's report after 20 seconds. A lead on another machine is reached through ssh and has answered after 10 seconds.
 - The reader SHALL give up on `agent-msg who` and `agent-msg work events` after 5 seconds.
 - At most 8 lead reports SHALL be read at once in a session, whichever views ask.
 - A lead asked while a read of it is under way SHALL get that read's answer.
 - A lead asked less than 30 seconds ago SHALL be answered from that read, except where the refresh key or a choice command asks, which read anew.
-- For the Focus view and the band cells that draw it, a lead whose report was read less than 10 minutes ago SHALL be answered from that read, except where the refresh key or a choice command asks; a lead whose latest read failed SHALL be asked again after 30 seconds. What the Focus view draws of a lead changes when it takes up other work.
-- `agent-msg who` read less than 60 seconds ago SHALL answer the Focus, Work and Message views without a call, except for the refresh key of the Focus or Work view.
+- For the Scope view and the band cells that draw it, a lead whose report was read less than 10 minutes ago SHALL be answered from that read, except where the refresh key or a choice command asks; a lead whose latest read failed SHALL be asked again after 30 seconds. What the Scope view draws of a lead changes when it takes up other work.
+- `agent-msg who` read less than 60 seconds ago SHALL answer the Scope, Work and Message views without a call, except for the refresh key of the Scope or Work view.
 - A call of `agent-msg who`, `work show` or `work events` that fails because Redis answers `Resource temporarily unavailable`, or because herdr or ssh did not answer for another machine (`herdr call timed out`, `ConnectionAborted`, `Connection closed by`), SHALL be made once more at once.
 
 ### Shared by the sessions of a machine
@@ -50,7 +50,7 @@ Every session that draws a view reads the leads, and a lead on another machine i
 
 ### The first drawing
 
-- The first read of a choice SHALL draw the focuses after at most 5 seconds from the reports in by then, saying nothing of the leads still being read.
+- The first read of a choice SHALL draw the lane scopes after at most 5 seconds from the reports in by then, saying nothing of the leads still being read.
 - The mod SHALL draw those leads when their reads end, with no second read of a lead already asked.
 
 ### A lead that cannot be read
@@ -58,7 +58,7 @@ Every session that draws a view reads the leads, and a lead on another machine i
 - Where a lead's read fails and a report of it was read earlier in the session, the views SHALL draw that report, marked old; the Work view's mark is `▲` with the age of that read.
 - An answer that the lead has reported nothing SHALL count as a report read: such a lead whose later read fails is drawn as old, with no ticket.
 - Where a lead's read fails and no report of it was ever read, the Work view SHALL list the lead with `▲` and claim nothing of its tickets.
-- The Focus view SHALL draw a card from an earlier report with a note of how long ago it was read.
+- The Scope view SHALL draw a card from an earlier report with a note of how long ago it was read.
 - Where `agent-msg who` fails, the leads drawn SHALL stay, marked old.
 - Where the read of the leads failed and none is drawn, the Work view SHALL say the leads could not be read, and not that none has reported.
 - A lead that `agent-msg who` no longer lists SHALL be forgotten with its report.
@@ -78,7 +78,7 @@ Every session that draws a view reads the leads, and a lead on another machine i
 | FR-030-AC-8 | A lead that answers is drawn while another is still being read, and a review event is listed within a minute while lead reads are slow. | Test |
 | FR-030-AC-9 | In a real session every reachable lead of the selected teams is read, those on other machines among them. | Demonstration |
 | FR-030-AC-10 | Where the leads were never listed, the Work view says they could not be read and shows one warning. | Test |
-| FR-030-AC-11 | With one lead taking 15 seconds, the Focus view draws the others within 6 seconds with no warning, and the slow one when it answers, each asked once. | Test |
+| FR-030-AC-11 | With one lead taking 15 seconds, the Scope view draws the others within 6 seconds with no warning, and the slow one when it answers, each asked once. | Test |
 | FR-030-AC-12 | A report or failure another session read lately is drawn with no read; only leads of other machines are written to the shared file. | Test |
 | FR-030-AC-13 | A lead another session has claimed is not read, is counted as being read, and is read once the claim is old. | Test |
 | FR-030-AC-14 | With 8 claims standing no further lead of another machine is read; with 7, one is. | Test |
