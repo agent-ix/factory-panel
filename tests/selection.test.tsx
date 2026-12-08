@@ -282,6 +282,7 @@ test('the help gives the commands an agent runs and the commands only the user t
     expect(text).toContain('ix-board scope set --program <P> <name|ref>...')
     expect(text).toContain('ix-board scope set --lane <address> <name|ref>...')
     expect(text).toContain('ix-board program show --json')
+    expect(text).toContain('Program: unreadable (<why>)   ix-board program show failed')
     for (const command of ['use', 'scope', 'teams', 'hosts', 'show', 'reset']) expect(text).toContain(`/factory ${command}`)
     expect(text).not.toContain('features/')
   }
@@ -331,7 +332,7 @@ test('the program scope applies where the user chose none, and a session in no p
   expect((await refresh(w)).scope).toMatchObject({ value: 'all', source: 'default' })
   w.program.value = undefined
   const none = await refresh(w)
-  expect(none.program).toEqual({ status: 'none', why: 'error: this session is in no program' })
+  expect(none.program).toEqual({ status: 'none', why: 'no program uses workspace w1' })
   expect(none.scope).toMatchObject({ value: 'all', source: 'default' })
 })
 

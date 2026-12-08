@@ -30,8 +30,6 @@ export const ENTRY_UNUSED_MS = 24 * 60 * 60 * 1000
  * The keys 0.7.0 gated progress under. Nothing reads them now; one is dropped once it has not been written for this
  * long, so a session still running 0.7.0 keeps the gate it is using.
  */
-const OLD_KEY = 'focus:'
-export const OLD_KEY_UNUSED_MS = 60 * 60 * 1000
 
 type Entry = {
   at: number | null
@@ -118,10 +116,10 @@ function exclusive<T>(run: () => Promise<T>): Promise<T> {
   return next
 }
 
-/** The entries still in use: fetched or claimed within a day, or for a 0.7.0 key within the hour. */
+/** The entries still in use: fetched or claimed within a day. */
 function pruned(entries: Record<string, Entry>, now: number): Record<string, Entry> {
   const used = (e: Entry): number => Math.max(e.at ?? -Infinity, e.claimAt ?? -Infinity)
-  return Object.fromEntries(Object.entries(entries).filter(([key, e]) => now - used(e) <= (key.startsWith(OLD_KEY) ? OLD_KEY_UNUSED_MS : ENTRY_UNUSED_MS)))
+  return Object.fromEntries(Object.entries(entries).filter(([key, e]) => now - used(e) <= ENTRY_UNUSED_MS))
 }
 
 /** Re-reads the file before writing, so another session's entries in between survive, and drops the unused ones. */

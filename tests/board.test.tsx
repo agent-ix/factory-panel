@@ -9,7 +9,7 @@ import { FP, BAD_MILESTONE, fake$, out, pid, refsOf, roadmapJson, statusJson, wo
 import { gatedBoard } from '../hooks/linear'
 import { MIN, PROGRESS, T0, initiative, ix, names, proj, progress, project, record, saved, seed } from './board-kit'
 
-// Tests of the progress data the Focus pane reads: initiative expansion, per-project calls, the roll-up,
+// Tests of the progress data the Scope pane reads: initiative expansion, per-project calls, the roll-up,
 // the records of last good progress and the membership cache. They call the function the pane calls
 // (loadProgress) with a stand-in for ix-board whose answers have the keys of the real ones.
 
@@ -386,14 +386,13 @@ test('a gated read that fails outright is held 5 minutes with its error, and ses
   expect(reads).toBe(3)
 })
 
-test('records of 0.6.0 under project:<uuid> are used, records keyed by name, focus: and initiative: are ignored but kept valid and pruned at 24 hours', async ($, on) => {
+test('records of 0.6.0 under project:<uuid> are used, records keyed by name and initiative: are ignored but kept valid and pruned at 24 hours', async ($, on) => {
   trace("FR-025-AC-5")
   const w = world(on, true)
   const id = pid('P')
   seed(w, {
     [`project:${id}`]: record(),
     'project:Payments': record({ done: 99, total: 99 }),
-    'focus:draco:QSL:code:project:A': record(),
     'initiative:X': record(),
     'project:old': record({ seen_ms: T0 - PRUNE_MS - MIN }),
   })
@@ -402,7 +401,7 @@ test('records of 0.6.0 under project:<uuid> are used, records keyed by name, foc
   expect(p.loose.map(x => [x.name, x.old, x.done])).toEqual([[`project ${id.slice(0, 8)}`, true, 10], ['project Payments', false, 0]])
   expect(p.loose[1]!.failed).toBe(true)
   const file = saved(w)
-  expect(Object.keys(file).sort()).toEqual([`project:${id}`, 'focus:draco:QSL:code:project:A', 'initiative:X', 'project:Payments'].sort())
+  expect(Object.keys(file).sort()).toEqual([`project:${id}`, 'initiative:X', 'project:Payments'].sort())
   expect(parseRecords(w.files.get(PROGRESS)!)).toBeDefined()
 })
 
@@ -412,7 +411,7 @@ test('after a successful refresh over an initiative the file holds no progress r
   ix(w, { roadmap: [{ name: 'A', projects: [{ name: 'P' }] }], projects: { P: project('P', 1, 2) } })
   await progress(w, [initiative('A')])
   const keys = Object.keys(saved(w))
-  expect(keys.filter(k => k.startsWith('initiative:') || k === 'A' || k.startsWith('focus:'))).toEqual([])
+  expect(keys.filter(k => k.startsWith('initiative:') || k === 'A')).toEqual([])
   expect(keys.sort()).toEqual(['initiatives', `project:${pid('P')}`].sort())
 })
 
@@ -797,7 +796,7 @@ test('one project whose ready count is unknown leaves the initiative and header 
   expect(old.header!.ready).toBeNull()
 })
 
-test('a write of the gate file drops what was not read for a day and old 0.7.0 keys not written for an hour, and replaces the file whole', async ($, on) => {
+test('a write of the gate file drops what was not read for a day, and replaces the file whole', async ($, on) => {
   trace("FR-015-AC-5", "FR-015-AC-6")
   const w = world(on, true)
   const GATE = `${FP}/linear-gate.json`
@@ -806,12 +805,10 @@ test('a write of the gate file drops what was not read for a day and old 0.7.0 k
     'agents:OLD': entry(25 * 60 * MIN),
     'agents:LATE': entry(23 * 60 * MIN),
     'progress:never': { at: null, claimAt: null, data: null },
-    'focus:--project dead': entry(61 * MIN),
-    'focus:--project live': entry(10 * MIN),
   } }))
   ix(w, { projects: { A: project('A', 1, 2) } })
   await progress(w, [proj('A')])
-  expect(Object.keys(JSON.parse(w.files.get(GATE)!).entries).sort()).toEqual(['agents:LATE', 'focus:--project live', 'progress:project:A'])
+  expect(Object.keys(JSON.parse(w.files.get(GATE)!).entries).sort()).toEqual(['agents:LATE', 'progress:project:A'])
   expect(w.writes).not.toContain(GATE)
   expect(w.ran.filter(l => l.startsWith('mv -f ') && l.endsWith(` ${GATE}`)).length).toBeGreaterThan(0)
   expect([...w.files.keys()].filter(k => k.endsWith('.tmp'))).toEqual([])

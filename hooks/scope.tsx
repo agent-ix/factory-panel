@@ -384,7 +384,7 @@ async function readScopeCards($: EngineInterface, manual: boolean, reuseMs: numb
 /** Where the scope shown comes from, in a few words: the header's caption. */
 export const sourceText = (sel: Selection): string => {
   const program = sel.program.status === 'found' ? `program ${sel.program.name}` : null
-  if (sel.scope.error !== null) return 'stored scope unusable'
+  if (sel.scope.error !== null) return sel.scope.source === 'program' ? 'program scope unreadable' : 'stored scope unusable'
   if (sel.scope.source === 'user') return parseRefs(sel.scope.value) === null ? 'all lanes, your choice' : 'your choice for this pane'
   if (sel.scope.source === 'program') return program ?? 'program'
   return program === null ? 'all lanes: no program' : `all lanes: ${program} has no scope`

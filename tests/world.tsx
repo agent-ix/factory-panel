@@ -112,6 +112,7 @@ export function world(on: On, withClock = false): World {
     if (text === undefined) throw Object.assign(new Error(`ENOENT: ${e.path}`), { code: 'ENOENT' })
     return { value: text }
   })
+  on('fs.exists', (_, e) => ({ value: w.files.has(e.path) }))
   on('fs.write', (_, e) => {
     w.writes.push(e.path)
     w.files.set(e.path, e.text)
@@ -164,7 +165,7 @@ export function answerRun(w: World, argv: readonly string[], init: Init): Run | 
     const found = w.leads.get(line.slice('agent-msg work --lead '.length, -' show'.length))
     return found === undefined ? out('', 1, 'no report') : out(JSON.stringify(found))
   }
-  if (line === 'ix-board --json program show') return w.program.value === undefined ? out('', 1, 'error: this session is in no program') : out(JSON.stringify(w.program.value))
+  if (line === 'ix-board --json program show') return w.program.value === undefined ? out('{"error":"no_program","workspace":"w1"}', 2) : out(JSON.stringify(w.program.value))
   if (line === 'agent-msg doctor --json') return w.relayFails.value ? out('', 1, 'redis down') : out(JSON.stringify({ ok: true, checks: [] }))
   if (line.startsWith('ix-board --json agents')) return out(JSON.stringify({ agents: w.boardAgents }))
   // Unless a test says otherwise, ix-board knows none of the single tickets asked for.
@@ -185,6 +186,7 @@ export function fake$(w: World) {
         return text
       },
       write: async (path: string, text: string) => void (w.writes.push(path), w.files.set(path, text)),
+      exists: async (path: string) => w.files.has(path),
     },
     store: { get: async (k: string) => w.store.get(k), set: async (k: string, v: unknown) => void w.store.set(k, v) },
     clock: { now: async () => w.clock?.now() ?? Date.UTC(2026, 10, 24, 12, 0), sleep: (ms: number) => (w.clock ? w.clock.sleep(ms) : new Promise<void>(() => undefined)) },

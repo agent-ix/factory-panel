@@ -7,7 +7,7 @@ import { FP, combine, fake$, out, projectRefs, roadmapJson, statusJson } from '.
 import type { ProjectSpec, RoadmapSpec, Run, World } from './world'
 
 // What the data-layer tests share: a stand-in for ix-board that answers each call by its arguments, and
-// one call to the function the Focus pane reads its progress from.
+// one call to the function the Scope pane reads its progress from.
 
 export const T0 = Date.UTC(2026, 10, 24, 12, 0)
 export const MIN = 60_000
@@ -43,7 +43,8 @@ export function ix(w: World, served: Served): Ix {
   const state: Ix = { calls: [], live: { now: 0, max: 0 } }
   const prior = w.stub.value
   w.stub.value = (argv, init) => {
-    if (argv[0] !== 'ix-board') return prior?.(argv, init)
+    // The program is the world's: these stand-ins answer for the progress reads.
+    if (argv[0] !== 'ix-board' || argv.slice(2).join(' ') === 'program show') return prior?.(argv, init)
     const args = argv.slice(2)
     state.calls.push(args.join(' '))
     state.live.max = Math.max(state.live.max, ++state.live.now)
@@ -86,7 +87,7 @@ export const proj = (ref: string): Selector => ({ kind: 'project', ref })
 
 export type Shown = { progress: Progress | null; board: WorkBoard | null; failed: Map<string, { name: string; error: string }> }
 
-/** One progress refresh of a focus with these selectors, as the pane asks for it. */
+/** One progress refresh of a scope with these selectors, as the pane asks for it. */
 export async function progress(w: World, selectors: Selector[], opts: { manual?: boolean; advance?: number } = {}): Promise<Shown> {
   const failed = new Map<string, { name: string; error: string }>()
   const endsAt = (await w.clock!.now()) + 60_000

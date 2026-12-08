@@ -73,9 +73,18 @@ program scope: finish the alpha
 scope data: read 12s ago, progress from 40s ago
 ```
 
-- `Program:` is what `ix-board program show` answered. `none (<message>)` means the session's herdr workspace belongs to no program; the scope is then `all`.
-- Each feature line ends with its source: `[user]` (a `/factory` command for this pane), `[program]` (the program's scope) or `[default]`.
-- `scope unusable: <file>: …` means the stored choice cannot be read; the user types `/factory reset` or `/factory scope <name>`.
+<!-- factory-show:start -->
+```
+Program: <P>, scope <refs>    the program's scope, shown wherever this pane has no choice of its own
+Program: none (<why>)         no program uses this workspace: the scope is all, each lane its own
+Program: unreadable (<why>)   ix-board program show failed: no scope is shown until it is fixed or /factory scope picks one
+scope unusable: <why>         the stored choice or the program cannot be read: nothing is shown in its place, never all
+[user] [program] [default]    where a value came from: this pane's choice, the program, the automatic view
+```
+<!-- factory-show:end -->
+
+- If it says `Program: unreadable`, fix what ix-board says (run `ix-board program show --json` yourself) before changing any scope; the panel shows no scope until then.
+- A `scope unusable` line that names a file under `choices/`: ask the user to type `/factory reset` or `/factory scope <name>`.
 - The line after the features says why these cards are shown: `program scope: <name>`, `your choice: <name>`, `lane scopes of <teams>`, `no lane scope in <teams>`, or that the session could not be identified.
 - `scope data: not read yet: …` means no read has finished; nothing is known to be missing yet.
 - `Note:` lines name a file the panel ignored and why.

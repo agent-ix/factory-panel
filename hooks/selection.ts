@@ -28,15 +28,19 @@ export type Hosts = 'all' | 'local'
 export const WHOAMI_TIMEOUT_MS = 5000
 /** `ix-board program show` reads local files and herdr: it gives up after this long. */
 export const PROGRAM_TIMEOUT_MS = 10_000
+/** The exit of `ix-board program show` where no program uses the caller's workspace. */
+const NO_PROGRAM_EXIT = 2
 
 export type Identity =
   | { status: 'pending' | 'unknown' }
   | { status: 'detected'; address: string; host: string; team: string; segment: string }
 
-/** The session's program as `ix-board program show` gave it; `none` where the session has none or it failed. */
+/** The session's program as `ix-board program show` gave it; `none` where it said the session has none. */
 export type Program =
   | { status: 'pending' }
   | { status: 'none'; why: string }
+  /** `ix-board program show` failed other than to say there is no program: the program's scope is not known. */
+  | { status: 'failed'; why: string }
   | { status: 'found'; name: string; refs: ScopeRef[]; description: string | null; setBy: string | null; setAt: number | null }
 
 /** The values the choice file selects; a feature it does not select is absent. `scopeError` is why its scope is unusable. */
@@ -99,9 +103,9 @@ export function parseProgram(text: string): Program {
   try {
     json = JSON.parse(text)
   } catch {
-    return { status: 'none', why: 'ix-board program show printed text that is not JSON' }
+    return { status: 'failed', why: 'it printed text that is not JSON' }
   }
-  if (typeof json !== 'object' || json === null || typeof (json as { program?: unknown }).program !== 'string') return { status: 'none', why: 'ix-board program show named no program' }
+  if (typeof json !== 'object' || json === null || typeof (json as { program?: unknown }).program !== 'string') return { status: 'failed', why: 'it named no program' }
   const o = json as { program: string; scope?: unknown }
   const scope = typeof o.scope === 'object' && o.scope !== null ? (o.scope as Record<string, unknown>) : null
   return {
@@ -187,6 +191,8 @@ function shownScope(program: Program, choice: Picked): ShownScope {
     const isProgram = program.status === 'found' && program.refs.length > 0 && joinRefs(program.refs) === choice.scope
     return { value: refs === null ? ALL : choice.scope, source: 'user', labels, description: isProgram && program.status === 'found' ? program.description : null, error: null }
   }
+  // A program that could not be read shows no scope in place of its own: never all.
+  if (program.status === 'failed') return { value: ALL, source: 'program', labels, description: null, error: `ix-board program show failed: ${program.why}. Fix it, or type /factory scope <name> to choose a scope for this pane` }
   if (program.status === 'found' && program.refs.length > 0) return { value: joinRefs(program.refs), source: 'program', labels, description: program.description, error: null }
   return { value: ALL, source: 'default', labels, description: null, error: null }
 }
@@ -245,6 +251,8 @@ let program: Program = { status: 'pending' }
 let programLookup: Promise<void> | undefined
 /** The scope last written to progress.json, so that an unchanged one is not written again. */
 let savedShown = ''
+/** Counts the resets, so that a lookup started before one does not set the program after it. */
+let generation = 0
 
 export const getSelection = (): Selection => current
 /**
@@ -262,6 +270,7 @@ export const selectionReady = (): Promise<void> => ready
 
 /** Forgets everything the mod learned: a new session starts from the fallback. */
 export function resetSelection(): void {
+  generation++
   current = pendingSelection()
   identity = { status: 'pending' }
   program = { status: 'pending' }
@@ -297,17 +306,36 @@ async function lookupIdentity($: EngineInterface): Promise<boolean> {
 }
 
 /**
- * Asks ix-board for the session's program and its scope. A session with no program is an answer (ix-board exits
- * non-zero and says why); a call that fails keeps the program last read. False only for a failed call.
+ * What a non-zero exit of `ix-board program show` means: no program only for exit 2 with `{"error": "no_program"}` on
+ * standard output; any other exit is a failure, with the last line it printed.
+ */
+export function failedProgram(stdout: string, stderr: string, exitCode: number): Program {
+  if (exitCode === NO_PROGRAM_EXIT) {
+    let json: unknown
+    try {
+      json = JSON.parse(stdout)
+    } catch {
+      json = null
+    }
+    const o = typeof json === 'object' && json !== null ? (json as { error?: unknown; workspace?: unknown }) : {}
+    if (o.error === 'no_program') return { status: 'none', why: typeof o.workspace === 'string' && o.workspace !== '' ? `no program uses workspace ${o.workspace}` : 'no program uses this workspace' }
+  }
+  return { status: 'failed', why: stderr.trim().split('\n').pop() || stdout.trim().split('\n').pop() || `ix-board exited ${exitCode}` }
+}
+
+/**
+ * Asks ix-board for the session's program and its scope. A session with no program is an answer; a call that cannot run
+ * keeps the program last read. False only for a call that could not run.
  */
 async function lookupProgram($: EngineInterface): Promise<boolean> {
+  const started = generation
   try {
     const ran = await spawn($, ['ix-board', '--json', 'program', 'show'], PROGRAM_TIMEOUT_MS, 'program')
-    if (ran.exitCode === 0) program = parseProgram(ran.stdout)
-    else program = { status: 'none', why: ran.stderr.trim().split('\n').pop() || ran.stdout.trim().split('\n').pop() || `ix-board exited ${ran.exitCode}` }
+    if (started !== generation) return false
+    program = ran.exitCode === 0 ? parseProgram(ran.stdout) : failedProgram(ran.stdout, ran.stderr, ran.exitCode)
     return true
   } catch (error) {
-    if (program.status === 'pending') program = { status: 'none', why: errorText(error) }
+    if (started === generation && program.status === 'pending') program = { status: 'failed', why: errorText(error) }
     return false
   }
 }

@@ -95,8 +95,8 @@ const ANSWERS = {
   ],
   'ix-board': [
     ['--json agents', JSON.stringify({ agents: [{ team: 'QSL', agent: LEAD, herdr_status: 'working', machine: 'draco' }] })],
-    // The session is in no program: ix-board exits 1 and says so, and the lanes' scopes are shown.
-    ['--json program show', 'error: this session is in no program', 1],
+    // The session is in no program: ix-board exits 2 and says so on stdout, and the lanes' scopes are shown.
+    ['--json program show', '{"error":"no_program","workspace":"w1"}', 2, 'stdout'],
     ['--json scope status', JSON.stringify(STATUS)],
     ['--json roadmap', JSON.stringify({ result: { initiatives: [] } })],
     ['--json project-chunk', JSON.stringify({})],
@@ -119,7 +119,8 @@ process.exit(ran.status ?? 1)
 const found = answers.filter(([start]) => line === start || line.startsWith(start + ' ')).sort((a, b) => b[0].length - a[0].length)[0]
 if (found === undefined) { process.stderr.write('not stubbed: ' + line + '\\n'); process.exit(1) }
 // A third element is an exit code: the answer is then the error text.
-if (found[2] !== undefined) { process.stderr.write(found[1] + '\\n'); process.exit(found[2]) }
+// A fourth element 'stdout' prints that text on standard output instead.
+if (found[2] !== undefined) { (found[3] === 'stdout' ? process.stdout : process.stderr).write(found[1] + '\\n'); process.exit(found[2]) }
 process.stdout.write(found[1] + '\\n')
 `
   writeFileSync(

@@ -189,7 +189,7 @@ function engine(
     if (line === 'agent-msg work --lead hub:ENG:arch show') return ok(WORK)
     if (line.startsWith('agent-msg work --lead')) return fail('agent-msg: work target is unavailable')
     // The session is in no program, so the Scope pane shows every lane's scope.
-    if (line === 'ix-board --json program show') return fail('error: this session is in no program')
+    if (line === 'ix-board --json program show') return { value: { exitCode: 2, stdout: '{"error":"no_program","workspace":"w1"}', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
     if (line === 'ix-board --json roadmap') return options.rateLimited ? fail('Linear rate limited; retry in 3600.005s') : ok(ROADMAP)
     if (line.startsWith('ix-board --json scope status --initiative 00000000'))
       return options.rateLimited ? fail('Linear rate limited; retry in 3600.005s') : ok(SCOPE_STATUS)

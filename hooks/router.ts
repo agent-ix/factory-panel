@@ -9,7 +9,7 @@ import type { Feature, Selection } from './selection'
 import { defaultView, isViewId, showView } from './views'
 import type { ViewId } from './views'
 import { joinRefs, parseRefs, refOf, resolveScope, unresolvedText } from './scopechoice'
-import { AGENT_LINES, USER_COMMANDS } from './helptext'
+import { AGENT_LINES, SHOW_LINES, USER_COMMANDS } from './helptext'
 import { fetchTable } from './meter'
 import { ago } from './shared'
 import type { Options } from './shared'
@@ -27,6 +27,8 @@ const CHOICE_HELP = [
 ].join('\n')
 
 const AGENT_HELP = ['Agents cannot type /factory. An agent changes what the panel shows with:', ...AGENT_LINES.map(line => `  ${line}`)].join('\n')
+
+const SHOW_HELP = ['In /factory show:', ...SHOW_LINES.map(line => `  ${line}`)].join('\n')
 
 const CLASSIC_HELP = [
   "factory-panel shows the factory's health, your program's progress and what needs you.",
@@ -53,7 +55,7 @@ const FULLSCREEN_HELP = [
 ].join('\n')
 
 export const helpText = (isFullscreen: boolean, _sel: Selection = getSelection(), inlineView: Options['inlineView'] = 'band'): string =>
-  `${isFullscreen ? FULLSCREEN_HELP : inlineView === 'off' ? QUIET_CLASSIC_HELP : CLASSIC_HELP}\n\n${AGENT_HELP}`
+  `${isFullscreen ? FULLSCREEN_HELP : inlineView === 'off' ? QUIET_CLASSIC_HELP : CLASSIC_HELP}\n\n${AGENT_HELP}\n\n${SHOW_HELP}`
 
 const SOURCE_NOTE: Record<string, string> = { user: 'your choice', program: "the program's scope", default: 'automatic' }
 
@@ -84,6 +86,7 @@ async function programLine($: EngineInterface, sel: Selection): Promise<string> 
   const p = sel.program
   if (p.status === 'pending') return 'Program: not read yet'
   if (p.status === 'none') return `Program: none (${p.why})`
+  if (p.status === 'failed') return `Program: unreadable (${p.why})`
   if (p.refs.length === 0) return `Program: ${p.name}, no scope set`
   const set = [p.setBy === null ? null : `by ${p.setBy}`, p.setAt === null ? null : ago(p.setAt, await $.clock.now())].filter(Boolean).join(' ')
   return `Program: ${p.name}, scope ${joinRefs(p.refs)}${set === '' ? '' : ` set ${set}`}${p.description === null ? '' : ` (${p.description})`}`

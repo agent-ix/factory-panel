@@ -80,9 +80,9 @@ test('the mod runs no agent-msg focuses command', () => {
   assert.deepEqual(hooks.filter(h => /'focuses',\s*'(list|show|create|update|archive)'|agent-msg focuses /.test(h.text)).map(h => h.file), [])
 })
 
-test('the agent skill gives the help text of /factory help and its agent lines word for word', async () => {
+test('the agent skill gives the help text of /factory help, its agent lines and its show lines word for word', async () => {
   trace("FR-008-AC-6")
-  const { AGENT_LINES, USER_COMMANDS } = (await import('../../hooks/helptext.ts')) as { AGENT_LINES: readonly string[]; USER_COMMANDS: readonly string[] }
+  const { AGENT_LINES, SHOW_LINES, USER_COMMANDS } = (await import('../../hooks/helptext.ts')) as { AGENT_LINES: readonly string[]; SHOW_LINES: readonly string[]; USER_COMMANDS: readonly string[] }
   const skill = readFileSync(join(ROOT, 'skills', 'factory-panel', 'SKILL.md'), 'utf8')
   const block = (name: string): string[] => {
     const found = skill.match(new RegExp(`<!-- ${name}:start -->\\n\`\`\`\\n([\\s\\S]*?)\\n\`\`\`\\n<!-- ${name}:end -->`))
@@ -91,5 +91,6 @@ test('the agent skill gives the help text of /factory help and its agent lines w
   }
   assert.deepEqual(block('factory-help'), [...USER_COMMANDS])
   assert.deepEqual(block('factory-agent'), [...AGENT_LINES])
+  assert.deepEqual(block('factory-show'), [...SHOW_LINES])
   assert.match(skill, /^---\nname: factory-panel\ndescription: /)
 })

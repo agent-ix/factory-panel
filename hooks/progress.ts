@@ -119,7 +119,7 @@ export const projectKey = (id: string): string => `project:${id}`
 
 /**
  * Whether a record is one the mod draws from: a ticket, a milestone, or a project keyed by its id.
- * Records keyed by a project name, and `focus:` and `initiative:` records, are kept until pruned and never used.
+ * Any other record is kept until pruned and never used.
  */
 export const usableKey = (key: string): boolean => key.startsWith('project:') ? isUuid(key.slice('project:'.length)) : key.startsWith('ticket:') || key.startsWith('milestone:')
 
@@ -216,7 +216,19 @@ export function pruneInitiatives(initiatives: Initiatives, now: number): Initiat
  * writing a temporary file and renaming it, so a reader sees the old file or the new one. Returns the
  * merged file; a failed write leaves the previous file and still returns what was merged.
  */
-export async function saveFile($: EngineInterface, now: number, mine: Records, initiatives: Initiatives = {}): Promise<ProgressFile> {
+export function saveFile($: EngineInterface, now: number, mine: Records, initiatives: Initiatives = {}): Promise<ProgressFile> {
+  return serial(() => writeFile($, now, mine, initiatives))
+}
+
+/** The writes of progress.json in this process run one after the other, so that none loses another's entries. */
+let fileWrites: Promise<unknown> = Promise.resolve()
+function serial<T>(run: () => Promise<T>): Promise<T> {
+  const next = fileWrites.then(run, run)
+  fileWrites = next.catch(() => undefined)
+  return next
+}
+
+async function writeFile($: EngineInterface, now: number, mine: Records, initiatives: Initiatives): Promise<ProgressFile> {
   const disk = await readFile($)
   const merged: ProgressFile = { records: prune(mergeRecords(disk.records, mine), now), initiatives: pruneInitiatives(mergeInitiatives(disk.initiatives, initiatives), now) }
   const body: Record<string, unknown> = { ...merged.records }
@@ -228,6 +240,11 @@ export async function saveFile($: EngineInterface, now: number, mine: Records, i
   return merged
 }
 
+/** Whether a file is there, or might be: only a file known to be missing is not. */
+async function isThere($: EngineInterface, path: string): Promise<boolean> {
+  return $.fs.exists(path).then(Boolean, () => true)
+}
+
 /** Drops what a session showed when it has not said so for 24 hours. */
 const pruneShown = (scopes: Record<string, Shown>, now: number): Record<string, Shown> => Object.fromEntries(Object.entries(scopes).filter(([, s]) => now - s.seen_ms <= PRUNE_MS))
 
@@ -235,8 +252,20 @@ const pruneShown = (scopes: Record<string, Shown>, now: number): Record<string, 
  * Names the scope one session shows under `scopes` in progress.json, keeping every record and the other sessions'
  * entries as they are on disk.
  */
-export async function saveShown($: EngineInterface, key: string, shown: Omit<Shown, 'at_ms' | 'seen_ms'>, now: number): Promise<void> {
-  const disk = await readFile($)
+export function saveShown($: EngineInterface, key: string, shown: Omit<Shown, 'at_ms' | 'seen_ms'>, now: number): Promise<void> {
+  return serial(() => writeShown($, key, shown, now))
+}
+
+async function writeShown($: EngineInterface, key: string, shown: Omit<Shown, 'at_ms' | 'seen_ms'>, now: number): Promise<void> {
+  const path = `${await factoryDir($)}/${FILE}`
+  let disk: ProgressFile
+  try {
+    disk = parseFile(await $.fs.read(path))
+  } catch {
+    // A file that is there but could not be read is left alone: writing now would drop its records.
+    if (await isThere($, path)) return
+    disk = { records: {}, initiatives: {} }
+  }
   const body: Record<string, unknown> = { ...disk.records }
   if (Object.keys(disk.initiatives).length > 0) body[INITIATIVES_KEY] = disk.initiatives
   body[SCOPES_KEY] = { ...pruneShown(disk.scopes ?? {}, now), [key]: { ...shown, at_ms: now, seen_ms: now } }

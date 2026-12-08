@@ -35,8 +35,8 @@ The mod asks no question. It reads who the session is from the relay (`agent-msg
 What is shown is decided one feature at a time. The features are the cells (`health`, `local`, `lanes`, `agents`, `spend`, `scope`, `queue`, `lead`, `work`, `attention`, `relay`, `team`), the hosts (`all` or `local`), the scope and the teams list. For the scope the first of these that is set wins:
 
 1. Your choice for this pane, made with `/factory scope`.
-2. The scope of your program, read with `ix-board program show`.
-3. `all`: one card for each lane of the selected teams that has a lane scope.
+2. The scope of your program, read with `ix-board program show`. Where that command fails, the pane says why and shows no scope until it is fixed or you choose one.
+3. `all`, where no program uses your workspace: one card for each lane of the selected teams that has a lane scope.
 
 For the cells, hosts and teams your choice wins, else the automatic view from the relay.
 
