@@ -3,7 +3,7 @@ import type { EngineInterface } from 'claude-code'
 import { home } from './selection'
 import { errorText, runJson, runText, spawn, writeWhole } from './shared'
 
-// The leads' work reports, read once for the Focus and the Work view. A lead on another machine is reached through
+// The leads' work reports, read once for the Scope and the Work view. A lead on another machine is reached through
 // ssh and answers in several seconds, so the reads are few at a time and given the time they take; a report that
 // cannot be read is answered with the one last read, and says so. This mod loads in every session, so the reports of
 // other machines are shared in a file every session on this machine reads: one session reads a lead and claims it
@@ -18,11 +18,11 @@ export const LEAD_CONCURRENCY = 8
 /** A report read this lately is answered to the other view without a second read. */
 export const LEAD_REUSE_MS = 30_000
 /**
- * What the Focus view draws of a lead, the focus it works on, changes when the lead takes up other work: a report read
+ * What the Scope view draws of a lead, the scope it works on, changes when the lead takes up other work: a report read
  * this lately answers it without a read, unless the refresh key or a choice asks anew. The Work view, which draws the
- * lead's agents, keeps LEAD_REUSE_MS, and the Focus view takes the reports it read.
+ * lead's agents, keeps LEAD_REUSE_MS, and the Scope view takes the reports it read.
  */
-export const FOCUS_REUSE_MS = 10 * 60 * 1000
+export const SCOPE_REUSE_MS = 10 * 60 * 1000
 /** The lead list `agent-msg who` gave is answered to every view, the Message pane among them, for this long. */
 export const WHO_REUSE_MS = 60_000
 /** A report whose latest read failed is asked again this soon, whatever the reuse asked for. */
@@ -42,8 +42,8 @@ const TRANSIENT = /Resource temporarily unavailable|herdr call timed out|Connect
 export type WorkReport = {
   binding?: { machine?: string; kind?: string; address?: string }
   agents?: { name?: string; ticket?: string; role?: string; status?: string; reported_at_ms?: number }[]
-  scope?: { initiatives?: string[]; projects?: string[]; tickets?: string[]; reported_at_ms?: number } | null
-  focus?: { summary?: string; tickets?: string[]; reported_at_ms?: number } | null
+  /** The lane's scope (work snapshot v3): its refs in order, the first ticket ref being its current ticket. */
+  scope?: { refs?: { kind?: string; id?: string; label?: string }[]; description?: string; set_by?: string; set_at_ms?: number } | null
 }
 
 export type LeadRead = {

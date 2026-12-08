@@ -1,10 +1,9 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface, On, RenderElement, RenderInput } from 'claude-code'
 
-import type { BoardView, Escalation, Freshness, FocusMeta, FocusView, Machine, RelayView, TeamView, WorkBoard, WorkLead, WorkMeta } from '../../types'
+import type { BoardView, Escalation, Freshness, ScopeMeta, ScopeCard, Machine, RelayView, TeamView, WorkBoard, WorkLead, WorkMeta } from '../../types'
 import { getSelection, takeBandNote, modulesToDraw, scopeKeyOf, scopeOf } from '../selection'
-import { focusNotice } from '../focuschoice'
-import { focusFilter } from '../work'
+import { scopeFilter } from '../work'
 import { errorText, spawn } from '../shared'
 import type { Options } from '../shared'
 import { showView, isViewId } from '../views'
@@ -22,8 +21,8 @@ const machines = atom({ plugin: 'factory-panel', key: 'machines' } as const, [] 
 const relay = atom({ plugin: 'factory-panel', key: 'relay' } as const, { ok: true, redis: '', watchers: [], warnings: 0, deadLetters: 0, inboxWaiting: 0, checks: [] } as RelayView, { shape: 'relay-1' })
 const board = atom({ plugin: 'factory-panel', key: 'board' } as const, { teams: [], agents: [], error: null } as BoardView, { shape: 'board-1' })
 const freshness = atom({ plugin: 'factory-panel', key: 'freshness' } as const, { prometheusAt: null, prometheusError: null, nodeMetricsSeen: false, herdrAt: null, herdrError: null, relayAt: null, relayError: null, boardAt: null, boardBusy: false } as Freshness, { shape: 'freshness-1' })
-const focuses = atom({ plugin: 'factory-panel', key: 'focuses' } as const, [] as FocusView[], { shape: 'focuses-8' })
-const focusMeta = atom({ plugin: 'factory-panel', key: 'focusMeta' } as const, { at: null, busy: false, error: null, errors: [] } as FocusMeta, { shape: 'focusMeta-5' })
+const cards = atom({ plugin: 'factory-panel', key: 'cards' } as const, [] as ScopeCard[], { shape: 'cards-8' })
+const scopeMeta = atom({ plugin: 'factory-panel', key: 'scopeMeta' } as const, { at: null, busy: false, error: null, errors: [] } as ScopeMeta, { shape: 'scopeMeta-5' })
 const escalations = atom({ plugin: 'factory-panel', key: 'escalations' } as const, [] as Escalation[], { shape: 'escalations-1' })
 const escalationHidden = atom({ plugin: 'factory-panel', key: 'escalationHidden' } as const, [] as string[])
 const teamViews = atom({ plugin: 'factory-panel', key: 'teams' } as const, [] as TeamView[], { shape: 'teams-7' })
@@ -66,11 +65,11 @@ async function snapshot($: EngineInterface, options: Options): Promise<Snapshot>
     read($, relay) as Promise<Partial<Snapshot['relay']>>,
     read($, board) as Promise<Partial<Snapshot['board']>>,
     read($, machines),
-    read($, focuses),
+    read($, cards),
     read($, escalations),
     read($, escalationHidden),
     read($, teamViews),
-    read($, focusMeta) as Promise<Partial<FocusMeta>>,
+    read($, scopeMeta) as Promise<Partial<ScopeMeta>>,
     read($, workLeads),
     read($, workMeta) as Promise<Partial<WorkMeta>>,
     read($, workBoards) as Promise<Record<string, WorkBoard> | undefined>,
@@ -83,21 +82,20 @@ async function snapshot($: EngineInterface, options: Options): Promise<Snapshot>
     machines: list(mach),
     relay: { ...EMPTY_RELAY, ...(rel ?? {}) },
     board: { teams: [], error: null, ...(brd ?? {}), agents: list(brd?.agents) },
-    focuses: list(foc),
+    cards: list(foc),
     escalations: list(esc),
     hiddenEscalations: list(hid),
     localMachine,
     scope,
     teamViews: list(tms),
-    focusNotice: fmeta?.heldFor === scopeKeyOf(scope) ? focusNotice(fmeta.chosen) : null,
-    focusesLoaded: fmeta?.at !== undefined && fmeta.at !== null,
+    cardsLoaded: fmeta?.at !== undefined && fmeta.at !== null,
     boardLoaded: fresh?.boardAt !== undefined && fresh.boardAt !== null,
     prometheusError: fresh?.prometheusError ?? null,
     relayAt: fresh?.relayAt ?? null,
     relayError: fresh?.relayError ?? null,
     boardError: brd?.error ?? null,
     now,
-    work: { leads: list(wleads), at: wmeta?.at ?? null, relayError: wmeta?.relayError ?? null, listed: wmeta?.listed ?? 0, boards, filter: focusFilter(scope.focus, scopeKeyOf(scope), fmeta ?? {}, list(foc), boards) },
+    work: { leads: list(wleads), at: wmeta?.at ?? null, relayError: wmeta?.relayError ?? null, listed: wmeta?.listed ?? 0, boards, filter: scopeFilter(scope, scopeKeyOf(scope), fmeta ?? {}, list(foc), boards) },
   }
 }
 

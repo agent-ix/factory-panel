@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+The Focus view is the Scope view. A program owns its scope, set by an agent through ix-board; the pane's own choice still outranks it.
+
+### Breaking
+
+- Focus is renamed scope: the Focus view is the Scope view, the band module `focus` is `scope` (`/factory use scope,lanes`), and `/factory focus` is `/factory scope`.
+- `/focuses` is removed; `/scope` is an alias of `/factory scope`.
+- The choices file key `focus` is now `scope`. A choices file with a `focus` key shows an error; type `/factory reset`.
+- Declarations under `~/.ix/factory-panel/features/` are no longer read, and `/factory help` prints no skill snippet. Agents use `ix-board scope set`.
+- The Work tab's Focus picker is removed. Its header has the `Teams: <teams> ▾` picker and a plain `Scope: <name>` label.
+- Lane scopes come from `agent-msg work` (`scope.refs`, `scope.description`); `report.scope.initiatives/projects`, `focus.tickets` and `focus summary` are no longer read.
+- `/factory show` sources are `user`, `program` and `default`; `/factory reset` returns the pane to the program's scope.
+- Requires agent-msg 0.7+ and an ix-board with `program list --mine`, `scope resolve`, `scope set` and `scope status`.
+
+### Added
+
+- Program scope: where the user has chosen none, the Scope pane shows the scope of each of the session's programs from `ix-board program list --mine`, one card per program, and `/factory show` prints a `Program:` line for each. Only an empty list, with no program ix-board could not load, means no program; a failure or an unloadable program is shown, never `all`.
+- `/factory scope` resolves names and refs through `ix-board scope resolve`, and takes several separated by commas.
+- `progress.json` names the scope each session shows under `scopes.<session key>` (`value`, `source`, `program`), so an agent can check its change arrived.
+- The agent skill `skills/factory-panel/SKILL.md`: how an agent changes and checks what the panel shows.
+- A stored scope that is not valid is a visible error naming the file and the value, never a silent `all`.
+
 ## 0.10.3
 
 Fewer reads for the same panes, and a meter that says what was read. Data a minute or two old is fine, and a slow answer over the LAN or wifi is no longer treated as a failure.

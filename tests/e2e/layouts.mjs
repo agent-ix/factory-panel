@@ -9,10 +9,10 @@
 //   NFR-003-M-1..3 open, switch and close each take at most two inputs (counted below)
 //   FR-001-AC-5   fullscreen: panes docked at the right at start with no command
 //   FR-004-AC-5   classic: Esc closes the popup and the prompt has the keyboard again
-//   FR-004-AC-6   fullscreen: `/factory focus` focuses the docked Focus tab
+//   FR-004-AC-6   fullscreen: `/factory scope` focuses the docked Scope tab
 //   FR-009-AC-8   classic: a digit typed while the prompt holds text goes into the prompt
-//   FR-019-AC-2   /factory show says why these focuses are shown; the card itself holds no prose
-//   FR-020-AC-4   /factory focus with an unknown name is refused and leaves the choice unchanged
+//   FR-019-AC-2   /factory show says why these scopes are shown; the card itself holds no prose
+//   FR-020-AC-4   /factory scope with a name ix-board does not know is refused and leaves the choice unchanged
 //   FR-008-AC-5   a first-time user, with only /factory help, opens a view, switches and chooses what to display
 //
 // The session runs with a temporary HOME (see home.mjs), so what it writes, the choice the check makes
@@ -93,7 +93,7 @@ class Session {
   }
 }
 
-const BANNER = /(your choice: .+|focuses of .+|could not tell who this session is, showing every focus|no focus reported by .+)/
+const BANNER = /(your choice: .+|program scope: .+|lane scopes of .+|no lane scope in .+|could not tell who this session is, showing the scope of every lane)/
 const bandLine = text => text.split('\n').find(l => /^\s*1: \S/.test(l))
 const promptLine = text => text.split('\n').find(l => /^❯/.test(l))
 const popupOpen = (text, view) => new RegExp(`^│ ${view}\\b`, 'm').test(text) && text.includes('╭')
@@ -131,7 +131,7 @@ async function classic() {
     s.key('Enter')
     const help = await s.waitFor(t => /\/factory use/.test(t) && /\/factory hosts/.test(t))
     s.capture('2b-help')
-    check('classic: /factory help lists the choice commands and the skill snippet', help !== null && /features\/default\.json/.test(help), s.capture().slice(-900))
+    check('classic: /factory help lists the choice commands and the agent commands', help !== null && /\/factory scope/.test(help) && /ix-board scope set/.test(help), s.capture().slice(-900))
     s.type('/factory hosts local')
     s.key('Enter')
     const chosen = await s.waitFor(t => /Hosts: local/.test(t))
@@ -142,32 +142,32 @@ async function classic() {
     const shown = await s.waitFor(t => /hosts\s+local\s+\[user\]/.test(t))
     s.capture('2c-show')
     check('classic: /factory show says the hosts value came from the user', shown !== null)
-    check('classic: /factory show prints the line that says why these focuses are shown', BANNER.test(shown ?? ''), (shown ?? '').slice(-600))
-    // No lead reports a focus of this name: it is refused, whole, and the choice stays.
-    s.type('/factory focus No Such Focus')
+    check('classic: /factory show prints the line that says why these scopes are shown', BANNER.test(shown ?? ''), (shown ?? '').slice(-600))
+    // ix-board knows nothing of this name: it is refused, whole, and the choice stays.
+    s.type('/factory scope No Such Scope')
     s.key('Enter')
-    const refused = await s.waitFor(t => /The focus is unchanged/.test(t))
-    s.capture('2d-focus-refused')
-    check('classic: /factory focus with a name no lead reports is refused and says so', refused !== null, s.capture().slice(-600))
-    s.type('/factory focus all')
+    const refused = await s.waitFor(t => /The scope is unchanged/.test(t))
+    s.capture('2d-scope-refused')
+    check('classic: /factory scope with a name ix-board does not know is refused and says so', refused !== null, s.capture().slice(-600))
+    s.type('/factory scope all')
     s.key('Enter')
-    await s.waitFor(t => /Focus: all/.test(t))
+    await s.waitFor(t => /Scope: all, for this pane/.test(t))
     await s.waitFor(t => /^\s*1: local/m.test(t), 10000)
 
     // NFR-003-M-1: open takes one typed command.
     s.type('/factory')
     s.key('Enter')
     s.inputs = 1
-    const opened = await s.waitFor(t => popupOpen(t, 'Focus'))
+    const opened = await s.waitFor(t => popupOpen(t, 'Scope'))
     s.capture('3-open')
-    check('classic: /factory opens the Focus popup (1 command)', opened !== null && s.inputs <= 2, s.capture().slice(-800))
+    check('classic: /factory opens the Scope popup (1 command)', opened !== null && s.inputs <= 2, s.capture().slice(-800))
     // The card holds no prose since 0.7.0: the banner is in /factory show and behind the warning icon.
-    check('classic: the Focus popup draws the Focus pane heading', /Focus/.test(opened ?? ''), (opened ?? '').slice(-800))
+    check('classic: the Scope popup draws the Scope pane heading', /Scope/.test(opened ?? ''), (opened ?? '').slice(-800))
     check('classic: the band stays visible with the popup open', bandLine(s.capture()) !== undefined)
 
     // NFR-003-M-2: switch takes one key.
     s.key('1')
-    const switched = await s.waitFor(t => popupOpen(t, 'Factory') && !popupOpen(t, 'Focus'))
+    const switched = await s.waitFor(t => popupOpen(t, 'Factory') && !popupOpen(t, 'Scope'))
     s.capture('4-switch')
     check('classic: digit 1 switches to the Factory view (1 key)', switched !== null)
 
@@ -177,7 +177,7 @@ async function classic() {
     await sleep(1200)
     const typed = s.capture('5-digit-in-text')
     check('classic: a digit typed after text goes into the prompt', /^❯\s+ab2/m.test(typed), promptLine(typed) ?? '(no prompt line)')
-    check('classic: and the open view does not change', popupOpen(typed, 'Factory') && !popupOpen(typed, 'Focus'))
+    check('classic: and the open view does not change', popupOpen(typed, 'Factory') && !popupOpen(typed, 'Scope'))
     for (let i = 0; i < 3; i++) s.key('BSpace')
     await sleep(300)
 
@@ -194,7 +194,7 @@ async function classic() {
 
 async function fullscreen() {
   let s
-  const tabs = /Factory\s+Focus\s+Work\s+Escalations\s+Message\s+Team/
+  const tabs = /Factory\s+Scope\s+Work\s+Escalations\s+Message\s+Team/
   try {
     s = new Session('fullscreen', 1)
     // NFR-001-M-1 / FR-001-AC-5: the docked panel is there 5 seconds after launch with no key sent.
@@ -206,24 +206,24 @@ async function fullscreen() {
     check('fullscreen: no dialog or question at start', !/What do you do in this session\?|Your role/.test(first))
     check('fullscreen: prompt has the keyboard after start', await promptHasKeyboard(s, '2-prompt-keyboard'))
 
-    // NFR-003-M-1 / FR-004-AC-6: /factory focus focuses the docked Focus tab.
-    s.type('/factory focus')
+    // NFR-003-M-1 / FR-004-AC-6: /factory scope focuses the docked Scope tab.
+    s.type('/factory scope')
     s.key('Enter')
-    const focused = await s.waitFor(t => /│\s*Focus\b/.test(t))
-    s.capture('3-open-focus')
-    check('fullscreen: /factory focus shows the Focus tab (1 command)', focused !== null, s.capture().slice(0, 600))
+    const focused = await s.waitFor(t => /│\s*Scope\b/.test(t))
+    s.capture('3-open-scope')
+    check('fullscreen: /factory scope shows the Scope tab (1 command)', focused !== null, s.capture().slice(0, 600))
 
     // NFR-003-M-2: switching is one command.
     s.type('/factory relay')
     s.key('Enter')
     // The Message pane has no heading of its own: its input says which pane is drawn.
-    const relay = await s.waitFor(t => /Type your message/.test(t) && !/│\s*Focus\b/.test(t))
+    const relay = await s.waitFor(t => /Type your message/.test(t) && !/│\s*Scope\b/.test(t))
     s.capture('4-switch-relay')
     check('fullscreen: /factory relay switches the dock to Message (1 command)', relay !== null)
 
     // NFR-003-M-3: Esc closes the focused tab, which only happens when the dock holds the keyboard.
     s.key('Escape')
-    const closed = await s.waitFor(t => /Factory\s+Focus\s+Work\s+Escalations\s+Team/.test(t))
+    const closed = await s.waitFor(t => /Factory\s+Scope\s+Work\s+Escalations\s+Team/.test(t))
     s.capture('5-closed')
     check('fullscreen: Esc closes the focused dock tab (1 key)', closed !== null)
     check('fullscreen: the prompt has the keyboard after Esc', await promptHasKeyboard(s, '6-prompt-after-close'))

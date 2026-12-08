@@ -2,7 +2,7 @@ import type { EngineInterface, Register, RenderViewport } from 'claude-code'
 
 import { PANE_SPEC as ESCALATIONS_PANE, registerEscalations, startEscalations } from './escalations'
 import { PANE_SPEC as FACTORY_PANE, factorySources, registerFactory, startFactory } from './factory'
-import { PANE_SPEC as FOCUS_PANE, registerFocus, resetFocus, startFocus } from './focus'
+import { PANE_SPEC as SCOPE_PANE, registerScope, resetScope, startScope } from './scope'
 import { PANE_SPEC as RELAY_PANE, registerRelay, resetRelay, startRelay } from './relay'
 import { PANE_SPEC as TEAM_PANE, registerTeam, startTeam } from './team'
 import { PANE_SPEC as WORK_PANE, registerWork, resetWork, workSources } from './workview'
@@ -19,7 +19,7 @@ import { isViewId } from './views'
 import { HEARTBEAT_MS, bandSources, drawn, paneSources, refreshScope, resetVisible } from './visible'
 
 // Each pane lives in its own file; open panes show as tabs beside the chat.
-const PANES = [FACTORY_PANE, FOCUS_PANE, WORK_PANE, ESCALATIONS_PANE, RELAY_PANE, TEAM_PANE]
+const PANES = [FACTORY_PANE, SCOPE_PANE, WORK_PANE, ESCALATIONS_PANE, RELAY_PANE, TEAM_PANE]
 const SETTLE_MS = 15_000
 // Ids this session has opened at least once; one the person closed afterwards is not reopened.
 const everOpened = new Set<string>()
@@ -65,7 +65,7 @@ export const register: Register = (on, rawOptions) => {
     return next(e)
   })
   registerFactory(on, options)
-  registerFocus(on, options)
+  registerScope(on, options)
   registerWork(on, options)
   registerEscalations(on, options)
   registerRelay(on, options)
@@ -79,7 +79,7 @@ export const register: Register = (on, rawOptions) => {
     isInteractive = e.isInteractive
     resetSelection()
     resetLeads()
-    resetFocus()
+    resetScope()
     resetWork()
     resetSchedule()
     resetVisible()
@@ -97,7 +97,7 @@ export const register: Register = (on, rawOptions) => {
     }
     await guarded($, 'Endpoint discovery', () => resolveEndpoints($, options))
     await guarded($, 'Factory start', () => startFactory($, options))
-    await guarded($, 'Focus start', () => startFocus($, options))
+    await guarded($, 'Scope start', () => startScope($, options))
     await guarded($, 'Escalations start', () => startEscalations($, options))
     await guarded($, 'Relay start', () => startRelay($, options))
     await guarded($, 'Team start', () => startTeam($, options))

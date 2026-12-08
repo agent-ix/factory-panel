@@ -1,27 +1,27 @@
-import type { FocusProject, FocusView } from '../types'
+import type { ScopeProject, ScopeCard } from '../types'
 import { ago } from './shared'
 
-// What `/factory show` prints of each focus: the notes of its card, its header, and every initiative and
+// What `/factory show` prints of each scope: the notes of its card, its header, and every initiative and
 // project with its numbers. The card itself draws no prose, so this is where the totals and the wording
 // of FR-022 can be read in full.
 
-const BLOCKED_NOTE = 'blocked is counted once over the focus: a combined ix-board answer does not say which project a blocker belongs to'
+const BLOCKED_NOTE = 'blocked is counted once over the scope: a combined ix-board answer does not say which project a blocker belongs to'
 
 const dash = (n: number | null): string => (n === null ? '-' : String(n))
 const age = (at: number, now: number): string => ago(at, now).replace(/ ago$/, '')
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 
-const projectLine = (p: FocusProject, now: number): string => {
+const projectLine = (p: ScopeProject, now: number): string => {
   if (p.failed) return `${p.name}: failed, no counts`
   const old = p.old && p.at !== null ? ` · old ${age(p.at, now)}` : ''
   return `${p.name}: ${p.done}/${p.total} · remaining ${p.total - p.done} · ready ${dash(p.ready)} · blocked ${dash(p.blocked)}${old}`
 }
 
-/** The lines for the focuses given, in the order drawn. */
-export function focusDetail(views: readonly FocusView[], now: number): string[] {
+/** The lines for the cards given, in the order drawn. */
+export function scopeDetail(views: readonly ScopeCard[], now: number): string[] {
   const lines: string[] = []
   for (const f of views) {
-    lines.push(`Focus ${f.title ?? f.address}:`)
+    lines.push(`Scope ${f.title ?? f.address}:`)
     for (const n of f.notes) lines.push(`  ${n}`)
     const h = f.header
     if (h !== null) {

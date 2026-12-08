@@ -28,7 +28,7 @@ A failing expansion SHALL NOT affect any other selector.
 - Under rule 1 the mod SHALL ask for the projects by id.
 - Rule 2: otherwise the mod SHALL match the selector to the `name` of a roadmap initiative exactly.
 - Under rule 2 the mod SHALL ask for the projects by name.
-- Rule 3: where the selector is a UUID or an identifier and the roadmap has no match, the mod SHALL make one `ix-board --json focus status --initiative <ref>` call.
+- Rule 3: where the selector is a UUID or an identifier and the roadmap has no match, the mod SHALL make one `ix-board --json scope status --initiative <ref>` call.
 - Under rule 3 the mod SHALL take the projects, with their progress, from `projects[]` of that answer.
 - Rule 4: where the rule 3 call fails, the mod SHALL expand the initiative from the membership cached by [FR-025](./FR-025-per-project-last-good.md) for it.
 - Rule 4c: where the rule 3 call fails with an error that names a project as `in project <project-uuid>` and no membership is cached, the mod SHALL ask `ix-board --json project-chunk <project-uuid>` for the name of that project.
@@ -38,7 +38,7 @@ A failing expansion SHALL NOT affect any other selector.
 - Under rule 4c the mod SHALL NOT store the membership or the name in `progress.json`, the identity being a guess.
 - Under rule 4c a project that fails SHALL fail alone and be drawn with its name and no counts.
 - Rule 5: where the rule 3 call fails, rule 4c does not resolve the initiative and no membership is cached, the mod SHALL draw the initiative row as failed with `projects unknown`.
-- Rule 4b: the mod SHALL ask for each project that the focus lists directly, whether or not any initiative can be expanded.
+- Rule 4b: the mod SHALL ask for each project that the scope lists directly, whether or not any initiative can be expanded.
 - The mod SHALL draw a directly listed project with its counts when its initiative is failed with `projects unknown`.
 - The mod SHALL show `initiative not found` only where the roadmap has no match, the rule 3 call reports the initiative as not found, and no membership is cached.
 - The mod SHALL read `ix-board --json roadmap` only where an initiative has to be resolved, at most once in a refresh.
@@ -49,13 +49,13 @@ A failing expansion SHALL NOT affect any other selector.
 - Where the roadmap call fails, the mod SHALL draw each initiative from its cached membership, or as failed with `projects unknown` where none is cached.
 - Where the roadmap call fails, the mod SHALL make no rule 3 call.
 
-Note: a lead's scope holds initiative and project UUIDs while the roadmap lists names only. The upstream fixes are SWM-296 (the `ix-board` roadmap carrying ids, filed in the Linear Alpha Feedback project) and SWM-295 (the dangling-milestone failure of `focus status`). Rule 1 is written so that the mod needs no change when SWM-296 lands, and rule 3 keeps working after SWM-295 is fixed. With SWM-295 present and no cached membership, an initiative such as FSL Hardening cannot be expanded; it expands when the data is fixed or the roadmap carries ids.
+Note: a lead's scope holds initiative and project UUIDs while the roadmap lists names only. The upstream fixes are SWM-296 (the `ix-board` roadmap carrying ids, filed in the Linear Alpha Feedback project) and SWM-295 (the dangling-milestone failure of `scope status`). Rule 1 is written so that the mod needs no change when SWM-296 lands, and rule 3 keeps working after SWM-295 is fixed. With SWM-295 present and no cached membership, an initiative such as FSL Hardening cannot be expanded; it expands when the data is fixed or the roadmap carries ids.
 
 ## Acceptance Criteria
 
 | ID | Criteria | Verification |
 |----|----------|--------------|
-| FR-021-AC-1 | Given an initiative selected by name whose roadmap entry lists 18 projects and the roadmap has no ids, the mod calls roadmap once and one `focus status` call with `--project <name>` for each project, and makes no `--initiative` call. | Test |
+| FR-021-AC-1 | Given an initiative selected by name whose roadmap entry lists 18 projects and the roadmap has no ids, the mod calls roadmap once and one `scope status` call with `--project <name>` for each project, and makes no `--initiative` call. | Test |
 | FR-021-AC-2 | Given a roadmap whose initiatives and projects carry `id`, an initiative selected by UUID is matched by id and its projects are asked by id. | Test |
 | FR-021-AC-3 | Given an initiative selected by UUID with no roadmap match, the mod makes one `--initiative <uuid>` call, expands the initiative from its `projects[]` and makes no project call for them. | Test |
 | FR-021-AC-4 | Given an initiative selected by identifier `I-10` that the roadmap does not list, the mod resolves it with the rule 3 call and expands it. | Test |
@@ -68,7 +68,7 @@ Note: a lead's scope holds initiative and project UUIDs while the roadmap lists 
 | FR-021-AC-11 | Given the same failure and two roadmap initiatives that hold a project of that name, or none, or the one holder is itself a selected initiative, the initiative is drawn failed with `projects unknown`. | Test |
 | FR-021-AC-12 | Given an initiative resolved by the roadmap, a refresh 31 minutes later makes the combined call only, with its projects by id; a refresh more than 6 hours later, and a manual refresh, resolve it again. | Test |
 | FR-021-AC-13 | Given the rule 4c case of AC-10, a refresh 31 minutes later makes no roadmap, rule 3 or `project-chunk` call and draws the same initiative, and a refresh 60 minutes after the try asks the initiative again. | Test |
-| FR-021-AC-14 | Given two focuses that each need the roadmap, 5 minutes apart, the roadmap is read once. | Test |
+| FR-021-AC-14 | Given two scopes that each need the roadmap, 5 minutes apart, the roadmap is read once. | Test |
 
 ## Dependencies
 

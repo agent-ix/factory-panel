@@ -3,42 +3,77 @@ import type { EngineInterface } from 'claude-code'
 import { MODULE_IDS } from './band/modules'
 import type { ModuleId, Scope } from './band/modules'
 import { isDue, track } from './schedule'
-import { NOT_A_FOCUS, parseRef } from './focuschoice'
+import { joinRefs, parseRef, parseRefs, refOf, scopeRefs } from './scopechoice'
+import type { ScopeRef } from './scopechoice'
+import { saveShown } from './progress'
 import { errorText, spawn } from './shared'
 
-// What the panel shows is selected per feature: modules, hosts, focus and teams. Each feature
-// takes the highest source that selects it: the user's choice (`/factory use|focus|teams|hosts`,
-// choices/<key>.json), then a declaration an agent wrote for the session (features/<key>.json),
-// then defaults from the relay (`agent-msg whoami`), then the fallback. The mod only ever writes
-// the choice file; it never writes a declaration. Nothing here asks a question.
+// What the panel shows is selected per feature: modules, hosts, scope and teams. The scope is that of the session's
+// programs, from `ix-board program list --mine` (one card for each where there are several), unless the user chose
+// another for this pane with `/factory scope`. Modules, hosts and teams are the user's choice
+// (`/factory use|teams|hosts`), else the defaults from the relay (`agent-msg whoami`). Every choice is kept in
+// choices/<key>.json; the mod writes nothing else to select. Nothing here asks a question.
 
-/** The modules shown when neither the user nor a declaration selects any. */
-export const FALLBACK_MODULES: readonly ModuleId[] = ['local', 'focus', 'lead', 'lanes', 'work']
+/** The modules shown when the user selects none. */
+export const FALLBACK_MODULES: readonly ModuleId[] = ['local', 'scope', 'lead', 'lanes', 'work']
 
-export const FEATURES = ['modules', 'hosts', 'focus', 'teams'] as const
+export const FEATURES = ['modules', 'hosts', 'scope', 'teams'] as const
 export type Feature = (typeof FEATURES)[number]
-/** The focus value, and the teams entry, that narrow nothing. */
+/** The scope value, and the teams entry, that narrow nothing. */
 export const ALL = 'all'
-export type Source = 'user' | 'declaration' | 'default'
+export type Source = 'user' | 'program' | 'default'
 export type Hosts = 'all' | 'local'
 
 /** `agent-msg whoami` gives up after this long: the band never waits longer than that. */
 export const WHOAMI_TIMEOUT_MS = 5000
+/** `ix-board program list` reads local files and herdr: it gives up after this long. */
+export const PROGRAM_TIMEOUT_MS = 10_000
 
 export type Identity =
   | { status: 'pending' | 'unknown' }
   | { status: 'detected'; address: string; host: string; team: string; segment: string }
 
-/** The values one file selects; a feature the file does not select is absent. */
-export type Picked = { modules?: ModuleId[]; hosts?: Hosts; focus?: string; teams?: string[] }
+/** One program the session belongs to, with its scope. */
+export type ProgramInfo = { name: string; refs: ScopeRef[]; description: string | null; setBy: string | null; setAt: number | null }
+
+/**
+ * The session's programs as `ix-board program list --mine` gave them: none, one, or several where one coordinator runs
+ * more than one, with those it could not load. `failed` where the command failed: the programs' scopes are not known.
+ */
+export type Program = { status: 'pending' } | { status: 'failed'; why: string } | { status: 'found'; programs: ProgramInfo[]; unreadable: Unreadable[] }
+
+/** A program that may be the session's but that ix-board could not load, and why. */
+export type Unreadable = { name: string; why: string }
+
+/** One program's part of the scope shown, where the session has more than one program with a scope. */
+export type ProgramPart = { name: string; value: string; description: string | null }
+
+/** The values the choice file selects; a feature it does not select is absent. `scopeError` is why its scope is unusable. */
+export type Picked = { modules?: ModuleId[]; hosts?: Hosts; scope?: string; teams?: string[]; scopeError?: string }
+
+export type ShownScope = {
+  /** `all`, or the refs shown, joined by commas. */
+  value: string
+  source: Source
+  /** The names of the refs, by ref, where known. */
+  labels: Record<string, string>
+  description: string | null
+  /** Why no scope can be shown: a stored value that is no scope. Never shown as `all`. */
+  error: string | null
+  /** One part for each program with a scope, where there is more than one: each is a card of its own. */
+  parts: ProgramPart[]
+  /** The programs ix-board could not load, said beside the cards of those it could; null where there are none. */
+  warning: string | null
+}
 
 export type Selection = {
   identity: Identity
+  program: Program
   /** The file name of the session: its address with `:` and anything outside [A-Za-z0-9_.-] as `_`. */
   key: string
   modules: { value: ModuleId[]; source: Source }
   hosts: { value: Hosts; source: Source }
-  focus: { value: string; source: Source }
+  scope: ShownScope
   teams: { value: string[]; source: Source }
   /** Notes about files or values that were ignored, each naming the file and the reason. */
   notes: string[]
@@ -71,10 +106,47 @@ export const parseIdentity = (text: string): Identity => {
 export const keyOf = (identity: Identity): string =>
   identity.status === 'detected' ? identity.address.replace(/:/g, '_').replace(/[^A-Za-z0-9_.-]/g, '_') : 'default'
 
+/** One program object of `ix-board program list --mine --json`; null where it names no program. */
+function programOf(v: unknown): ProgramInfo | null {
+  if (typeof v !== 'object' || v === null || typeof (v as { program?: unknown }).program !== 'string') return null
+  const o = v as { program: string; scope?: unknown }
+  const scope = typeof o.scope === 'object' && o.scope !== null ? (o.scope as Record<string, unknown>) : null
+  return {
+    name: o.program,
+    refs: scope === null ? [] : scopeRefs(scope.refs),
+    description: scope !== null && typeof scope.description === 'string' && scope.description.trim() !== '' ? scope.description : null,
+    setBy: scope !== null && typeof scope.set_by === 'string' ? scope.set_by : null,
+    setAt: scope !== null && typeof scope.set_at_ms === 'number' ? scope.set_at_ms : null,
+  }
+}
+
+/** What `ix-board --json program list --mine` printed: `{"programs": [...]}`, an empty list being no program. */
+export function parsePrograms(text: string): Program {
+  let json: unknown
+  try {
+    json = JSON.parse(text)
+  } catch {
+    return { status: 'failed', why: 'it printed text that is not JSON' }
+  }
+  const list = typeof json === 'object' && json !== null ? (json as { programs?: unknown }).programs : undefined
+  if (!Array.isArray(list)) return { status: 'failed', why: 'it printed no programs list' }
+  const unreadable = (json as { unreadable?: unknown }).unreadable
+  if (!Array.isArray(unreadable)) return { status: 'failed', why: 'it printed no unreadable list' }
+  const programs = list.map(programOf)
+  if (programs.some(p => p === null)) return { status: 'failed', why: 'it printed a program with no name' }
+  const bad = unreadable.map(u => (typeof u === 'object' && u !== null && typeof u.program === 'string' && typeof u.error === 'string' ? { name: u.program as string, why: u.error as string } : null))
+  if (bad.some(u => u === null)) return { status: 'failed', why: 'it printed an unreadable program with no name or error' }
+  return { status: 'found', programs: programs as ProgramInfo[], unreadable: bad as Unreadable[] }
+}
+
 /** `ignored` is true when the whole file was set aside, as if it did not exist. */
 export type Parsed = { picked: Picked; notes: string[]; ignored?: boolean }
 
-/** Reads a declaration or choice file's text. A file that is not a JSON object is ignored whole. */
+/** What is said of a stored scope that is no scope: never `all`, always what to type. */
+const badScope = (file: string, value: unknown): string =>
+  `${file}: scope ${JSON.stringify(value)} is not all or a list of initiative:, project: or ticket: refs. Type /factory scope <name> or /factory reset`
+
+/** Reads a choice file's text. A file that is not a JSON object is ignored whole. */
 export function parseFile(text: string, file: string): Parsed {
   const picked: Picked = {}
   const notes: string[] = []
@@ -86,7 +158,14 @@ export function parseFile(text: string, file: string): Parsed {
   }
   if (typeof json !== 'object' || json === null || Array.isArray(json)) return { picked, notes: [`${file}: ignored, not a JSON object`], ignored: true }
   const o = json as Record<string, unknown>
-  for (const k of Object.keys(o)) if (!(FEATURES as readonly string[]).includes(k)) notes.push(`${file}: ignored unknown key ${k}`)
+  for (const k of Object.keys(o)) {
+    if ((FEATURES as readonly string[]).includes(k)) continue
+    if (k === 'focus') {
+      // A file an earlier version wrote: its value is not read, and nothing is shown in its place.
+      picked.scopeError = `${file} was written by an earlier factory-panel (it has a focus key). Type /factory reset, then /factory scope <name>`
+      notes.push(picked.scopeError)
+    } else notes.push(`${file}: ignored unknown key ${k}`)
+  }
   const strings = (v: unknown): string[] | null => (Array.isArray(v) && v.every(x => typeof x === 'string') ? (v as string[]) : null)
   if ('modules' in o) {
     const list = strings(o.modules)
@@ -100,14 +179,15 @@ export function parseFile(text: string, file: string): Parsed {
     if (v === 'all' || v === 'local') picked.hosts = v
     else notes.push(`${file}: hosts ignored, must be all or local`)
   }
-  if ('focus' in o) {
-    const v = typeof o.focus === 'string' ? o.focus.trim() : ''
-    if (v === '') notes.push(`${file}: focus ignored, must be all, initiative:<Linear ID> or project:<Linear ID>`)
-    else if (focusValue(v) === ALL || parseRef(v) !== null) picked.focus = v.toLowerCase()
+  if ('scope' in o && picked.scopeError === undefined) {
+    const v = o.scope
+    const list = typeof v === 'string' ? [v] : strings(v)
+    const refs = list?.map(x => parseRef(x))
+    if (typeof v === 'string' && v.trim().toLowerCase() === ALL) picked.scope = ALL
+    else if (refs !== undefined && refs.length > 0 && refs.every(r => r !== null)) picked.scope = joinRefs(refs as { kind: 'initiative' | 'project' | 'ticket'; id: string }[])
     else {
-      // A value that names no focus is all, and is said.
-      picked.focus = ALL
-      notes.push(`${file}: focus "${v}" ${NOT_A_FOCUS}, showing all`)
+      picked.scopeError = badScope(file, v)
+      notes.push(picked.scopeError)
     }
   }
   if ('teams' in o) {
@@ -118,26 +198,55 @@ export function parseFile(text: string, file: string): Parsed {
   return { picked, notes }
 }
 
-/** The focus a value selects: `own` and `team`, which the teams selection has replaced, are all. */
-export const focusValue = (v: string): string => ([ALL, 'own', 'team'].includes(v.trim().toLowerCase()) ? ALL : v.trim())
-
 /** The teams a list selects; none, where it names `all`, which is every team. */
 const teamsValue = (list: readonly string[]): string[] => (list.some(t => t.toLowerCase() === ALL) ? [] : [...list])
 
+/** The scope shown: the user's for this pane, else the program's, else all. A stored value that is no scope is an error. */
+function shownScope(program: Program, choice: Picked): ShownScope {
+  const labels: Record<string, string> = {}
+  const programs = program.status === 'found' ? program.programs : []
+  for (const p of programs) for (const r of p.refs) if (r.label !== null) labels[refOf(r.kind, r.id)] = r.label
+  const scoped = programs.filter(p => p.refs.length > 0)
+  const unread = program.status === 'found' ? program.unreadable : []
+  const warning = unread.length === 0 ? null : unread.map(u => `program scope unreadable: ${u.name}: ${u.why}`).join('; ')
+  if (choice.scopeError !== undefined) return { value: ALL, source: 'user', labels, description: null, error: choice.scopeError, parts: [], warning: null }
+  if (choice.scope !== undefined) {
+    const refs = parseRefs(choice.scope)
+    // Where the user chose exactly a program's refs, the program's description still says what they are.
+    const same = scoped.find(p => joinRefs(p.refs) === choice.scope)
+    return { value: refs === null ? ALL : choice.scope, source: 'user', labels, description: same?.description ?? null, error: null, parts: [], warning: null }
+  }
+  // Programs that could not be listed show no scope in place of theirs: never all.
+  if (program.status === 'failed') return { value: ALL, source: 'program', labels, description: null, error: `ix-board program list failed: ${program.why}. Fix it, or type /factory scope <name> to choose a scope for this pane`, parts: [], warning: null }
+  // A program that could not be loaded may be the one whose scope applies: never all in its place.
+  if (scoped.length === 0 && warning !== null) return { value: ALL, source: 'program', labels, description: null, error: warning, parts: [], warning: null }
+  if (scoped.length === 0) return { value: ALL, source: 'default', labels, description: null, error: null, parts: [], warning: null }
+  const refs = scoped.flatMap(p => p.refs).filter((r, i, all) => all.findIndex(o => o.kind === r.kind && o.id === r.id) === i)
+  // Programs with the same refs share one card.
+  const parts: ProgramPart[] = []
+  for (const p of scoped) {
+    const value = joinRefs(p.refs)
+    const same = parts.find(x => x.value === value)
+    if (same === undefined) parts.push({ name: p.name, value, description: p.description })
+    else same.name = `${same.name}, ${p.name}`
+  }
+  if (parts.length === 1) return { value: parts[0]!.value, source: 'program', labels, description: scoped[0]!.description, error: null, parts: [], warning }
+  return { value: joinRefs(refs), source: 'program', labels, description: null, error: null, parts, warning }
+}
+
 /** Decides each feature from the highest source that selects it. */
-export function decide(identity: Identity, choice: Picked, declaration: Picked, notes: string[], hasChoices: boolean): Selection {
+export function decide(identity: Identity, choice: Picked, notes: string[], hasChoices: boolean, program: Program = { status: 'pending' }): Selection {
   const unknown = identity.status === 'unknown'
-  const pick = <T,>(c: T | undefined, d: T | undefined, dflt: T): { value: T; source: Source } =>
-    c !== undefined ? { value: c, source: 'user' } : d !== undefined ? { value: d, source: 'declaration' } : { value: dflt, source: 'default' }
-  const focus = pick(choice.focus, declaration.focus, ALL)
-  const teams = pick<string[]>(choice.teams, declaration.teams, identity.status === 'detected' ? [identity.team] : [])
+  const pick = <T,>(c: T | undefined, dflt: T): { value: T; source: Source } => (c !== undefined ? { value: c, source: 'user' } : { value: dflt, source: 'default' })
+  const teams = pick<string[]>(choice.teams, identity.status === 'detected' ? [identity.team] : [])
   return {
     identity,
+    program,
     key: keyOf(identity),
-    modules: pick<ModuleId[]>(choice.modules, declaration.modules, [...FALLBACK_MODULES]),
+    modules: pick<ModuleId[]>(choice.modules, [...FALLBACK_MODULES]),
     // With no way to tell who the session is, the automatic scope is the whole factory.
-    hosts: pick<Hosts>(choice.hosts, declaration.hosts, unknown ? 'all' : 'local'),
-    focus: { value: focusValue(focus.value), source: focus.source },
+    hosts: pick<Hosts>(choice.hosts, unknown ? 'all' : 'local'),
+    scope: shownScope(program, choice),
     teams: { value: teamsValue(teams.value), source: teams.source },
     notes,
     hasChoices,
@@ -147,15 +256,17 @@ export function decide(identity: Identity, choice: Picked, declaration: Picked, 
 /** The scope the band's modules read. */
 export const scopeOf = (s: Selection): Scope => ({
   hosts: s.hosts.value,
-  focus: s.focus.value,
+  shown: s.scope.value,
+  error: s.scope.error,
+  warning: s.scope.warning,
   teams: s.teams.value,
   ownTeam: s.identity.status === 'detected' ? s.identity.team : null,
   teamsSelected: s.teams.source !== 'default',
   identity: s.identity.status,
 })
 
-/** What a read of the focuses is asked for: what is held answers this focus and these teams only. */
-export const scopeKeyOf = (scope: { focus: string; teams: readonly string[] }): string => `${scope.focus}\u0000${scope.teams.join(',')}`
+/** What a read of the scope is asked for: what is held answers this scope and these teams only. */
+export const scopeKeyOf = (scope: { shown: string; error?: string | null; teams: readonly string[] }): string => `${scope.error == null ? scope.shown : 'error'}\u0000${scope.teams.join(',')}`
 
 /** The modules to draw: the selection, with the host list first wherever the hosts scope is `all`. */
 export const modulesToDraw = (s: Selection): ModuleId[] =>
@@ -163,7 +274,7 @@ export const modulesToDraw = (s: Selection): ModuleId[] =>
 
 // ---------------------------------------------------------------- state
 
-const pendingSelection = (): Selection => decide({ status: 'pending' }, {}, {}, [], false)
+const pendingSelection = (): Selection => decide({ status: 'pending' }, {}, [], false)
 
 let current: Selection = pendingSelection()
 let homeDir: string | undefined
@@ -174,6 +285,12 @@ let shownNoteKey = ''
 let ready: Promise<void> = Promise.resolve()
 let identity: Identity = { status: 'pending' }
 let lookup: Promise<void> | undefined
+let program: Program = { status: 'pending' }
+let programLookup: Promise<void> | undefined
+/** The scope last written to progress.json, so that an unchanged one is not written again. */
+let savedShown = ''
+/** Counts the resets, so that a lookup started before one does not set the program after it. */
+let generation = 0
 
 export const getSelection = (): Selection => current
 /**
@@ -191,11 +308,15 @@ export const selectionReady = (): Promise<void> => ready
 
 /** Forgets everything the mod learned: a new session starts from the fallback. */
 export function resetSelection(): void {
+  generation++
   current = pendingSelection()
   identity = { status: 'pending' }
+  program = { status: 'pending' }
   shownNoteKey = ''
+  savedShown = ''
   pendingNote = undefined
   lookup = undefined
+  programLookup = undefined
   ready = Promise.resolve()
 }
 
@@ -220,6 +341,23 @@ async function lookupIdentity($: EngineInterface): Promise<boolean> {
     identity = { status: 'unknown' }
   }
   return identity.status === 'detected'
+}
+
+/**
+ * Asks ix-board for the session's programs and their scopes. An empty list is an answer; a call that cannot run keeps
+ * the programs last read. False only for a call that could not run.
+ */
+async function lookupProgram($: EngineInterface): Promise<boolean> {
+  const started = generation
+  try {
+    const ran = await spawn($, ['ix-board', '--json', 'program', 'list', '--mine'], PROGRAM_TIMEOUT_MS, 'program')
+    if (started !== generation) return false
+    program = ran.exitCode === 0 ? parsePrograms(ran.stdout) : { status: 'failed', why: ran.stderr.trim().split('\n').pop() || ran.stdout.trim().split('\n').pop() || `ix-board exited ${ran.exitCode}` }
+    return true
+  } catch (error) {
+    if (started === generation && program.status === 'pending') program = { status: 'failed', why: errorText(error) }
+    return false
+  }
 }
 
 const shown = (file: string, base: string): string => file.replace(base, '~/.ix/factory-panel')
@@ -251,23 +389,35 @@ async function readParsed($: EngineInterface, dir: string, key: string, base: st
 /** The choices stored for this session, as the mod would apply them. */
 async function readChoice($: EngineInterface, base: string, key: string): Promise<{ parsed: Parsed; raw: string; any: boolean }> {
   const found = await readParsed($, `${base}/choices`, key, base)
-  return { ...found, any: Object.keys(found.parsed.picked).length > 0 }
+  const { scopeError: _, ...picked } = found.parsed.picked
+  return { ...found, any: Object.keys(picked).length > 0 }
 }
 
 /**
- * Reads the identity (until it is known), the declaration and the choices, and decides each
- * feature. Never throws and never waits on a missing file. The identity lookup gives up after
- * five seconds and leaves the session unidentified. A `timed` refresh asks a relay that could not
- * say less and less often; a refresh behind a command always asks.
+ * Reads the identity (until it is known), the program and the choices, and decides each feature. Never throws and
+ * never waits on a missing file. The identity lookup gives up after five seconds and leaves the session unidentified.
+ * A `timed` refresh asks a relay that could not say less and less often, and ix-board for the program every 30
+ * seconds; a refresh behind a command always asks.
  */
 export function refreshSelection($: EngineInterface, timed = false): Promise<Selection> {
-  const refreshed = readSelection($, timed)
+  const refreshed = readSelection($, timed, !timed)
   // Whatever waits for the selection waits for the files too, not only for the identity.
   if (identity.status !== 'detected') ready = refreshed.then(() => undefined)
   return refreshed
 }
 
-async function readSelection($: EngineInterface, timed: boolean): Promise<Selection> {
+/**
+ * Reads the program as well, where it is due: what draws or uses the scope calls this, so that a session with nothing on
+ * screen asks ix-board nothing.
+ */
+export function refreshProgram($: EngineInterface): Promise<Selection> {
+  return readSelection($, true, true)
+}
+
+/** Whether the program has been read once, well or not. */
+export const programRead = (): boolean => program.status !== 'pending'
+
+async function readSelection($: EngineInterface, timed: boolean, withProgram: boolean): Promise<Selection> {
   try {
     if (identity.status !== 'detected' && (lookup !== undefined || !timed || isDue('whoami', await $.clock.now()))) {
       lookup ??= track($, 'whoami', () => lookupIdentity($))
@@ -277,30 +427,54 @@ async function readSelection($: EngineInterface, timed: boolean): Promise<Select
         })
       await lookup
     }
+    if (withProgram && (programLookup !== undefined || !timed || program.status === 'pending' || isDue('program', await $.clock.now()))) {
+      programLookup ??= track($, 'program', () => lookupProgram($))
+        .then(() => undefined)
+        .finally(() => {
+          programLookup = undefined
+        })
+      await programLookup
+    }
     const base = await factoryDir($)
     const key = keyOf(identity)
-    const declared = await readParsed($, `${base}/features`, key, base)
-    const decl = declared.parsed
     const choice = await readChoice($, base, key)
-    const notes = [...decl.notes, ...choice.parsed.notes]
+    const notes = [...choice.parsed.notes]
     // A note is kept for the next band that is drawn, unless that content has already been shown.
-    const noteKey = notes.length === 0 ? '' : `${declared.raw}\u0000${choice.raw}\u0000${notes.join('\n')}`
+    const noteKey = notes.length === 0 ? '' : `${choice.raw}\u0000${notes.join('\n')}`
     if (pendingNote?.drawn === true) shownNoteKey = pendingNote.key
     pendingNote = notes.length > 0 && noteKey !== shownNoteKey ? { key: noteKey, text: notes.join(' · '), drawn: false } : undefined
     if (notes.length === 0) shownNoteKey = ''
-    current = decide(identity, choice.parsed.picked, decl.picked, notes, choice.any)
+    current = decide(identity, choice.parsed.picked, notes, choice.any, program)
+    await recordShown($, current)
   } catch (error) {
     $.ui.log(`factory-panel: selection failed: ${errorText(error)}`, { to: 'debug' })
-    current = decide(identity, {}, {}, [], false)
+    current = decide(identity, {}, [], false, program)
   }
   return current
 }
 
-/** Writes a change to the user's choices for this session's key; the declaration is never touched. */
+/** Names the scope this session shows in progress.json, where an agent can see that its change arrived. */
+async function recordShown($: EngineInterface, sel: Selection): Promise<void> {
+  const programName = sel.program.status === 'found' && sel.program.programs.length > 0 ? sel.program.programs.map(p => p.name).join(', ') : null
+  const entry = { value: sel.scope.error === null ? sel.scope.value : 'error', source: sel.scope.source, program: programName, ...(sel.scope.error === null ? {} : { error: sel.scope.error }) }
+  const text = JSON.stringify(entry)
+  if (text === savedShown || sel.identity.status === 'pending') return
+  savedShown = text
+  await saveShown($, sel.key, entry, await $.clock.now()).catch(() => undefined)
+}
+
+/** Writes a change to the user's choices for this session's key. */
 export async function writeChoice($: EngineInterface, change: (c: Picked) => Picked): Promise<void> {
   const base = await factoryDir($)
   const { parsed } = await readChoice($, base, current.key)
-  await $.fs.write(`${base}/choices/${current.key}.json`, `${JSON.stringify(change(parsed.picked), null, 2)}\n`)
+  const { scopeError: _, ...kept } = change(parsed.picked)
+  const body: Record<string, unknown> = { ...kept }
+  // A scope is stored as `all`, one ref, or a list of refs.
+  if (kept.scope !== undefined) {
+    const refs = parseRefs(kept.scope)
+    body.scope = refs === null ? ALL : refs.length === 1 ? refOf(refs[0]!.kind, refs[0]!.id) : refs.map(r => refOf(r.kind, r.id))
+  }
+  await $.fs.write(`${base}/choices/${current.key}.json`, `${JSON.stringify(body, null, 2)}\n`)
 }
 
 /** Clears the user's choices for this session's key. */

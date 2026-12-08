@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 
-import type { FocusView } from '../types'
+import type { ScopeCard } from '../types'
 import { SourceFailure, WORK_SHAPE, compose, membershipsOf,projectKeyOfWarning, recordsOf, refreshProgress, selectorKey } from './board'
 import type { Refresh, Selector } from './board'
 import { gatedBoard } from './linear'
@@ -10,17 +10,17 @@ import { ago, pausedText } from './shared'
 import { sourceFailed, sourceOk } from './sources'
 import type { BoardRead } from './work'
 
-/** The key a focus's progress read is gated and held under. */
+/** The key a scope's progress read is gated and held under. */
 export const progressKeyOf = (selectors: readonly Selector[]): string => `progress:${selectors.map(selectorKey).join(' ')}`
 
-/** The progress part of a focus: what the pane reads from `initiatives`, `loose`, `header`, `warnings`, `fetchedAt` and `notes`. */
-export type Progress = Pick<FocusView, 'initiatives' | 'loose' | 'header' | 'warnings' | 'fetchedAt' | 'notes'>
+/** The progress part of a scope: what the pane reads from `initiatives`, `loose`, `header`, `warnings`, `fetchedAt` and `notes`. */
+export type Progress = Pick<ScopeCard, 'initiatives' | 'loose' | 'header' | 'warnings' | 'fetchedAt' | 'notes'>
 
-/** A focus's progress with what the same read says of tickets and activity, which the Work tab reads. */
+/** A scope's progress with what the same read says of tickets and activity, which the Work tab reads. */
 export type Loaded = { progress: Progress; board: BoardRead }
 
 /**
- * What one focus shows of its progress, from ix-board and the records of earlier successes. `failed` collects the
+ * What one scope shows of its progress, from ix-board and the records of earlier successes. `failed` collects the
  * warnings by record key for `/factory show`. Returns null when another session is reading and has left nothing yet.
  */
 export async function loadProgress($: EngineInterface, selectors: Selector[], manual: boolean, endsAt: number, failed: Map<string, { name: string; error: string }>): Promise<Loaded | null> {

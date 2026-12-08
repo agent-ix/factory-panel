@@ -70,9 +70,9 @@ export type Freshness = {
   boardBusy: boolean
 }
 
-// ---------------------------------------------------------------- Focus pane
+// ---------------------------------------------------------------- Scope pane
 
-export type FocusProject = {
+export type ScopeProject = {
   /** The record key or id this row is drawn under. */
   key: string
   /** The ref the project was called by. */
@@ -97,13 +97,13 @@ export type FocusProject = {
 }
 
 /** An initiative drawn with its projects, and the roll-up of those counted. */
-export type FocusInitiative = {
+export type ScopeInitiative = {
   /** The initiative id where the selector is one, else its name: the key of its collapsed state. */
   key: string
   name: string
   /** `projects unknown` or `initiative not found` where it could not be expanded. */
   failed: string | null
-  projects: FocusProject[]
+  projects: ScopeProject[]
   counted: number
   enumerated: number
   done: number
@@ -118,7 +118,7 @@ export type FocusInitiative = {
 }
 
 /** The header total over every distinct counted project. */
-export type FocusHeader = {
+export type ScopeHeader = {
   done: number
   total: number
   inProgress: number
@@ -136,46 +136,50 @@ export type FocusHeader = {
 }
 
 /** One entry of the footer warning: a failed project, an initiative that cannot be expanded, or a source error. */
-export type FocusWarning = { kind: 'project' | 'initiative' | 'source'; name: string; text: string; id: string | null }
+export type ScopeWarning = { kind: 'project' | 'initiative' | 'source'; name: string; text: string; id: string | null }
 
-export type FocusView = {
-  /** The coordinator's herdr address, e.g. hub:TEAM:arch; the focus's name until named focuses land. */
+export type ScopeCard = {
+  /** The lane's herdr address, e.g. hub:TEAM:arch, for a lane's scope; the scope value for the shown scope. */
   address: string
   machine: string
   kind: string
   summary: string
   /** Derived from the agents of the lead's work report: failed, running, waiting, done or unknown. */
   status: string
-  scope: { initiatives: number; projects: number; tickets: number }
-  focusReportedAt: number | null
+  /** How many refs of each kind the card is made of. */
+  parts: { initiatives: number; projects: number; tickets: number }
+  /** When the lane's scope was set (`set_at_ms`); null for the shown scope. */
+  setAt: number | null
   /** ms since the epoch when ix-board was asked */
   fetchedAt: number | null
-  initiatives: FocusInitiative[]
-  /** Projects, milestones and tickets of the focus that no selected initiative holds. */
-  loose: FocusProject[]
-  header: FocusHeader | null
-  warnings: FocusWarning[]
-  /** The name shown in place of the address: the chosen focus's. */
+  initiatives: ScopeInitiative[]
+  /** Projects, milestones and tickets of the scope that no selected initiative holds. */
+  loose: ScopeProject[]
+  header: ScopeHeader | null
+  warnings: ScopeWarning[]
+  /** The name shown in place of the address: the chosen scope's. */
   title: string | null
-  /** `chosen` for the chosen initiative or project; null for a lead's own focus. */
+  /** `chosen` for the chosen initiative or project; null for a lane's own scope. */
   via: 'chosen' | null
+  /** For one of several programs' cards: the whole scope shown, which it is part of. */
+  partOf?: string
   /** Lines the card adds: no selectors, earlier outcome. */
   notes: string[]
-  /** What the focus is made of: the chosen initiative or project, or a lead's reported scope. */
+  /** What the scope is made of: its refs, chosen or the program's, or a lane's. */
   selectors: { kind: 'initiative' | 'project' | 'milestone' | 'ticket'; ref: string; project?: string; label?: string }[]
 }
 
 /** An initiative or project leads report, with its Linear name where one is known; `value` is what the choice stores. */
-export type FocusOption = { value: string; kind: 'initiative' | 'project'; id: string; name: string | null }
+export type ScopeOption = { value: string; kind: 'initiative' | 'project' | 'ticket'; id: string; name: string | null }
 
-/** The chosen focus: `known` where a lead reports it or Linear names it. */
-export type ChosenFocus = { value: string; name: string | null; known: boolean }
+/** The shown scope and its name: the description, else the names of its refs. */
+export type ChosenScope = { value: string; name: string | null }
 
 /** A source's error, shown on the pane and in `/factory show`. */
 export type SourceError = { source: string; text: string }
 
-/** `scope` is the focus and teams the last finished read was made for, `heldFor` those the focuses held were found for. */
-export type FocusMeta = { at: number | null; busy: boolean; error: string | null; errors: SourceError[]; scope?: string; heldFor?: string; chosen?: ChosenFocus; /** the focuses the leads report; absent until their names have been read */ options?: FocusOption[] }
+/** `scope` is the scope and teams the last finished read was made for, `heldFor` those the cards held were found for. */
+export type ScopeMeta = { at: number | null; busy: boolean; error: string | null; errors: SourceError[]; scope?: string; heldFor?: string; chosen?: ChosenScope }
 
 // ---------------------------------------------------------------- Escalations and Relay panes
 
@@ -255,10 +259,10 @@ export type CapacityView = { hosts: HostRow[]; why: string[]; /** why a host has
 
 // ---------------------------------------------------------------- Work pane
 
-/** A pull request of a ticket, as ix-board's focus status lists it. */
+/** A pull request of a ticket, as ix-board's scope status lists it. */
 export type WorkPr = { url: string; repo: string; number: number | null; status: string; draft: boolean }
 
-/** A ticket of the focus status: started, or closed lately. `prs` is null where ix-board is too old to say. */
+/** A ticket of the scope status: started, or closed lately. `prs` is null where ix-board is too old to say. */
 export type WorkIssue = {
   identifier: string
   title: string
@@ -298,10 +302,10 @@ export type WorkAgent = { name: string; ticket: string; role: string; status: st
  * A lead of `agent-msg who` with the agents of its work report. `error` is why the latest read failed, and `readAt`
  * when the report drawn was read: null where none ever was, so that nothing is known of the lead.
  */
-export type WorkLead = { address: string; status: string; reportedAt: number | null; agents: WorkAgent[]; focus: WorkLeadFocus | null; error: string | null; readAt: number | null }
+export type WorkLead = { address: string; status: string; reportedAt: number | null; agents: WorkAgent[]; scope: WorkLeadScope | null; error: string | null; readAt: number | null }
 
-/** What a lead last said it is doing: the summary, the tickets it named, and when. */
-export type WorkLeadFocus = { summary: string; tickets: string[]; at: number | null }
+/** A lane's scope: its description, its ticket refs, and when it was set. */
+export type WorkLeadScope = { description: string; tickets: string[]; at: number | null }
 
 /**
  * `relayError` is why the last read of the leads gave nothing new: no list of leads, or no report of any lead.
@@ -311,7 +315,7 @@ export type WorkLeadFocus = { summary: string; tickets: string[]; at: number | n
 export type WorkMeta = { at: number | null; busy: boolean; error: string | null; relayError: string | null; listed: number; silent: string[]; pending: number; /** the teams of every lead `agent-msg who` lists */ teams: string[] }
 
 /** The choice open under the Work tab's header, and why a choice failed. */
-export type WorkPicker = { open: 'teams' | 'focus' | null; error: string | null }
+export type WorkPicker = { open: 'teams' | null; error: string | null }
 
 /** A reviewer, spec or gate agent starting or finishing on a ticket, from `agent-msg work events`. */
 export type WorkRoleEvent = { at: number; role: 'review' | 'spec' | 'gate'; step: 'start' | 'done'; ticket: string; address: string }
@@ -331,11 +335,11 @@ declare module 'claude-code' {
       board: Shaped<BoardView>
       freshness: Shaped<Freshness>
       detail: 'none' | 'herdr' | 'relay' | 'board'
-      focuses: Shaped<FocusView[]>
-      focusMeta: Shaped<FocusMeta>
-      focusCollapsed: string[]
-      focusShowDone: boolean
-      focusWarnings: boolean
+      cards: Shaped<ScopeCard[]>
+      scopeMeta: Shaped<ScopeMeta>
+      scopeCollapsed: string[]
+      scopeShowDone: boolean
+      scopeWarnings: boolean
       escalations: Shaped<Escalation[]>
       announcements: Shaped<Announcement[]>
       relayMeta: Shaped<RelayMeta>

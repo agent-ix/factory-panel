@@ -14,7 +14,7 @@ relationships:
 
 ## Description
 
-The mod SHALL fold every source and selector error of the Focus card into one expandable warning icon in the card footer, so that the card body never prints error text.
+The mod SHALL fold every source and selector error of the Scope card into one expandable warning icon in the card footer, so that the card body never prints error text.
 
 ## Behavior
 

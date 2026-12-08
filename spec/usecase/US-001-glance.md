@@ -34,9 +34,9 @@ Leaders keep a Claude Code pane open all day while the factory runs elsewhere. T
 - **When** the session opens
 - **Then** a line above the prompt already shows this machine's load, the project's progress and their orchestrator, with no command typed
 
-### US-001-EX-2: Hosts after a skill selects them
+### US-001-EX-2: Hosts after the user selects them
 
-- **Given** a skill has selected hosts `all` and the user starts Claude Code in the fullscreen layout
+- **Given** the user has typed `/factory hosts all` and the user starts Claude Code in the fullscreen layout
 - **When** the session opens
 - **Then** the panel is already docked at the right and shows the hosts
 

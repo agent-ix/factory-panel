@@ -1,20 +1,20 @@
 import type { EngineInterface } from 'claude-code'
 
-import type { FocusHeader, FocusInitiative, FocusProject, FocusWarning, WorkBoard } from '../types'
+import type { ScopeHeader, ScopeInitiative, ScopeProject, ScopeWarning, WorkBoard } from '../types'
 import { gatedBoard } from './linear'
 import { MEMBERSHIP_MS, RETRY_MS, findRecord, isUsable, isUuid, keyOf, nameFor, projectKey, readBad, saveBad } from './progress'
 import type { Bad, BadEntry, Initiatives, Member, Membership, ProgressFile, ProgressRecord, ProjectRef, Records } from './progress'
 import { after, errorText, pausedText, spawn } from './shared'
 import { boardOf, mergeBoards } from './work'
 
-// Progress of a focus: one combined `ix-board focus status` call over all its healthy projects. An
+// Progress of a scope: one combined `ix-board scope status` call over all its healthy projects. An
 // initiative is first expanded to its projects (the membership remembered in progress.json, else the
 // roadmap or one initiative call). A project that makes the combined call fail is searched for, remembered
 // as known bad, left out of the combined call and asked again on its own now and then.
 
 export type SelectorKind = 'initiative' | 'project' | 'milestone' | 'ticket'
 
-/** One initiative, project, milestone or ticket of the shown focus. */
+/** One initiative, project, milestone or ticket of the shown scope. */
 export type Selector = { kind: SelectorKind; ref: string; /** the milestone's project */ project?: string; label?: string }
 
 // ix-board answered 19 projects together in 2.7 to 4.6 s, one in up to 7 s and the roadmap in 3.4 s when measured, so a call may take 20 s.
@@ -37,7 +37,7 @@ const short = (ref: string): string => (isUuid(ref) ? ref.slice(0, 8) : ref)
 /** The label drawn for a selector: its own, else the name ix-board gave it, else its kind and ref (a UUID cut to 8). */
 export const selectorName = (s: Selector): string => s.label ?? learned.get(selectorKey(s)) ?? `${s.kind} ${short(s.ref)}`
 
-// At most CONCURRENCY ix-board processes run at once in this session, whatever the number of focuses.
+// At most CONCURRENCY ix-board processes run at once in this session, whatever the number of cards.
 let running = 0
 const waiting: (() => void)[] = []
 const acquire = (): Promise<void> => (running < CONCURRENCY ? (running++, Promise.resolve()) : new Promise<void>(resolve => waiting.push(resolve)))
@@ -64,15 +64,12 @@ export function resetBoard(): void {
   waiting.length = 0
 }
 
-/** The argument of one `ix-board focus status` call for a selector; a milestone is asked alone, by its ref. */
+/** The argument of one `ix-board scope status` call for a selector; a milestone is asked alone, by its ref. */
 export const selectorArgs = (s: Selector): string[] => [s.kind === 'ticket' ? '--issue' : `--${s.kind}`, s.ref]
 
-/** The selectors of a lead's work report scope: its initiatives, projects and tickets. */
-export const selectorsOfScope = (scope: { initiatives?: string[]; projects?: string[]; tickets?: string[] } | null | undefined): Selector[] => [
-  ...(scope?.initiatives ?? []).map((ref): Selector => ({ kind: 'initiative', ref })),
-  ...(scope?.projects ?? []).map((ref): Selector => ({ kind: 'project', ref })),
-  ...(scope?.tickets ?? []).map((ref): Selector => ({ kind: 'ticket', ref })),
-]
+/** The selectors of a scope's refs, in order, each named by its label where it has one. */
+export const selectorsOfRefs = (refs: readonly { kind: 'initiative' | 'project' | 'ticket'; id: string; label?: string | null }[]): Selector[] =>
+  refs.map((r): Selector => ({ kind: r.kind, ref: r.id, ...(r.label == null ? {} : { label: r.label }) }))
 
 // ---------------------------------------------------------------- answers
 
@@ -273,10 +270,10 @@ function expandHeld(s: Selector, memory: Initiatives, entry: BadEntry): Expansio
 
 const initiativeName = (s: Selector): string => s.label ?? `initiative ${short(s.ref)}`
 
-/** The Linear names `ix-board roadmap` gives its initiatives and projects, by focus value; none where it cannot be read. Shared with the progress reads. */
+/** The Linear names `ix-board roadmap` gives its initiatives and projects, by ref; none where it cannot be read. Shared with the progress reads. */
 export async function roadmapNames($: EngineInterface): Promise<Map<string, string>> {
   const read = await gatedBoard($, ROADMAP_KEY, async (): Promise<RoadmapRead> => {
-    const ran = await limited(() => spawn($, ['ix-board', '--json', 'roadmap'], CALL_TIMEOUT_MS, 'focus'))
+    const ran = await limited(() => spawn($, ['ix-board', '--json', 'roadmap'], CALL_TIMEOUT_MS, 'scope'))
     if (ran.exitCode !== 0) {
       const stderr = lastLine(ran.stderr)
       if (AUTH.test(stderr) || RATE.test(stderr)) throw new Error(stderr)
@@ -302,7 +299,7 @@ export async function roadmapNames($: EngineInterface): Promise<Map<string, stri
  */
 export async function projectName($: EngineInterface, id: string, onError: (why: string) => void = () => undefined): Promise<string | null> {
   const read = await gatedBoard($, `project-name:${id}`, async (): Promise<{ name: string | null }> => {
-    const ran = await limited(() => spawn($, ['ix-board', '--json', 'project-chunk', id], CALL_TIMEOUT_MS, 'focus'))
+    const ran = await limited(() => spawn($, ['ix-board', '--json', 'project-chunk', id], CALL_TIMEOUT_MS, 'scope'))
     if (ran.exitCode !== 0) throw new Error(lastLine(ran.stderr) || lastLine(ran.stdout) || `ix-board exited ${ran.exitCode}`)
     let chunk: { name?: unknown }
     try {
@@ -373,7 +370,7 @@ export async function refreshProgress($: EngineInterface, selectors: readonly Se
       if (left <= 0) return { ok: false, error: 'timed out', timedOut: true }
       let ran
       try {
-        ran = await spawn($, argv(args), Math.min(CALL_TIMEOUT_MS, left), 'focus')
+        ran = await spawn($, argv(args), Math.min(CALL_TIMEOUT_MS, left), 'scope')
       } catch (error) {
         const message = errorText(error)
         // A call for one thing that timed out after others answered is that thing's failure. A timed out call for
@@ -538,7 +535,7 @@ export async function refreshProgress($: EngineInterface, selectors: readonly Se
   await all(
     third.map(async s => {
       const key = selectorKey(s)
-      const result = await ask(['focus', 'status', '--initiative', s.ref])
+      const result = await ask(['scope', 'status', '--initiative', s.ref])
       if (result.ok) {
         let status: Status | null = null
         try {
@@ -681,7 +678,7 @@ export async function refreshProgress($: EngineInterface, selectors: readonly Se
     spent += calls
     return true
   }
-  const group = (refs: readonly string[]): Promise<Result> => ask(['focus', 'status', ...refs.flatMap(r => ['--project', r])], refs.length > 1)
+  const group = (refs: readonly string[]): Promise<Result> => ask(['scope', 'status', ...refs.flatMap(r => ['--project', r])], refs.length > 1)
 
   /** Several projects whose one call was refused. */
   type Refused = { refs: readonly string[]; error: string }
@@ -787,7 +784,7 @@ export async function refreshProgress($: EngineInterface, selectors: readonly Se
 
   const unit = async (s: Selector): Promise<void> => {
     const key = selectorKey(s)
-    const result = await ask(['focus', 'status', ...selectorArgs(s)])
+    const result = await ask(['scope', 'status', ...selectorArgs(s)])
     if (!result.ok) {
       if (sourceError !== null) return
       outcomes[key] = { ok: false, error: result.error }
@@ -954,16 +951,16 @@ const failureOf = (refresh: Refresh | null, p: { ref: string; id: string; name: 
 // ---------------------------------------------------------------- the view
 
 export type Composed = {
-  initiatives: FocusInitiative[]
-  loose: FocusProject[]
-  header: FocusHeader | null
-  warnings: FocusWarning[]
+  initiatives: ScopeInitiative[]
+  loose: ScopeProject[]
+  header: ScopeHeader | null
+  warnings: ScopeWarning[]
   fetchedAt: number | null
   /** Keys of the records an old row was drawn from: they are seen in this refresh. */
   touched: string[]
 }
 
-const rowFrom = (name: string, key: string, ref: string, r: { done: number; total: number; inProgress: number; ready: number | null; blocked: number | null }, id: string | null, at: number | null, old: boolean): FocusProject => ({
+const rowFrom = (name: string, key: string, ref: string, r: { done: number; total: number; inProgress: number; ready: number | null; blocked: number | null }, id: string | null, at: number | null, old: boolean): ScopeProject => ({
   key,
   ref,
   id,
@@ -989,17 +986,17 @@ const recordRow = (r: ProgressRecord) => ({ done: r.done, total: r.total, inProg
 export function compose(selectors: readonly Selector[], refresh: Refresh | null, sourceError: string | null, file: ProgressFile, now: number): Composed {
   const records = file.records
   const touched = new Set<string>()
-  const warned = new Map<string, FocusWarning>()
-  const identities = new Map<string, FocusProject>()
+  const warned = new Map<string, ScopeWarning>()
+  const identities = new Map<string, ScopeProject>()
 
-  const project = (m: { ref: string; id: string; name: string }, label: string | undefined): FocusProject => {
+  const project = (m: { ref: string; id: string; name: string }, label: string | undefined): ScopeProject => {
     const answer = answerOf(refresh, m)
     const failure = failureOf(refresh, m)
     const known = nameFor(file, m.ref) ?? (m.id !== '' ? nameFor(file, m.id) : undefined)
     const named = namedOf(refresh, m)
     const cachedName = named?.name ?? known?.name
     const found = findRecord(records, m.ref, now) ?? (m.id !== '' ? findRecord(records, m.id, now) : undefined) ?? findRecord(records, m.name, now)
-    let row: FocusProject
+    let row: ScopeProject
     if (answer !== null) {
       const id = answer.id ?? (m.id !== '' ? m.id : null)
       const outcome = refresh!.outcomes[projectKey(answer.id ?? m.ref)] ?? refresh!.outcomes[projectKey(m.ref)]
@@ -1025,7 +1022,7 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
     return row
   }
 
-  const initiatives: FocusInitiative[] = []
+  const initiatives: ScopeInitiative[] = []
   const inInitiative = { ids: new Set<string>(), names: new Set<string>() }
   const fromRoadmap = new Map((refresh?.expansions ?? []).map(e => [e.key, e]))
   for (const s of selectors) {
@@ -1063,8 +1060,8 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
     })
   }
 
-  // Projects the focus lists directly, and its milestones and tickets, apart from those an initiative holds.
-  const loose: FocusProject[] = []
+  // Projects the scope lists directly, and its milestones and tickets, apart from those an initiative holds.
+  const loose: ScopeProject[] = []
   for (const s of selectors) {
     if (s.kind === 'project') {
       const row = project({ ref: s.ref, id: isUuid(s.ref) ? s.ref : '', name: s.label ?? `project ${short(s.ref)}` }, s.label)
@@ -1075,7 +1072,7 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
       const found = records[key]
       const usable = found !== undefined && isUsable(found, now)
       const fail = outcome?.ok === false ? outcome.error : null
-      let row: FocusProject
+      let row: ScopeProject
       if (outcome?.ok === true) row = rowFrom(s.label ?? outcome.rows[0]!.name, key, s.ref, outcome.rows[0]!, null, outcome.at, false)
       else if (usable) {
         touched.add(key)
@@ -1086,7 +1083,7 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
     }
   }
 
-  const warnings: FocusWarning[] = []
+  const warnings: ScopeWarning[] = []
   const src = refresh?.sourceError ?? sourceError
   if (src !== null) warnings.push({ kind: 'source', name: 'ix-board', text: src, id: null })
   if (refresh?.roadmapError != null) warnings.push({ kind: 'source', name: 'ix-board roadmap', text: refresh.roadmapError, id: null })
@@ -1096,7 +1093,7 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
   const counted = [...identities.values()].filter(r => !r.failed)
   const enumerated = identities.size
   const notExpanded = initiatives.filter(i => i.failed !== null).length
-  let header: FocusHeader | null = null
+  let header: ScopeHeader | null = null
   if (counted.length > 0) {
     const stages: Record<string, number> = {}
     for (const r of counted) for (const [k, v] of Object.entries(r.stages ?? {})) stages[k] = (stages[k] ?? 0) + v
@@ -1127,4 +1124,4 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
 }
 
 /** The key `/factory show` finds a warning's last success under: the record key of a project. */
-export const projectKeyOfWarning = (w: FocusWarning): string => (w.id !== null ? projectKey(w.id) : `${w.kind}:${w.name}`)
+export const projectKeyOfWarning = (w: ScopeWarning): string => (w.id !== null ? projectKey(w.id) : `${w.kind}:${w.name}`)

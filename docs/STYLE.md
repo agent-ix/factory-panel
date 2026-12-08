@@ -1,6 +1,6 @@
 # Style guide
 
-This is the style guide for the factory-panel plugin's panes. It fixes the colours, spacing, type, number formats and drawing helpers every pane uses, so the Factory, Focus, Message and Team panes look like one product on the terminal and on desktop. The drawing helpers live in `hooks/ui/glyphs.ts` and `hooks/ui/widgets.tsx`; `hooks/factory.tsx` is the reference pane.
+This is the style guide for the factory-panel plugin's panes. It fixes the colours, spacing, type, number formats and drawing helpers every pane uses, so the Factory, Scope, Work, Message and Team panes look like one product on the terminal and on desktop. The drawing helpers live in `hooks/ui/glyphs.ts` and `hooks/ui/widgets.tsx`; `hooks/factory.tsx` is the reference pane.
 
 ## Tokens
 
@@ -15,7 +15,7 @@ Colour is semantic. Text and Box colours use the host's names, not hex values: `
 
 A terminal row is about twice as tall as a cell is wide, so vertical space costs more than it looks.
 
-- No blank rows inside a card on the terminal: the Factory `compactCard` stacks its lines directly. The desktop cards and the Focus card use padding and `gap` instead.
+- No blank rows inside a card on the terminal: the Factory `compactCard` stacks its lines directly. The desktop cards and the Scope card use padding and `gap` instead.
 - One blank row (`gap={1}`) between cards and between sections.
 - Only `statTile` draws a border. Machine cards are set off with `backgroundColor`; rows, lists and the status chips have neither.
 - Horizontal gaps inside a row are 1 or 2 cells.
@@ -45,7 +45,7 @@ Each pane has one `ui.render` definition. It does not fork per surface; it branc
 
 - Desktop or terminal: the terminal's element table has no `Svg`, desktop's does. The Factory pane tests `'Svg' in els` and also requires `e.surface !== 'terminal'`, because the test host's terminal table lists `Svg` too. Desktop draws Svg rings and bars; the terminal draws glyph bars (`bar`) and sparklines (`spark`).
 - Widget seat: `e.props.placement === 'widget'` is the one-line seat. Return a single row with the headline numbers and nothing else.
-- Width: `e.props.bodyColumns` is the pane's width in columns. The sidebar pane is about 60 columns, so design for that first. Focus clamps it with `Math.max(30, e.props.bodyColumns ?? 60)` and sizes bars from it.
+- Width: `e.props.bodyColumns` is the pane's width in columns. The sidebar pane is about 60 columns, so design for that first. Scope clamps it with `Math.max(30, e.props.bodyColumns ?? 60)` and sizes bars from it.
 
 ## Widgets
 
@@ -59,7 +59,7 @@ Everything below is in `hooks/ui`. `glyphs.ts` holds plain functions; `widgets.t
 - `cellBar(share, cells)`: a whole-cell bar rounded to whole cells (`███░░░`, `░` track). `gaugeLine` and so the Factory CPU and memory gauges use it.
 - `stackBar(done, inProgress, ready, total, cells)`: a stacked progress bar of `cells` whole cells, one cell standing for total / cells items. The cells are shared out among done, in progress, ready and the remainder by the largest-remainder method (a tie goes to the earlier section), so the counts add up to `cells` exactly. A non-zero section gets at least one cell when there is room, taken from the largest section. While work remains (done under total) done takes at most `cells - 1` cells and the remainder keeps a cell when any item is neither done, in progress nor ready, so the bar never reads full. Every cell is `█` in its section's colour: no fractions of a cell, no background colour. It returns runs of `{ fg, text }` (categories 0 done, 1 in progress, 2 ready, 3 track), adjacent cells of one section merged; NaN and a zero total give an all-track bar.
 - `segmentBar(key, done, inProgress, ready, total, cells)`: those runs as one row of Texts, each with `color` set from the four colours.
-- `progressRow(key, name, done, inProgress, ready, total, nameCells, barCells, dim?)`: one project per row: the name truncated to a fixed column, a segment bar, and `done/total` right-aligned. No percentage and no "N of M done" text. The Focus rows pass ready 0: ix-board's `focus status` gives one global `ready_queue`, not a per-project count, so ready shows only on the overall bar.
+- `progressRow(key, name, done, inProgress, ready, total, nameCells, barCells, dim?)`: one project per row: the name truncated to a fixed column, a segment bar, and `done/total` right-aligned. No percentage and no "N of M done" text. The Scope rows pass ready 0: ix-board's `scope status` gives one global `ready_queue`, not a per-project count, so ready shows only on the overall bar.
 - `legend()`: the coloured marks `■ done  ■ in progress  ■ ready  ■ rest`, the last in the track colour; draw it once, under the overall bar of a card, not on rows.
 - `ACCENT`, `DOING`, `READY` and `TRACK`: the colour tokens, below.
 - `spark(values)`: a one-row sparkline scaled between the series’ own minimum and maximum. Use it for a short history.
@@ -80,7 +80,7 @@ Everything below is in `hooks/ui`. `glyphs.ts` holds plain functions; `widgets.t
 
 ## Accent
 
-The host's Text and Box colour accepts any string (a theme key, a colour name or hex), so the blue is a hex value: `ACCENT` is `#3b82c4`, defined once in `hooks/ui/glyphs.ts`. A theme key was not chosen because `suggestion` and `permission` follow the person's theme and read lavender rather than light blue. It is used for bars, tile numbers and heading accents on the terminal path (the Factory title, tile numbers, the Focus percentage, the Team dots), and `INK.calm`, the Svg palette's accent, is set to it so desktop and terminal agree. State colours stay `success`, `warning` and `error`.
+The host's Text and Box colour accepts any string (a theme key, a colour name or hex), so the blue is a hex value: `ACCENT` is `#3b82c4`, defined once in `hooks/ui/glyphs.ts`. A theme key was not chosen because `suggestion` and `permission` follow the person's theme and read lavender rather than light blue. It is used for bars, tile numbers and heading accents on the terminal path (the Factory title, tile numbers, the Scope percentage, the Team dots), and `INK.calm`, the Svg palette's accent, is set to it so desktop and terminal agree. State colours stay `success`, `warning` and `error`.
 
 Progress bars stack four sections, each a whole-cell run in one colour. The tokens, in `hooks/ui/glyphs.ts`, with HSL read from the code (the legend and the desktop Svg `progressBar` use the same four):
 
@@ -91,9 +91,9 @@ Progress bars stack four sections, each a whole-cell run in one colour. The toke
 | `READY` | `#7e8aa3` | h 221, s 17%, l 57% | ready |
 | `TRACK` | `#2d3543` | h 218, s 20%, l 22% | the remainder |
 
-This is the owner's chosen palette: deliberately muted, with a blue-grey for ready. Contrast on a `#1e1e1e` terminal background (WCAG ratio, checked by `tests/ui.test.tsx` with `contrastRatio`): done 4.1, in progress 7.5, ready 4.8, track 1.35. The track against each section is at least 3.0. Between neighbours: done and in progress 1.84, in progress and ready 1.57, ready and track 3.56, done and ready 1.17, done and track 3.04. The tests require each section at 3:1 or more on the background, the track at 1.1:1 on the background and at 2.9:1 or more under every section, and floors for the neighbour pairs set to those values less a margin (1.7, 1.45, 3.3, 1.1 and 2.9). In progress counts tickets from ix-board's `focus status`, not pull requests. The hex values were checked against the host's `Color` type; how they render in a given terminal theme was not seen.
+This is the owner's chosen palette: deliberately muted, with a blue-grey for ready. Contrast on a `#1e1e1e` terminal background (WCAG ratio, checked by `tests/ui.test.tsx` with `contrastRatio`): done 4.1, in progress 7.5, ready 4.8, track 1.35. The track against each section is at least 3.0. Between neighbours: done and in progress 1.84, in progress and ready 1.57, ready and track 3.56, done and ready 1.17, done and track 3.04. The tests require each section at 3:1 or more on the background, the track at 1.1:1 on the background and at 2.9:1 or more under every section, and floors for the neighbour pairs set to those values less a margin (1.7, 1.45, 3.3, 1.1 and 2.9). In progress counts tickets from ix-board's `scope status`, not pull requests. The hex values were checked against the host's `Color` type; how they render in a given terminal theme was not seen.
 
-Focus rows fill the pane width. A row is a name column (the longest project name, 10 to 30 cells), a bar, and a 10-cell right-aligned `done/total`, with a gap between each and a cell of card padding either side. The bar takes the rest: `bodyColumns - 3 - 12 - name cells` (one column is kept spare so a row never wraps), at least 8 (30 cells at the 60-column sidebar, 60 at 90, 10 at 40). On the terminal the overall bar is drawn at the same width as the rows' bars (the desktop path sizes its Svg bars separately).
+Scope rows fill the pane width. A row is a name column (the longest project name, 10 to 30 cells), a bar, and a 10-cell right-aligned `done/total`, with a gap between each and a cell of card padding either side. The bar takes the rest: `bodyColumns - 3 - 12 - name cells` (one column is kept spare so a row never wraps), at least 8 (30 cells at the 60-column sidebar, 60 at 90, 10 at 40). On the terminal the overall bar is drawn at the same width as the rows' bars (the desktop path sizes its Svg bars separately).
 
 ## Adding a widget
 

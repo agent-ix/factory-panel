@@ -4,11 +4,18 @@ import { trace } from './trace'
 
 import { digitFor } from '../hooks/band/modules'
 import { runFactory, helpText } from '../hooks/router'
-import { CLASSIC, FP, FULLSCREEN, bandCells, drawBand, fake$, options, settle, startSession, world, pid, reportsProject } from './world'
+import { CLASSIC, FP, FULLSCREEN, bandCells, drawBand, fake$, options, out, settle, startSession, world, pid } from './world'
 import type { World } from './world'
 
 /** Writes the declaration a skill's agent would write for the session draco:QSL:code. */
-const declare = (w: World, picked: object, key = 'draco_QSL_code') => void w.files.set(`${FP}/features/${key}.json`, JSON.stringify(picked))
+const declare = (w: World, picked: object, key = 'draco_QSL_code') => void w.files.set(`${FP}/choices/${key}.json`, JSON.stringify(picked))
+
+/** `ix-board scope resolve Beta` names the project pid(11). */
+const resolvesBeta = (w: World): void => {
+  const prior = w.stub.value
+  w.stub.value = (argv, init) =>
+    argv.join(' ') === 'ix-board --json scope resolve Beta' ? out(JSON.stringify({ refs: [{ kind: 'project', id: pid(11), label: 'Beta' }] })) : prior?.(argv, init)
+}
 
 // Tests for the factory-panel spec (spec/). A trace call naming the criterion id inside a test binds
 // it to that acceptance criterion (see ./trace.ts); the test must fail if the criterion is broken.
@@ -32,9 +39,9 @@ test('starting a session never asks a question or takes the keyboard', async ($,
 test('with a view open, opening another replaces it in the classic layout and keeps the dock in fullscreen', async ($, on) => {
   const w = world(on)
   const o = options()
-  await runFactory(fake$(w) as never, o, 'focus', false)
+  await runFactory(fake$(w) as never, o, 'scope', false)
   expect(w.closes).toEqual(expect.arrayContaining(['factory', 'escalations', 'relay', 'team']))
-  expect(w.closes).not.toContain('focus')
+  expect(w.closes).not.toContain('scope')
   w.closes.length = 0
   w.opens.length = 0
   await runFactory(fake$(w) as never, o, 'team', true)
@@ -45,8 +52,8 @@ test('with a view open, opening another replaces it in the classic layout and ke
 test('the popup is opened with the keyboard and close-on-Esc, and says which keys to use', async ($, on) => {
   trace("FR-004-AC-1", "FR-004-AC-3")
   const w = world(on)
-  const text = await runFactory(fake$(w) as never, options(), 'focus', false)
-  expect(w.opens.at(-1)).toEqual({ id: 'focus', focus: true, closeOnEscape: true, rows: 14 })
+  const text = await runFactory(fake$(w) as never, options(), 'scope', false)
+  expect(w.opens.at(-1)).toEqual({ id: 'scope', focus: true, closeOnEscape: true, rows: 14 })
   expect(text).toMatch(/number to switch/)
   expect(text).toMatch(/r refreshes, Esc closes/)
 })
@@ -83,11 +90,11 @@ test('the help answers see, open more, switch and choose what to display, each w
 
 // ---------------------------------------------------------------- FR-003 one command
 
-test('a plain /factory opens Focus when the focus module is shown and Factory when it is not', async ($, on) => {
+test('a plain /factory opens Scope when the scope module is shown and Factory when it is not', async ($, on) => {
   trace("FR-003-AC-1")
   const w = world(on)
   await runFactory(fake$(w) as never, options(), '', false)
-  expect(w.opens.at(-1)).toEqual({ id: 'focus', focus: true, closeOnEscape: true, rows: 14 })
+  expect(w.opens.at(-1)).toEqual({ id: 'scope', focus: true, closeOnEscape: true, rows: 14 })
   declare(w, { modules: ['local', 'lanes'] })
   await runFactory(fake$(w) as never, options(), '', false)
   expect(w.opens.at(-1)).toEqual({ id: 'factory', focus: true, closeOnEscape: true, rows: 14 })
@@ -96,7 +103,7 @@ test('a plain /factory opens Focus when the focus module is shown and Factory wh
 test('/factory <view> opens exactly that view', async ($, on) => {
   trace("FR-003-AC-2")
   const w = world(on)
-  for (const view of ['factory', 'focus', 'work', 'escalations', 'relay', 'team']) {
+  for (const view of ['factory', 'scope', 'work', 'escalations', 'relay', 'team']) {
     w.opens.length = 0
     await runFactory(fake$(w) as never, options(), view, false)
     expect(w.opens.map(x => x.id)).toEqual([view])
@@ -106,45 +113,46 @@ test('/factory <view> opens exactly that view', async ($, on) => {
 test('an unknown /factory argument says so and prints the help', async ($, on) => {
   trace("FR-003-AC-3")
   const w = world(on)
-  const text = await runFactory(fake$(w) as never, options(), 'focus2', false)
-  expect(text).toMatch(/"focus2" is not a \/factory command/)
+  const text = await runFactory(fake$(w) as never, options(), 'scope2', false)
+  expect(text).toMatch(/"scope2" is not a \/factory command/)
   expect(text).toContain(helpText(false))
   expect(w.opens).toEqual([])
 })
 
-test('the old per-view commands are aliases, and /focuses team sets the focus scope', async ($, on) => {
+test('the per-view commands are aliases, and /scope Beta sets the scope', async ($, on) => {
   trace("FR-003-AC-4", "FR-003-AC-6")
   const w = world(on)
-  reportsProject(w, pid(11), 'Beta')
+  resolvesBeta(w)
   await startSession($)
-  expect(w.registered).toEqual(expect.arrayContaining(['factory', 'focuses', 'escalations', 'relay', 'team']))
+  expect(w.registered).toEqual(expect.arrayContaining(['factory', 'scope', 'escalations', 'relay', 'team']))
   expect(w.registered).not.toContain('band')
-  for (const [command, id] of [['focuses', 'focus'], ['escalations', 'escalations'], ['relay', 'relay'], ['team', 'team']] as const) {
+  for (const [command, id] of [['scope', 'scope'], ['escalations', 'escalations'], ['relay', 'relay'], ['team', 'team']] as const) {
     w.opens.length = 0
     await $.command.run({ command, args: '' })
     await settle()
     expect(w.opens.map(x => x.id)).toContain(id)
   }
   w.opens.length = 0
-  await $.command.run({ command: 'focuses', args: 'Beta' })
+  await $.command.run({ command: 'scope', args: 'Beta' })
   await settle()
   expect(w.opens).toEqual([])
-  expect(JSON.parse(w.files.get(`${FP}/choices/draco_QSL_code.json`)!)).toEqual({ focus: `project:${pid(11)}` })
+  expect(JSON.parse(w.files.get(`${FP}/choices/draco_QSL_code.json`)!)).toEqual({ scope: `project:${pid(11)}` })
 })
 
-test('/factory focus with no argument opens the Focus view, and /factory focus <name> sets the scope and opens no view', async ($, on) => {
+test('/factory scope with no argument opens the Scope view, and /factory scope <name> sets the scope and opens no view', async ($, on) => {
   trace("FR-003-AC-5")
   const w = world(on)
-  reportsProject(w, pid(11), 'Beta')
-  await runFactory(fake$(w) as never, options(), 'focus', false)
-  expect(w.opens.map(x => x.id)).toEqual(['focus'])
+  resolvesBeta(w)
+  await runFactory(fake$(w) as never, options(), 'scope', false)
+  expect(w.opens.map(x => x.id)).toEqual(['scope'])
   w.opens.length = 0
   await startSession($)
   w.opens.length = 0
-  await $.command.run({ command: 'factory', args: 'focus Beta' } as never)
+  const text = ((await $.command.run({ command: 'factory', args: 'scope Beta' } as never)) as { text: string }).text
   await settle()
+  expect(text).toMatch(/^Scope: Beta \(project:[0-9a-f-]+\), for this pane\.$/m)
   expect(w.opens).toEqual([])
-  expect(JSON.parse(w.files.get(`${FP}/choices/draco_QSL_code.json`)!)).toEqual({ focus: `project:${pid(11)}` })
+  expect(JSON.parse(w.files.get(`${FP}/choices/draco_QSL_code.json`)!)).toEqual({ scope: `project:${pid(11)}` })
 })
 
 // ---------------------------------------------------------------- FR-001 ambient view
@@ -192,7 +200,7 @@ test('when the layout is first reported as fullscreen the six panes open once an
   const ui = await drawBand($, FULLSCREEN)
   await drawBand($, FULLSCREEN)
   await settle()
-  expect(w.opens.map(o => o.id)).toEqual(['factory', 'focus', 'work', 'escalations', 'relay', 'team'])
+  expect(w.opens.map(o => o.id)).toEqual(['factory', 'scope', 'work', 'escalations', 'relay', 'team'])
   expect(await ui.find({ key: 'local' })).toBeUndefined()
   await ui.unmount()
 })
@@ -204,7 +212,7 @@ test('a pane the person closed is not reopened by a later attach', async ($, on)
   await drawBand($, FULLSCREEN)
   await settle()
   const before = w.opens.length
-  w.listed.value = ['factory', 'focus', 'work', 'escalations', 'relay'].map(id => ({ id, title: id, isPlaced: true }))
+  w.listed.value = ['factory', 'scope', 'work', 'escalations', 'relay'].map(id => ({ id, title: id, isPlaced: true }))
   await $.session.attach({ surface: 'terminal', clientId: 'terminal:default', viewport: FULLSCREEN })
   await settle()
   expect(w.opens.length).toBe(before)
@@ -307,7 +315,7 @@ test('pressing the band button that carries a digit opens that cell\'s view and 
   declare(w, { modules: ['health', 'local'] })
   await startSession($)
   await settle()
-  await $.command.run({ command: 'factory', args: 'focus' })
+  await $.command.run({ command: 'factory', args: 'scope' })
   await settle()
   w.opens.length = 0
   w.closes.length = 0
@@ -317,7 +325,7 @@ test('pressing the band button that carries a digit opens that cell\'s view and 
   await settle()
   expect(w.opens.map(o => o.id)).toEqual(['factory'])
   expect(w.opens[0]?.focus).toBe(true)
-  expect(w.closes).toContain('focus')
+  expect(w.closes).toContain('scope')
   await ui.unmount()
 })
 

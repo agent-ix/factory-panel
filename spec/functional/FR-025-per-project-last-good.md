@@ -27,16 +27,16 @@ The mod SHALL key last-good records by project id, remember which projects belon
 - Where a project call fails and a record exists, the mod SHALL draw the project row from the record, marked old with its age.
 - Where a project call fails and no record exists, the mod SHALL draw the project row as failed.
 - The mod SHALL use records written by 0.6.0 under `project:<uuid>`.
-- The mod SHALL ignore records keyed by project name and records keyed `focus:` or `initiative:`.
+- The mod SHALL ignore records keyed by project name and records keyed `initiative:`.
 - The mod SHALL prune those records by the 24 hour `seen_ms` rule of [FR-017](./FR-017-last-good-progress.md).
 - The mod SHALL NOT keep a progress record of an initiative.
 - Whenever an initiative is resolved, the mod SHALL store its project ids and names in the reserved top-level key `initiatives` of `progress.json`, under the initiative id where known and the name otherwise, with `at_ms` and `seen_ms`.
 - The mod SHALL prune an `initiatives` entry whose `seen_ms` is older than 24 hours.
-- The mod SHALL read the progress of a focus at most once in 30 minutes across all sessions on the machine, through the shared gate file `linear-gate.json`.
+- The mod SHALL read the progress of a scope at most once in 30 minutes across all sessions on the machine, through the shared gate file `linear-gate.json`.
 - A cached progress refresh that another version of the mod made, without the tickets and activity this one keeps, SHALL be read again at once, so that a session running an older build cannot leave a newer one without them. A refresh held after a failure, one another session is reading, and every read under a rate limit SHALL be left to their hold.
 - The mod SHALL hold every other gated read of Linear to the same 30 minutes. `ix-board agents` reads herdr and makes no Linear call: it is shared for 60 seconds and is not held by Linear's rate limit ([FR-027](./FR-027-fetch-only-on-screen.md)).
 - A refresh with a failed project, initiative, milestone, ticket or roadmap read SHALL be kept for the same 30 minutes.
-- Where a source error cut a refresh short, the mod SHALL NOT call ix-board for that focus again for 5 minutes.
+- Where a source error cut a refresh short, the mod SHALL NOT call ix-board for that scope again for 5 minutes.
 - Where ix-board is not called during those 5 minutes, the mod SHALL mark the outcome as earlier.
 - The mod SHALL ask ix-board again at the first poll after those 5 minutes.
 - Where a gated read fails outright with no rate limit, the mod SHALL hold it for 5 minutes and keep showing its error meanwhile.
@@ -51,7 +51,7 @@ The mod SHALL key last-good records by project id, remember which projects belon
 | FR-025-AC-1 | After a successful call for project P, `progress.json` holds `project:<P id>` with the aliases, and a new session reads it. | Test |
 | FR-025-AC-2 | Given a record for P from 5 minutes ago and a failing call for P, P is drawn from the record marked old with age 5 minutes and counted in its initiative's `X of Y`. | Test |
 | FR-025-AC-3 | Given a failing call for Q with no record, Q is drawn failed and not counted. | Test |
-| FR-025-AC-5 | Given `project:<uuid>` records from 0.6.0, they are used, and given records keyed by project name and `focus:` and `initiative:` records, they are ignored, the file stays valid, and they are pruned once `seen_ms` is older than 24 hours. | Test |
+| FR-025-AC-5 | Given `project:<uuid>` records from 0.6.0, they are used, and given records keyed by project name and `initiative:` records, they are ignored, the file stays valid, and they are pruned once `seen_ms` is older than 24 hours. | Test |
 | FR-025-AC-6 | After a successful refresh over an initiative, `progress.json` holds no progress record of it. | Test |
 | FR-025-AC-7 | After an initiative is resolved, the `initiatives` key holds its project ids and names with `at_ms` and `seen_ms`, and a new session reads them. | Test |
 | FR-025-AC-8 | Given a failing rule 3 call and cached membership, the initiative is drawn from the cache with project rows from their records, and the row says `includes old data`. | Test |

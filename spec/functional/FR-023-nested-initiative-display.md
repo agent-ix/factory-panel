@@ -36,11 +36,11 @@ The mod SHALL draw each initiative with its projects indented beneath it, each w
 - The record of a project whose Ready is unknown SHALL hold no `ready`.
 - The mod SHALL compute the Blocked of the header as that of the one counted project where it has one, else as the number of distinct entries not classified `Completed` over the `blocker_layers` of every answer of the refresh.
 - The mod SHALL show no Blocked in the header where a counted project is drawn from a record or an answer lacks `blocker_layers`.
-- Where the header has a Blocked and a counted project asked with others has none, `/factory show` SHALL say that blocked is counted once over the focus because a combined answer does not say which project a blocker belongs to.
-- The mod SHALL let the user collapse and expand an initiative, using the existing `focusCollapsed` state.
-- The mod SHALL key `focusCollapsed` by initiative id where the id is known, and by initiative name otherwise.
+- Where the header has a Blocked and a counted project asked with others has none, `/factory show` SHALL say that blocked is counted once over the scope because a combined answer does not say which project a blocker belongs to.
+- The mod SHALL let the user collapse and expand an initiative, using the existing `scopeCollapsed` state.
+- The mod SHALL key `scopeCollapsed` by initiative id where the id is known, and by initiative name otherwise.
 - The mod SHALL show a collapsed initiative row with its roll-up and no child rows.
-- The mod SHALL hide completed projects, those with `done` equal to `total`, unless the existing `focusShowDone` state is set.
+- The mod SHALL hide completed projects, those with `done` equal to `total`, unless the existing `scopeShowDone` state is set.
 - Where hiding completed projects leaves an initiative with no child row, the mod SHALL still draw the initiative row.
 - A failed project row SHALL carry the project name, an empty dim bar and `—` in place of the counts, with no error text.
 - The mod SHALL leave every error text out of the card body, the error being in the footer warning expansion and in `/factory show`.
@@ -54,7 +54,7 @@ The mod SHALL draw each initiative with its projects indented beneath it, each w
 | FR-023-AC-2 | A project asked alone with done 10, total 25, 3 `ready_queue` entries and blocker layers holding 4 entries of which 1 is `Completed` has no Remaining, Ready or Blocked text in the card body, and `/factory show` shows Remaining 15, Ready 3 and Blocked 3 for it. | Test |
 | FR-023-AC-3 | A project whose answer has an empty `ready_queue` shows Ready `0`, and one whose answer lacks `ready_queue` shows `-`. | Test |
 | FR-023-AC-4 | Collapsing A draws A's row and roll-up without P1 and P2, expanding restores them, and the collapsed state is held under A's id, or A's name where no id is known. | Test |
-| FR-023-AC-5 | With P1 complete and `focusShowDone` unset, P1 is hidden, and with it set P1 is drawn. | Test |
+| FR-023-AC-5 | With P1 complete and `scopeShowDone` unset, P1 is hidden, and with it set P1 is drawn. | Test |
 | FR-023-AC-6 | With every project of A complete and hidden, A is drawn as its own row with no child row. | Test |
 | FR-023-AC-7 | A failed project P2 shows its name, an empty bar and `—` and no error text, and its error is in the footer warning expansion and in `/factory show`. | Test |
 | FR-023-AC-8 | A project under A and B is drawn under both. | Test |

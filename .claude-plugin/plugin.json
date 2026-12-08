@@ -1,7 +1,7 @@
 {
   "name": "factory-panel",
   "version": "0.10.3",
-  "description": "Panes beside the chat for running an Agent IX factory: machines, focuses, an escalations inbox, ix-relay announcements, and team health.",
+  "description": "Panes beside the chat for running an Agent IX factory: machines, the program's scope, an escalations inbox, ix-relay announcements, and team health.",
   "author": {
     "name": "Agent IX"
   },
@@ -32,13 +32,13 @@
     },
     "teams": {
       "type": "string",
-      "description": "The teams ix-board may be asked about when nothing selects any (herdr workspace labels). /factory teams and a skill's declaration take precedence",
+      "description": "The teams ix-board may be asked about when nothing selects any (herdr workspace labels). /factory teams takes precedence",
       "default": "",
       "title": "ix-board teams"
     },
     "refreshSeconds": {
       "type": "number",
-      "description": "How often Prometheus is polled while a view that draws it is on screen",
+      "description": "How often Prometheus is polled and the choice files are re-read while a view that draws them is on screen",
       "default": 15,
       "title": "Refresh interval (seconds)"
     },

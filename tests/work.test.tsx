@@ -3,10 +3,10 @@ import { test } from './loud'
 import type { TestBody } from 'claude-code/testing'
 import { trace } from './trace'
 
-import { FEED_CAP, boardOf, composeWork, eventRole, focusFilter, foldFeed, lastOfEvents, mergeBoards, recentOf } from '../hooks/work'
+import { FEED_CAP, boardOf, composeWork, eventRole, scopeFilter, foldFeed, lastOfEvents, mergeBoards, recentOf } from '../hooks/work'
 import { runFactory } from '../hooks/router'
 import { ticketLine, toggledTeams } from '../hooks/workview'
-import type { FocusView } from '../types'
+import type { ScopeCard } from '../types'
 import { VIEW_IDS } from '../hooks/views'
 import { CLASSIC, FP, drawBand, fake$, options, out, report, startSession, world, pid } from './world'
 import type { World } from './world'
@@ -14,7 +14,7 @@ import { ix } from './board-kit'
 import { ALL_FOLDS, openWork } from './open'
 
 // Tests for the Work tab (FR-028): the leads and their tickets from the relay, the tickets' state, PRs and the recent
-// activity from the focus status ix-board already answers.
+// activity from the scope status ix-board already answers.
 
 const LEAD = 'draco:QSL:arch'
 const IDLE = 'titan:QSL:code'
@@ -30,7 +30,7 @@ const pr = (status: string, number = 412, repo = 'agent-ix/filament-mltl') => ({
 const issue = (identifier: string, title: string, state: string, prs?: unknown[]) => ({ id: `id-${identifier}`, identifier, title, state, ...(prs === undefined ? {} : { assignee: null, started_at: null, completed_at: null, prs }) })
 const act = (kind: string, identifier: string, title: string, ago: number, n: number | null = 412) => ({ at: new Date(NOW - ago * MIN).toISOString(), kind, identifier, title, project: 'Alpha', pr: n === null ? null : { url: `https://github.com/agent-ix/filament-mltl/pull/${n}`, repo: 'agent-ix/filament-mltl', number: n } })
 
-/** `ix-board focus status` of the contract of ix-board 0.9.0: items, recently_closed and activity. */
+/** `ix-board scope status` of the contract of ix-board 0.9.0: items, recently_closed and activity. */
 const rich = (extra: Record<string, unknown> = {}) =>
   JSON.stringify({
     ready_queue: [],
@@ -113,13 +113,13 @@ const ticketRow = (d: Drawn, id: string) => d.lines.find(l => l.trim().startsWit
 
 // ---------------------------------------------------------------- FR-028 leads and tickets
 
-/** A lead's report whose focus names `tickets`, said `ago` minutes ago, with the agents given. */
-const focused = (address: string, summary: string, tickets: string[], ago: number, agents: unknown[] = []) => ({ ...report(address, summary, [], { projects: ['Alpha'] }), focus: { summary, tickets, reported_at_ms: NOW - ago * MIN }, agents })
+/** A lead's report whose scope names `tickets`, set `ago` minutes ago, with the agents given. */
+const scoped = (address: string, summary: string, tickets: string[], ago: number, agents: unknown[] = []) => ({ ...report(address, summary, []), scope: { refs: [{ kind: 'project', id: 'Alpha' }, ...tickets.map(id => ({ kind: 'ticket', id }))], description: summary, set_by: address, set_at_ms: NOW - ago * MIN }, agents })
 
-test('the tickets a lead’s focus names are listed under it once, with the focus age where nothing else speaks of them', async ($, on) => {
+test('the tickets a lead’s scope names are listed under it once, with the scope age where nothing else speaks of them', async ($, on) => {
   trace("FR-028-AC-19")
   await setup($, on, rich(), events([LEAD, 'QSL-9', 'reviewer', 'done', 30]), true, w => {
-    w.leads.set(LEAD, focused(LEAD, 'landing', ['QSL-1240', 'QSL-1251', 'QSL-9'], 780, [agent('c', 'QSL-1251', 'coder', 'running', 12)]))
+    w.leads.set(LEAD, scoped(LEAD, 'landing', ['QSL-1240', 'QSL-1251', 'QSL-9'], 780, [agent('c', 'QSL-1251', 'coder', 'running', 12)]))
   })
   const d = await draw($)
   expect(ticketRow(d, 'QSL-1240')).toMatch(/^ QSL-1240 proof gate .*\[pr\] {3}13h$/)
@@ -134,15 +134,15 @@ test('the tickets a lead’s focus names are listed under it once, with the focu
   await widget.unmount()
 })
 
-test('a lead with no ticket says so and what its focus says', async ($, on) => {
+test('a lead with no ticket says so and what its scope says', async ($, on) => {
   trace("FR-028-AC-20")
   await setup($, on, rich(), events(), true, w => {
-    w.leads.set(LEAD, focused(LEAD, 'Landing 8 inherited PRs', [], 700))
-    w.leads.set(IDLE, focused(IDLE, '', [], 700))
+    w.leads.set(LEAD, scoped(LEAD, 'Landing 8 inherited PRs', [], 700))
+    w.leads.set(IDLE, scoped(IDLE, '', [], 700))
   })
   const d = await draw($)
   expect(d.lines.filter(l => l === '    no ticket reported')).toHaveLength(2)
-  expect(d.lines.filter(l => l.startsWith('    focus:'))).toEqual(['    focus: Landing 8 inherited PRs'])
+  expect(d.lines.filter(l => l.startsWith('    scope:'))).toEqual(['    scope: Landing 8 inherited PRs'])
   await d.unmount()
 })
 
@@ -197,7 +197,7 @@ test('a lead is listed under its host by workspace and tab, and its tickets with
   // The ages keep one column, and no row says what an agent or Linear says of the ticket.
   const rows = d.lines.filter(l => /^ QSL-/.test(l))
   expect(rows.map(l => l.length)).toEqual(rows.map(() => 56))
-  expect(rows.join('\n')).not.toMatch(/coder|reviewer|spec-author|focus|running|done|waiting|Coding|Specced/)
+  expect(rows.join('\n')).not.toMatch(/coder|reviewer|spec-author|scope|running|done|waiting|Coding|Specced/)
   // The lead’s row names neither its host nor a project or ticket.
   expect(d.lines.filter(l => l === LEAD)).toEqual([])
   await d.unmount()
@@ -214,10 +214,10 @@ test('the badges are pr for an open or draft PR only, review with the count of r
   expect(ticketRow(d, 'QSL-1251')).toMatch(/\[spec\]/)
   await d.unmount()
   const board = boardOf(JSON.parse(rich()))
-  const one = composeWork([{ address: LEAD, status: 'running', reportedAt: NOW, error: null, readAt: NOW, focus: null, agents: [{ name: 'a', ticket: 'QSL-9', role: 'reviewer', status: 'running', reportedAt: NOW }, { name: 'b', ticket: 'QSL-9', role: 'coder', status: 'running', reportedAt: NOW }] }], {}, [{ issues: [{ identifier: 'QSL-9', title: 't', state: 'Specify', prs: [pr('draft')] }], activity: board.activity }])
+  const one = composeWork([{ address: LEAD, status: 'running', reportedAt: NOW, error: null, readAt: NOW, scope: null, agents: [{ name: 'a', ticket: 'QSL-9', role: 'reviewer', status: 'running', reportedAt: NOW }, { name: 'b', ticket: 'QSL-9', role: 'coder', status: 'running', reportedAt: NOW }] }], {}, [{ issues: [{ identifier: 'QSL-9', title: 't', state: 'Specify', prs: [pr('draft')] }], activity: board.activity }])
   expect(one.leads[0]!.tickets[0]!.badges).toEqual(['[pr]', '[review]', '[spec]'])
   // Finished agents keep no badge.
-  const done = composeWork([{ address: LEAD, status: 'done', reportedAt: NOW, error: null, readAt: NOW, focus: null, agents: [{ name: 'a', ticket: 'QSL-9', role: 'reviewer', status: 'done', reportedAt: NOW }, { name: 'g', ticket: 'QSL-9', role: 'gate', status: 'failed', reportedAt: NOW }, { name: 's', ticket: 'QSL-9', role: 'spec-author', status: 'done', reportedAt: NOW }] }], {}, [])
+  const done = composeWork([{ address: LEAD, status: 'done', reportedAt: NOW, error: null, readAt: NOW, scope: null, agents: [{ name: 'a', ticket: 'QSL-9', role: 'reviewer', status: 'done', reportedAt: NOW }, { name: 'g', ticket: 'QSL-9', role: 'gate', status: 'failed', reportedAt: NOW }, { name: 's', ticket: 'QSL-9', role: 'spec-author', status: 'done', reportedAt: NOW }] }], {}, [])
   expect(done.leads[0]!.tickets[0]!.badges).toEqual([])
 })
 
@@ -250,7 +250,7 @@ test('a lead closes to its line and opens again, and ticket rows fit 60 columns'
 test('finished tickets stay listed under their lead and a report over two hours old is a time warning', async ($, on) => {
   trace("FR-028-AC-22", "FR-028-AC-27")
   const w = await setup($, on, rich(), events(), true, w => {
-    w.leads.set(IDLE, { ...report(IDLE, 'idle', ['waiting']), focus: { summary: 'idle', tickets: [], reported_at_ms: NOW - 13 * 60 * MIN }, scope: null, agents: [agent('c1', 'QSL-2', 'coder', 'waiting', 13 * 60)] })
+    w.leads.set(IDLE, { ...report(IDLE, 'idle', ['waiting']), scope: { refs: [], description: 'idle', set_by: IDLE, set_at_ms: NOW - 13 * 60 * MIN }, agents: [agent('c1', 'QSL-2', 'coder', 'waiting', 13 * 60)] })
   })
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)
   await openWork(ui, () => w.clock!.advance(1000))
@@ -286,11 +286,11 @@ test('the widget says it is reading, or that the leads could not be read, and co
   await failed.unmount()
 })
 
-// ---------------------------------------------------------------- FR-028 the tickets no focus status names
+// ---------------------------------------------------------------- FR-028 the tickets no scope status names
 
 const single = (identifier: string, state: string, prs: unknown[], complete = true) => ({ id: `id-${identifier}`, identifier, title: `single ${identifier}`, state: 'x', state_name: state, state_type: 'started', attachments_complete: complete, pull_requests: prs })
 
-test('a ticket no focus status names gets its title and [pr] from the one read of the reported tickets', async ($, on) => {
+test('a ticket no scope status names gets its title and [pr] from the one read of the reported tickets', async ($, on) => {
   trace("FR-028-AC-24")
   const w = world(on, true)
   w.leads.set(LEAD, { ...report(LEAD, 'FSL alpha', ['running'], { projects: ['Alpha'] }), agents: [agent('a', 'QSL-1240', 'coder', 'running', 9), agent('b', 'QSL-7', 'coder', 'running', 9), agent('c', 'QSL-8', 'coder', 'running', 9), agent('d', 'not a ticket', 'coder', 'running', 9)] })
@@ -303,7 +303,7 @@ test('a ticket no focus status names gets its title and [pr] from the one read o
   // Where the attachments are cut short nothing is said of its PRs.
   expect(rows.find(l => l.trim().startsWith('QSL-8 '))).toMatch(/QSL-8 single QSL-8 /)
   expect(rows.find(l => l.trim().startsWith('QSL-8 '))).not.toMatch(/\[pr\]/)
-  // Asked once, of the identifiers no focus status names and no other word.
+  // Asked once, of the identifiers no scope status names and no other word.
   expect(board.calls.filter(c => c.startsWith('issues'))).toEqual(['issues QSL-1240 QSL-7 QSL-8'])
   await ui.unmount()
 })
@@ -387,7 +387,8 @@ test('the stale result wrapper is read as the object inside, and ix-board is ask
   expect(ticketRow(d, 'QSL-1240')).toMatch(/\[pr\]/)
   expect(d.lines.some(l => /filament-mltl#412/.test(l))).toBe(true)
   await d.unmount()
-  expect(w.ran.filter(l => l.startsWith('ix-board'))).toEqual(['ix-board --json issues QSL-1238 QSL-1240 QSL-1251 QSL-2 QSL-3 QSL-4', 'ix-board --json focus status --project Alpha'])
+  // The program's scope is looked up once as well (the session is in none).
+  expect(w.ran.filter(l => l.startsWith('ix-board'))).toEqual(['ix-board --json issues QSL-1238 QSL-1240 QSL-1251 QSL-2 QSL-3 QSL-4', 'ix-board --json program list --mine', 'ix-board --json scope status --project Alpha'])
 })
 
 test('where the events cannot be read the tickets show with the age of the latest report and the footer warns once', async ($, on) => {
@@ -410,12 +411,12 @@ test('the widget says how many leads, tickets and merges of the last 24 hours', 
   await d.unmount()
 })
 
-test('Work follows Focus in the dock and /factory work opens it', async ($, on) => {
+test('Work follows Scope in the dock and /factory work opens it', async ($, on) => {
   trace("FR-028-AC-10")
   const w = world(on)
   await runFactory(fake$(w) as never, options(), 'work', true)
   expect(w.opens.at(-1)).toEqual({ id: 'work', focus: true, closeOnEscape: true, rows: undefined })
-  expect(VIEW_IDS.slice(0, 3)).toEqual(['factory', 'focus', 'work'])
+  expect(VIEW_IDS.slice(0, 3)).toEqual(['factory', 'scope', 'work'])
 })
 
 // ---------------------------------------------------------------- the model
@@ -611,7 +612,7 @@ test('the band marks the counts as lower bounds where one lead’s report cannot
   const w = world(on, true)
   w.leads.set(LEAD, { ...report(LEAD, 'FSL alpha'), agents: [agent('coder-a', 'QSL-1240', 'coder', 'running', 9)] })
   w.leads.set(IDLE, report(IDLE, 'idle'))
-  w.files.set(`${FP}/features/default.json`, JSON.stringify({ modules: ['work'], teams: ['QSL'] }))
+  w.files.set(`${FP}/choices/default.json`, JSON.stringify({ modules: ['work'], teams: ['QSL'] }))
   const prior = w.stub.value
   w.stub.value = (argv, init) => (argv.join(' ') === `agent-msg work --lead ${IDLE} show` ? out('', 1, 'timed out') : prior?.(argv, init))
   await startSession($)
@@ -623,11 +624,11 @@ test('the band marks the counts as lower bounds where one lead’s report cannot
   await ui.unmount()
 })
 
-test('a band with the work module reads the leads and the focus status, shows the counts and opens the Work view', async ($, on) => {
+test('a band with the work module reads the leads and the scope status, shows the counts and opens the Work view', async ($, on) => {
   trace("FR-009-AC-9", "FR-009-AC-6")
   const w = world(on, true)
   w.leads.set(LEAD, { ...report(LEAD, 'FSL alpha', ['running'], { projects: ['Alpha'] }), agents: [agent('coder-a', 'QSL-1240', 'coder', 'running', 9), agent('c2', 'QSL-1251', 'coder', 'running', 9)] })
-  w.files.set(`${FP}/features/default.json`, JSON.stringify({ modules: ['work'], teams: ['QSL'] }))
+  w.files.set(`${FP}/choices/default.json`, JSON.stringify({ modules: ['work'], teams: ['QSL'] }))
   ix(w, { projects: { Alpha: () => out(rich()) } })
   await startSession($)
   const ui = await drawBand($, CLASSIC)
@@ -688,24 +689,24 @@ async function overGate($: $t, on: Parameters<TestBody>[1], seed: (w: World) => 
   return w
 }
 
-const focusCalls = (w: World) => w.ran.filter(l => l.startsWith('ix-board --json focus status'))
+const statusCalls = (w: World) => w.ran.filter(l => l.startsWith('ix-board --json scope status'))
 
 test('a gate entry without the tickets and activity, as an older build writes it, is read again at once', async ($, on) => {
   trace("FR-025-AC-15")
   const w = await overGate($, on, w => seedGate(w))
   const ui = await openedPane($, w)
   await w.clock!.advance(1000)
-  expect(focusCalls(w)).toHaveLength(1)
+  expect(statusCalls(w)).toHaveLength(1)
   const drawn = (await ui.findAll({ type: 'Text' })).map(t => t.text ?? '')
   expect(drawn.find(l => l.trim().startsWith('QSL-1240'))).toMatch(/\[pr\]/)
   expect(drawn.some(l => /filament-mltl#412/.test(l))).toBe(true)
   // The answer written now holds: later reads are answered from the gate.
   await w.clock!.advance(10 * MIN)
-  expect(focusCalls(w)).toHaveLength(1)
+  expect(statusCalls(w)).toHaveLength(1)
   // An older session writes over it again: it is read again once.
   seedGate(w)
   await w.clock!.advance(10 * MIN)
-  expect(focusCalls(w)).toHaveLength(2)
+  expect(statusCalls(w)).toHaveLength(2)
   await ui.unmount()
 })
 
@@ -722,7 +723,7 @@ for (const [title, entry, backoff] of [
     })
     const ui = await openedPane($, w)
     await w.clock!.advance(2 * MIN)
-    expect(focusCalls(w)).toEqual([])
+    expect(statusCalls(w)).toEqual([])
     await ui.unmount()
   })
 }
@@ -791,7 +792,7 @@ test('more than 100 reported tickets are asked for in calls of 100 within one re
   await ui.unmount()
 })
 
-test('where no focus names tracker work, Recent says there is no focus status to read merges from', async ($, on) => {
+test('where no scope names tracker work, Recent says there is no scope status to read merges from', async ($, on) => {
   trace("FR-028-AC-29")
   const w = world(on, true)
   w.leads.set(LEAD, report(LEAD, 'FSL alpha', ['running']))
@@ -800,12 +801,12 @@ test('where no focus names tracker work, Recent says there is no focus status to
   const ui = await openedPane($, w)
   await w.clock!.advance(MIN)
   const lines = (await ui.findAll({ type: 'Text' })).map(t => t.text ?? '')
-  expect(lines).toContain('No focus names a project or ticket, so there is no focus status to read merges from.')
+  expect(lines).toContain('No scope names a project or ticket, so there is no scope status to read merges from.')
   expect(lines.join('\n')).not.toMatch(/Waiting for ix-board|Nothing merged/)
   await ui.unmount()
 })
 
-// ---------------------------------------------------------------- FR-028 the teams and focus choices
+// ---------------------------------------------------------------- FR-028 the teams choice and the scope shown
 
 const OTHER = 'hub:ENG:code'
 const CHOICES = `${FP}/choices/draco_QSL_code.json`
@@ -813,9 +814,9 @@ const inProject = (identifier: string, project: string | null) => ({ ...single(i
 const saidTickets: Record<string, string | null> = { 'QSL-7': pid(1), 'QSL-8': pid(9), 'QSL-10': null }
 
 /**
- * A world whose lead holds a ticket the focus status lists, one placed in the focus by its project, one of another
+ * A world whose lead holds a ticket the scope status lists, one placed in the scope by its project, one of another
  * project, one in none and one Linear has no record of; the idle lead holds only another project's; an ENG lead holds a
- * ticket of the focus. The focus is the Linear project `Ledger`; the idle lead reports `Payments`, and the ENG lead
+ * ticket of the scope. The scope chosen is the Linear project `Ledger`; the idle lead reports `Payments`, and the ENG lead
  * `Elsewhere`.
  */
 const P_LEDGER = pid(1)
@@ -823,7 +824,7 @@ const P_PAYMENTS = pid(2)
 const P_ELSEWHERE = pid(3)
 const LEDGER = `project:${P_LEDGER}`
 
-async function filtering($: $t, on: Parameters<TestBody>[1], choices: Record<string, unknown> = { focus: LEDGER }, arrange: (w: World) => void = () => undefined): Promise<World> {
+async function filtering($: $t, on: Parameters<TestBody>[1], choices: Record<string, unknown> = { scope: LEDGER }, arrange: (w: World) => void = () => undefined): Promise<World> {
   const w = world(on, true)
   current = w
   w.leads.set(LEAD, { ...report(LEAD, 'FSL alpha', ['running'], { projects: [P_LEDGER] }), agents: ['QSL-1240', 'QSL-7', 'QSL-8', 'QSL-9', 'QSL-10'].map((id, i) => agent(`a${i}`, id, 'coder', 'running', 1 + i)) })
@@ -856,29 +857,29 @@ async function filtering($: $t, on: Parameters<TestBody>[1], choices: Record<str
 const rowsFor = (d: Drawn) => d.lines.filter(l => /^ QSL-/.test(l)).map(l => l.trim().split(' ')[0])
 const button = (d: Drawn, key: string) => d.buttons.find(b => b.key === key)?.label
 
-test('a focus narrows the tickets of the teams’ leads, folds a lead with nothing in it and keeps unknown projects apart', async ($, on) => {
+test('a scope narrows the tickets of the teams’ leads, folds a lead with nothing in it and keeps unknown projects apart', async ($, on) => {
   trace("FR-028-AC-31", "FR-028-AC-32", "FR-028-AC-33")
   await filtering($, on)
   const d = await draw($)
-  // Listed by the focus status, and placed by its project: the two of the focus.
+  // Listed by the scope status, and placed by its project: the two of the scope.
   expect(rowsFor(d)).toEqual(['QSL-1240', 'QSL-7'])
-  // The ENG lead holds a ticket of the focus, and a focus never widens the teams.
+  // The ENG lead holds a ticket of the scope, and a scope never widens the teams.
   expect(d.lines).not.toContain(OTHER)
   expect(button(d, 'teams-choice')).toBe('Teams: QSL ▾')
-  expect(button(d, 'focus-choice')).toBe('Focus: Ledger ▾')
-  // QSL-9, which Linear has no record of, may be of the focus: counted apart and listed on demand.
+  expect(d.lines).toContain('Scope: Ledger')
+  // QSL-9, which Linear has no record of, may be of the scope: counted apart and listed on demand.
   expect(button(d, `unplaced-${LEAD}`)).toBe('▸ 1 ticket with unknown project')
   await d.press(`unplaced-${LEAD}`)
   expect(ticketRow(d, 'QSL-9')).toMatch(/QSL-9 not in Linear /)
   // The idle lead holds another project's ticket only.
-  expect(button(d, 'outside:titan')).toBe('▸ 1 lead with nothing in this focus')
+  expect(button(d, 'outside:titan')).toBe('▸ 1 lead with nothing in this scope')
   expect(d.buttons.map(b => b.key)).not.toContain(`lead:${IDLE}`)
   await d.press('outside:titan')
-  expect(d.lines).toContain(`   ${IDLE} · 1 ticket outside the focus`)
+  expect(d.lines).toContain(`   ${IDLE} · 1 ticket outside the scope`)
   await d.unmount()
 })
 
-test('Recent and the widget follow the focus and say what an unknown project leaves out', async ($, on) => {
+test('Recent and the widget follow the scope and say what an unknown project leaves out', async ($, on) => {
   trace("FR-028-AC-34")
   await filtering($, on)
   const d = await draw($)
@@ -893,20 +894,20 @@ test('Recent and the widget follow the focus and say what an unknown project lea
   await widget.unmount()
 })
 
-test('with the focus all every ticket of the teams’ leads is listed and none is set apart', async ($, on) => {
+test('with the scope all every ticket of the teams’ leads is listed and none is set apart', async ($, on) => {
   trace("FR-028-AC-31")
   await filtering($, on, {})
   const d = await draw($)
   expect(rowsFor(d).sort()).toEqual(['QSL-10', 'QSL-1240', 'QSL-7', 'QSL-8', 'QSL-8', 'QSL-9'])
-  expect(button(d, 'focus-choice')).toBe('Focus: all ▾')
+  expect(d.lines).toContain('Scope: all')
   expect(d.buttons.filter(b => b.key.startsWith('outside:'))).toEqual([])
   expect(d.buttons.filter(b => b.key.startsWith('unplaced-'))).toEqual([])
   await d.unmount()
 })
 
-test('a lead whose report cannot be read stays listed under a focus', async ($, on) => {
+test('a lead whose report cannot be read stays listed under a scope', async ($, on) => {
   trace("FR-028-AC-35")
-  await filtering($, on, { focus: LEDGER }, w => {
+  await filtering($, on, { scope: LEDGER }, w => {
     const prior = w.stub.value
     w.stub.value = (argv, init) => (argv.join(' ') === `agent-msg work --lead ${IDLE} show` ? out('', 1, 'ssh: no route') : prior?.(argv, init))
   })
@@ -917,37 +918,44 @@ test('a lead whose report cannot be read stays listed under a focus', async ($, 
   await d.unmount()
 })
 
-test('a stored focus nothing knows is said and every ticket is listed', async ($, on) => {
+test('a stored scope that is unusable is said with the file and the value, and every ticket is listed', async ($, on) => {
   trace("FR-028-AC-36")
-  await filtering($, on, { focus: `project:${pid(77)}` })
+  await filtering($, on, { scope: 'own' })
   const d = await draw($)
-  expect(d.lines).toContain('focus project 00000000 is not known: showing all')
-  expect(button(d, 'focus-choice')).toBe('Focus: all ▾')
-  expect(rowsFor(d)).toContain('QSL-8')
+  expect(d.lines).toContain('Scope: unusable')
+  expect(d.lines).toContain(`~/.ix/factory-panel/choices/draco_QSL_code.json: scope "own" is not all or a list of initiative:, project: or ticket: refs. Type /factory scope <name> or /factory reset`)
+  expect(d.lines).toContain('no scope shown: all tickets shown')
+  expect(rowsFor(d).sort()).toEqual(['QSL-10', 'QSL-1240', 'QSL-7', 'QSL-8', 'QSL-8', 'QSL-9'])
   expect(d.buttons.filter(b => b.key.startsWith('outside:'))).toEqual([])
   await d.unmount()
 })
 
-test('the header chooses teams and focus, and each choice is saved and leaves the other', async ($, on) => {
+test('a stored ref nothing names stays the scope shown, by its short id', async ($, on) => {
+  trace("FR-028-AC-36")
+  await filtering($, on, { scope: `project:${pid(77)}` })
+  const d = await draw($)
+  expect(d.lines).toContain('Scope: project 00000000')
+  expect(d.lines).not.toContain('Scope: all')
+  await d.unmount()
+})
+
+test('the header chooses teams, saves the choice and leaves the scope, and names the scope with no list', async ($, on) => {
   trace("FR-028-AC-38", "FR-014-AC-20")
-  const w = await filtering($, on, {})
+  const w = await filtering($, on, { scope: LEDGER })
   const saved = () => JSON.parse(w.files.get(CHOICES)!) as unknown
   const d = await draw($)
+  // The scope is named in plain text: only /factory scope changes it.
+  expect(d.lines).toContain('Scope: Ledger')
+  expect(d.buttons.filter(b => /scope|focus/.test(b.key))).toEqual([])
   await d.press('teams-choice')
   expect(d.buttons.filter(b => b.key.startsWith('team-option-')).map(b => b.label)).toEqual(['  all teams', '  ENG', '✓ QSL'])
   await d.press('team-option-ENG')
-  expect(saved()).toEqual({ teams: ['QSL', 'ENG'] })
+  expect(saved()).toEqual({ scope: LEDGER, teams: ['QSL', 'ENG'] })
   expect(button(d, 'teams-choice')).toBe('Teams: QSL, ENG ▾')
-  await d.press('focus-choice')
-  // What the leads of the selected teams report, by name.
-  expect(d.buttons.filter(b => b.key.startsWith('focus-option-')).map(b => b.label)).toEqual(['✓ all', '  Elsewhere', '  Ledger', '  Payments'])
-  await d.press(`focus-option-${LEDGER}`)
-  expect(saved()).toEqual({ teams: ['QSL', 'ENG'], focus: LEDGER })
-  expect(button(d, 'focus-choice')).toBe('Focus: Ledger ▾')
-  expect(d.buttons.filter(b => b.key.startsWith('focus-option-'))).toEqual([])
-  await d.press('teams-choice')
+  expect(d.lines).toContain('Scope: Ledger')
+  // The list stays open for another team.
   await d.press('team-option-all')
-  expect(saved()).toEqual({ teams: ['all'], focus: LEDGER })
+  expect(saved()).toEqual({ scope: LEDGER, teams: ['all'] })
   expect(button(d, 'teams-choice')).toBe('Teams: all ▾')
   await d.unmount()
 })
@@ -961,30 +969,31 @@ test('pressing a team adds or removes it, and none left is every team', () => {
   expect(toggledTeams(['QSL', 'ENG'], 'all')).toEqual(['all'])
 })
 
-test('a ticket is out of a focus only where all its projects are known, and an unread focus filters nothing', () => {
+test('a ticket is out of a scope only where all its projects are known, and an unread scope filters nothing', () => {
   trace("FR-028-AC-32", "FR-028-AC-37")
   const PID = pid(1)
-  const view = (selectors: FocusView['selectors'], over: Partial<FocusView> = {}): FocusView => ({ address: LEDGER, machine: '', kind: '', summary: '', status: 'unknown', scope: { initiatives: 0, projects: 0, tickets: 0 }, focusReportedAt: null, fetchedAt: null, initiatives: [], loose: [], header: null, warnings: [], title: 'F', via: 'chosen', notes: [], selectors, ...over })
+  const view = (selectors: ScopeCard['selectors'], over: Partial<ScopeCard> = {}): ScopeCard => ({ address: LEDGER, machine: '', kind: '', summary: '', status: 'unknown', parts: { initiatives: 0, projects: 0, tickets: 0 }, setAt: null, fetchedAt: null, initiatives: [], loose: [], header: null, warnings: [], title: 'F', via: 'chosen', notes: [], selectors, ...over })
   const ticket = (identifier: string, project: string | null | undefined) => ({ identifier, title: 't', state: '', prs: null, ...(project === undefined ? {} : { project, milestone: null }) })
   const singles = { issues: [ticket('A-1', PID), ticket('A-2', pid(5)), ticket('A-3', null), ticket('A-4', undefined)], activity: null, at: 1, ticketsOnly: true as const }
-  const chosen = { value: LEDGER, name: 'F', known: true }
-  const places = (f: FocusView) => {
-    const filter = focusFilter(LEDGER, 'k', { heldFor: 'k', chosen }, [f], [singles])
+  const chosen = { value: LEDGER, name: 'F' }
+  const shown = { shown: LEDGER }
+  const places = (f: ScopeCard) => {
+    const filter = scopeFilter(shown, 'k', { heldFor: 'k', chosen }, [f], [singles])
     if (filter.kind !== 'named') throw new Error(filter.kind)
     return ['A-1', 'A-2', 'A-3', 'A-4', 'A-5'].map(filter.place)
   }
   expect(places(view([{ kind: 'project', ref: PID }]))).toEqual(['in', 'out', 'out', 'unknown', 'unknown'])
   // An initiative not expanded: what is in no project is out, and the rest is not known.
   expect(places(view([{ kind: 'initiative', ref: PID }]))).toEqual(['unknown', 'unknown', 'out', 'unknown', 'unknown'])
-  expect(focusFilter(LEDGER, 'k', { heldFor: 'other', chosen }, [view([])], [])).toEqual({ kind: 'unread', why: 'focus not read: all tickets shown' })
-  // A choice that is no focus filters nothing.
-  expect(focusFilter(LEDGER, 'k', { heldFor: 'k', chosen: { ...chosen, known: false } }, [], []).kind).toBe('all')
-  expect(focusFilter('all', 'k', {}, [], []).kind).toBe('all')
+  expect(scopeFilter(shown, 'k', { heldFor: 'other', chosen }, [view([])], [])).toEqual({ kind: 'unread', why: 'scope not read: all tickets shown' })
+  // A stored value that is no scope filters nothing and says so.
+  expect(scopeFilter({ shown: 'all', error: 'bad' }, 'k', {}, [], [])).toEqual({ kind: 'unread', why: 'no scope shown: all tickets shown' })
+  expect(scopeFilter({ shown: 'all' }, 'k', {}, [], []).kind).toBe('all')
 })
 
-test('the band’s work cell follows the focus', async ($, on) => {
+test('the band’s work cell follows the scope', async ($, on) => {
   trace("FR-009-AC-18")
-  await filtering($, on, { focus: LEDGER, modules: ['work'] })
+  await filtering($, on, { scope: LEDGER, modules: ['work'] })
   const ui = await drawBand($, CLASSIC)
   expect((await ui.find({ key: 'work' }))?.text).toMatch(/^≥2 tickets \+1 unknown project/)
   await ui.unmount()

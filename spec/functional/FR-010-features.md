@@ -14,14 +14,14 @@ relationships:
 
 ## Description
 
-The mod SHALL expose what it can show as features that a skill, an agent or the user can select independently.
+The mod SHALL expose what it can show as features that a program's scope or the user can select independently.
 
 ## Behavior
 
 - The mod SHALL offer each module in the module-to-view table of [FR-009](./FR-009-band-cells.md) as a selectable feature.
-- The mod SHALL offer the hosts scope (`all` or `local`), the focus (`all` or a Linear initiative or project) and the `teams` list as selectable features.
+- The mod SHALL offer the hosts scope (`all` or `local`), the scope (`all` or an ordered list of initiative, project and ticket refs) and the `teams` list as selectable features.
 - The mod SHALL NOT use a role to decide what is displayed.
-- Where no feature has been selected by the user or by a declaration, the mod SHALL show the fallback modules of [FR-002](./FR-002-fallback-defaults.md).
+- Where no feature has been selected by the user, the mod SHALL show the fallback modules of [FR-002](./FR-002-fallback-defaults.md).
 
 ## Acceptance Criteria
 
@@ -34,5 +34,5 @@ The mod SHALL expose what it can show as features that a skill, an agent or the 
 
 ## Dependencies
 
-- **Upstream**: [US-009](../usecase/US-009-select-features.md), [US-008](../usecase/US-008-coordinator-teams.md)
+- **Upstream**: [US-009](../usecase/US-009-agent-sets-the-scope.md), [US-008](../usecase/US-008-coordinator-teams.md)
 - **See also**: [FR-014](FR-014-user-choice.md)

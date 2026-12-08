@@ -46,13 +46,15 @@ test('no role presets or role files remain in hooks', () => {
 
 test('every path the mod keeps for its own state is under ~/.ix/factory-panel except the old cache read', () => {
   trace("FR-015-AC-4")
-  const matches = hooks.flatMap(h => [...h.text.matchAll(/^.*(\.cache|\.config).*$/gm)].map(m => ({ file: h.file, line: m[0].trim() })))
+  // Code lines only: a comment may say where an older version wrote.
+  const matches = hooks.flatMap(h => [...h.text.matchAll(/^.*(\.cache|\.config).*$/gm)].map(m => ({ file: h.file, line: m[0].trim() }))).filter(m => !/^(\*|\/\/|\/\*)/.test(m.line))
   assert.equal(matches.length, 1, JSON.stringify(matches))
-  assert.match(matches[0]!.line, /oldPath = .*\.cache\/factory-panel\//)
+  assert.match(matches[0]!.line, /oldCache = .*\.cache\/factory-panel\//)
   assert.match(matches[0]!.file, /linear\.ts$/)
-  // The relay config is the one file of another tool, and nothing else is read from a home path.
-  const homes = hooks.flatMap(h => [...h.text.matchAll(/\$\{home\}\/(\.[a-z]+)\/([a-z-]+)/g)].map(m => `${m[1]}/${m[2]}`))
-  assert.deepEqual([...new Set(homes)].sort(), ['.cache/factory-panel', '.ix/factory-panel', '.ix/relay'])
+  // The relay config and the team retro's snapshots (FR-029) are the files of other tools, and nothing else is read from a
+  // home path.
+  const homes = hooks.flatMap(h => [...h.text.matchAll(/\$\{(?:home|await home(?:Of)?\(\$\))\}\/(\.[a-z]+)\/([a-z-]+)/g)].map(m => `${m[1]}/${m[2]}`))
+  assert.deepEqual([...new Set(homes)].sort(), ['.cache/factory-panel', '.ix/factory-panel', '.ix/relay', '.local/state'])
 })
 
 test('every command and setting the README names is registered by the plugin', () => {
@@ -76,4 +78,19 @@ test('every command and setting the README names is registered by the plugin', (
 test('the mod runs no agent-msg focuses command', () => {
   trace("FR-020-AC-11")
   assert.deepEqual(hooks.filter(h => /'focuses',\s*'(list|show|create|update|archive)'|agent-msg focuses /.test(h.text)).map(h => h.file), [])
+})
+
+test('the agent skill gives the help text of /factory help, its agent lines and its show lines word for word', async () => {
+  trace("FR-008-AC-6")
+  const { AGENT_LINES, SHOW_LINES, USER_COMMANDS } = (await import('../../hooks/helptext.ts')) as { AGENT_LINES: readonly string[]; SHOW_LINES: readonly string[]; USER_COMMANDS: readonly string[] }
+  const skill = readFileSync(join(ROOT, 'skills', 'factory-panel', 'SKILL.md'), 'utf8')
+  const block = (name: string): string[] => {
+    const found = skill.match(new RegExp(`<!-- ${name}:start -->\\n\`\`\`\\n([\\s\\S]*?)\\n\`\`\`\\n<!-- ${name}:end -->`))
+    assert.ok(found, `SKILL.md has no ${name} block`)
+    return found[1]!.split('\n')
+  }
+  assert.deepEqual(block('factory-help'), [...USER_COMMANDS])
+  assert.deepEqual(block('factory-agent'), [...AGENT_LINES])
+  assert.deepEqual(block('factory-show'), [...SHOW_LINES])
+  assert.match(skill, /^---\nname: factory-panel\ndescription: /)
 })
