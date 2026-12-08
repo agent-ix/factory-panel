@@ -32,6 +32,9 @@ export type Surface = ViewId | 'band'
 /** Where a drawing is made: the surface that asked for it and, for a pane, its seat there. */
 export type Seat = { client: RenderSurface; placement?: 'dock' | 'inline' | 'widget' }
 
+/** Sources read from this machine alone, which need no check that the view is on screen. */
+const isLocal = (id: SourceId): boolean => id === 'selection' || id === 'program'
+
 /** A drawing has to stand this long before it counts: panes opened one after another are each drawn for a moment. */
 export const SETTLE_MS = 150
 /** The longest the sites go without being redrawn, so that a source that has come due is read. */
@@ -188,16 +191,16 @@ async function readDue($: EngineInterface, options: Options, surface: Surface, s
   const ready = dueNow(options, sources, at)
   if (originOf(options.prometheusUrl) === undefined) for (const id of sources) if (NEEDS_ENDPOINT.has(id) && isDue(id, at)) meter.skip(id, 'no-endpoint')
   if (ready.length === 0) return
-  // The selection is the local declaration and choice files: it needs no view check, so a drawing whose only due
-  // source is the selection asks herdr or tmux nothing.
-  const isOnlySelection = ready.every(id => id === 'selection')
+  // The selection (the choice files) and the program (a local ix-board read) need no view check, so a drawing whose only
+  // due sources are those asks herdr or tmux nothing.
+  const isOnlySelection = ready.every(isLocal)
   let isSeen = true
   if (isTerminal && !isOnlySelection) {
     isSeen = await isOnView($)
-    if (!isSeen) for (const id of dueNow(options, sources, await $.clock.now())) if (id !== 'selection') meter.skip(id, 'off-view')
+    if (!isSeen) for (const id of dueNow(options, sources, await $.clock.now())) if (!isLocal(id)) meter.skip(id, 'off-view')
   }
   // Asked again after the waits, and started at once, so that two drawings do not start one read twice.
-  const due = dueNow(options, sources, await $.clock.now()).filter(id => isSeen || id === 'selection')
+  const due = dueNow(options, sources, await $.clock.now()).filter(id => isSeen || isLocal(id))
   // The selection is started first: the scope and the lanes wait for the scope it decides.
   await Promise.all(due.map(id => guarded($, `${id} read`, () => readSource($, options, id))))
   await maybeWriteFile($, async session => `${await factoryDir($)}/meter-${session.replace(/[^\w.-]/g, '_')}.json`, (path, text) => writeWhole($, path, text))

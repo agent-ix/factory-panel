@@ -342,9 +342,10 @@ test('the view check runs only when a source other than the selection is due', a
   await startSession($)
   const ui = await openPane($, 'scope')
   await run(w, 20 * MIN)
-  // Before: once in 15 s for the selection's own refresh, 80 in 20 minutes. After: when the program's scope (every 30 s) or the
-  // scope status (every 2 minutes) is due, 40 in 20 minutes.
-  expect((await meterRow($, 'onview')).spawns).toBeLessThanOrEqual(40 + 1)
+  // Before: once in 15 s for the selection's own refresh, 80 in 20 minutes. After: with the scope, every 2 minutes; the program,
+  // read every 30 s, needs no view check.
+  expect((await meterRow($, 'onview')).spawns).toBeLessThanOrEqual(10 + 1)
+  expect((await meterRow($, 'program')).reads).toBeGreaterThanOrEqual(30)
   expect((await meterRow($, 'scope')).reads).toBeGreaterThanOrEqual(9)
   await ui.unmount()
 })
