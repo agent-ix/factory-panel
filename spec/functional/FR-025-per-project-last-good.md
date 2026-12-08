@@ -27,7 +27,7 @@ The mod SHALL key last-good records by project id, remember which projects belon
 - Where a project call fails and a record exists, the mod SHALL draw the project row from the record, marked old with its age.
 - Where a project call fails and no record exists, the mod SHALL draw the project row as failed.
 - The mod SHALL use records written by 0.6.0 under `project:<uuid>`.
-- The mod SHALL ignore records keyed by project name and records keyed `focus:` or `initiative:`.
+- The mod SHALL ignore records keyed by project name and records keyed `initiative:`.
 - The mod SHALL prune those records by the 24 hour `seen_ms` rule of [FR-017](./FR-017-last-good-progress.md).
 - The mod SHALL NOT keep a progress record of an initiative.
 - Whenever an initiative is resolved, the mod SHALL store its project ids and names in the reserved top-level key `initiatives` of `progress.json`, under the initiative id where known and the name otherwise, with `at_ms` and `seen_ms`.
@@ -51,7 +51,7 @@ The mod SHALL key last-good records by project id, remember which projects belon
 | FR-025-AC-1 | After a successful call for project P, `progress.json` holds `project:<P id>` with the aliases, and a new session reads it. | Test |
 | FR-025-AC-2 | Given a record for P from 5 minutes ago and a failing call for P, P is drawn from the record marked old with age 5 minutes and counted in its initiative's `X of Y`. | Test |
 | FR-025-AC-3 | Given a failing call for Q with no record, Q is drawn failed and not counted. | Test |
-| FR-025-AC-5 | Given `project:<uuid>` records from 0.6.0, they are used, and given records keyed by project name and `focus:` and `initiative:` records, they are ignored, the file stays valid, and they are pruned once `seen_ms` is older than 24 hours. | Test |
+| FR-025-AC-5 | Given `project:<uuid>` records from 0.6.0, they are used, and given records keyed by project name and `initiative:` records, they are ignored, the file stays valid, and they are pruned once `seen_ms` is older than 24 hours. | Test |
 | FR-025-AC-6 | After a successful refresh over an initiative, `progress.json` holds no progress record of it. | Test |
 | FR-025-AC-7 | After an initiative is resolved, the `initiatives` key holds its project ids and names with `at_ms` and `seen_ms`, and a new session reads them. | Test |
 | FR-025-AC-8 | Given a failing rule 3 call and cached membership, the initiative is drawn from the cache with project rows from their records, and the row says `includes old data`. | Test |
