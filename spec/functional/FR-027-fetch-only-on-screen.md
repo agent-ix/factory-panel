@@ -44,7 +44,7 @@ The engine draws into a terminal whether or not it can be seen, so for a drawing
 - In tmux (`TMUX_PANE` is set) the mod SHALL ask `tmux display-message` for the pane, and the pane is off view only where no client is viewing its window, or another pane is zoomed over it, and no control mode client is attached. With several clients attached, one that views the window is enough.
 - The mod SHALL count the pane on view where `TMUX_PANE` is set but `TMUX` is not, or `TERM_PROGRAM` is set to something other than `tmux`, since the variable is then left over from another terminal.
 - The mod SHALL count the pane on view where neither or both of herdr and tmux are set, where the command fails or takes more than 3 seconds, where its answer does not say, and where `FACTORY_PANEL_VIEW_CHECK` is `off`.
-- The mod SHALL run the check only when a drawn view has a read due of a source other than the selection, at most once in 15 seconds, and as one command. The selection is the choice file, the identity lookup and `ix-board program show`, and is read without the check.
+- The mod SHALL run the check only when a drawn view has a read due of a source other than the selection, at most once in 15 seconds, and as one command. The selection is the choice file, the identity lookup and `ix-board program list --mine`, and is read without the check.
 - The `r` key SHALL read without the check, since the person pressed it.
 
 ### What each view reads
@@ -80,7 +80,7 @@ The engine draws into a terminal whether or not it can be seen, so for a drawing
 | Source | Interval while on screen |
 |--------|--------------------------|
 | selection (choice file and identity), Prometheus machines | `refreshSeconds` |
-| `ix-board program show` | 30 seconds |
+| `ix-board program list --mine` | 30 seconds |
 | `herdr api snapshot`, `agent-msg doctor` | 60 seconds, or `refreshSeconds` where that is longer |
 | `ix-board agents`, escalations, escalation detail, relay broadcasts, work reports, fleet capacity, lane states, the Work view's project names | 60 seconds |
 | work events | 30 seconds |

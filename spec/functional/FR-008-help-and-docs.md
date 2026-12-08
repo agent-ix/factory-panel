@@ -22,7 +22,7 @@ The mod SHALL answer four questions in its help text and its README, in the word
 - In the fullscreen layout the help SHALL describe the docked panel.
 - In the classic layout the help SHALL describe the band and its digits.
 - The README SHALL have the sections What you see, How to use it, Choosing what to show, Advanced settings, Install and Developing, in that order.
-- The help SHALL contain the `ix-board scope set` and `ix-board program show` commands an agent runs ([FR-011](./FR-011-program-scope.md)), in the words of the panel's agent skill `skills/factory-panel/SKILL.md`, and the choice commands of [FR-014](./FR-014-user-choice.md).
+- The help SHALL contain the `ix-board scope set` and `ix-board program list --mine` commands an agent runs ([FR-011](./FR-011-program-scope.md)), in the words of the panel's agent skill `skills/factory-panel/SKILL.md`, and the choice commands of [FR-014](./FR-014-user-choice.md).
 - The help SHALL say how to read the `Program:` and `scope unusable` lines of `/factory show`, in the same words as the agent skill.
 - Every command and setting the README names SHALL exist in the plugin.
 

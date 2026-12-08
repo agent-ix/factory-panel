@@ -20,7 +20,7 @@ relationships:
 
 ## Context
 
-An agent cannot type `/factory`. The panel's skill (`skills/factory-panel/SKILL.md`) tells it to run `ix-board scope set --program <P> <name|ref>...`, to check `ix-board program show --json`, and when to ask the user to type a `/factory` command. A pane whose user chose a scope keeps that choice until `/factory reset`.
+An agent cannot type `/factory`. The panel's skill (`skills/factory-panel/SKILL.md`) tells it to run `ix-board scope set --program <P> <name|ref>...`, to check `ix-board --json program list --mine`, and when to ask the user to type a `/factory` command. A pane whose user chose a scope keeps that choice until `/factory reset`.
 
 ## Acceptance Examples (Illustrative)
 

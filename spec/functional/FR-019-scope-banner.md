@@ -18,10 +18,10 @@ The mod SHALL state in one line why the scope cards it shows are shown.
 
 ## Behavior
 
-- The Scope pane SHALL state the line in the footer warning expansion, and its header SHALL name where the scope comes from: `program <P>`, `your choice for this pane`, or `all lanes` with the reason.
+- The Scope pane SHALL state the line in the footer warning expansion, and its header SHALL name where the scope comes from: `program <P>` (`programs <P>, <Q>` for several), `your choice for this pane`, or `all lanes` with the reason.
 - `/factory show` SHALL print the line as its banner line.
 - The card body SHALL NOT carry the line.
-- The mod SHALL choose the reason by the first of these that holds: 1, the stored scope is unusable ([FR-014](./FR-014-user-choice.md)), with the line naming the file, the value and what to type; 2, the program's scope is shown, with the line `program scope: <name>`; 3, a scope chosen by the user is shown, with the line `your choice: <name>`; 4, no team is selected and the session is not identified, with the line `could not tell who this session is, showing the scope of every lane`; 5, every team is selected, with the line `lane scopes of every team`; 6, a lane of the selected teams has a scope, with the line `lane scopes of <teams>`; 7, otherwise, with the line `no lane scope in <teams>`.
+- The mod SHALL choose the reason by the first of these that holds: 1, the stored scope is unusable ([FR-014](./FR-014-user-choice.md)), with the line naming the file, the value and what to type; 2, the program's scope is shown, with the line `program scope: <name>`, or several programs' scopes, with the line `program scopes: <card names>`; 3, a scope chosen by the user is shown, with the line `your choice: <name>`; 4, no team is selected and the session is not identified, with the line `could not tell who this session is, showing the scope of every lane`; 5, every team is selected, with the line `lane scopes of every team`; 6, a lane of the selected teams has a scope, with the line `lane scopes of <teams>`; 7, otherwise, with the line `no lane scope in <teams>`.
 - `<name>` SHALL be the scope's description, else the names of its refs joined by `, `, never a bare ID where a name is known.
 - The line `no selectors` of a card with no ref SHALL be drawn in the footer warning expansion and in `/factory show`.
 - The line SHALL name exactly one reason.
