@@ -161,12 +161,12 @@ The mod SHALL count what it reads, so that how much it reads can be stated and c
 | FR-027-AC-20 | A herdr snapshot counts the session off view only where its panes are all on tabs other than the focused one or under another zoomed pane; every pane of the focused tab counts on view. | Test |
 | FR-027-AC-21 | A herdr or tmux command that fails, or an answer that does not say, leaves a drawn view reading. | Test |
 | FR-027-AC-22 | A tmux answer counts the pane off view where no client views its window or another pane is zoomed over it, and on view where any one of several attached clients views it. | Test |
-| FR-027-AC-23 | With the pane behind another herdr tab or tmux window nothing is read through a drawing, and what is due is read within 16 seconds of its coming back. | Test |
+| FR-027-AC-23 | With the pane behind another herdr tab or tmux window nothing but the selection is read through a drawing, and what is due is read within 16 seconds of its coming back. | Test |
 | FR-027-AC-24 | The check runs at most once in 15 seconds, and not while no drawn view has a read due of a source other than the selection. | Test |
 | FR-027-AC-25 | With neither herdr nor tmux, with both, with a `TMUX_PANE` and no `TMUX` or another `TERM_PROGRAM`, or with `FACTORY_PANEL_VIEW_CHECK` `off`, no check runs and a drawn view reads. | Test |
 | FR-027-AC-26 | The `r` key reads while the pane is off view. | Test |
 | FR-027-AC-27 | A desktop pane or widget reads on being drawn, without a view check and whatever `$.ui.panes()` says. | Test |
-| FR-027-AC-28 | In real herdr and tmux sessions a panel that is behind another tab, or in a session nobody is attached to, makes no read other than the view check, and reads again when it comes back. | Demonstration |
+| FR-027-AC-28 | In real herdr and tmux sessions a panel that is behind another tab, or in a session nobody is attached to, makes no read other than the view check and the selection, and reads again when it comes back. | Demonstration |
 | FR-027-AC-29 | With `openOnStart` and `inlineView` at their defaults (off), a session opens no pane at start, draws no band and reads no pane source (no Prometheus, ix-board or agent-msg work read) until `/factory` opens a view. | Test |
 | FR-027-AC-30 | `/factory show fetch` reports as many processes and HTTP calls as were run and made, and each source's process count is that of its commands. | Test |
 | FR-027-AC-31 | Without `FACTORY_PANEL_METER` no meter file is written and no counters are asked of ix-board; with it the file is written at most every 5 minutes and the Linear requests spent by the gated reads after the first are recorded. | Test |
