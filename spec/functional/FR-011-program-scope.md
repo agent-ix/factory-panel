@@ -19,10 +19,10 @@ The mod SHALL show the scope of the session's program, as `ix-board program show
 A scope is an ordered list of refs (`initiative:<Linear ID>`, `project:<Linear ID>`, `ticket:<identifier>`) with an optional description. A program keeps its scope in its scope file; a lane keeps its own in the relay. `ix-board program show --json`, run with no program name, answers for the program of the caller's herdr workspace:
 
 ```json
-{"program": "QSL", "linear_team": "QSL", "herdr_workspace": "w1", "coordinator": "draco:QSL:arch",
- "orchestrator": null, "planner": null, "lanes": [{"address": "draco:QSL:code"}],
+{"program": "QSL", "linear_team": "QSL", "herdr_workspace": "w1", "coordinator": "host1:QSL:arch",
+ "orchestrator": null, "planner": null, "lanes": [{"address": "host1:QSL:code"}],
  "scope": {"refs": [{"kind": "initiative", "id": "<uuid>", "label": "FSL Alpha"}],
-           "description": "finish the alpha", "set_by": "draco:QSL:arch", "set_at_ms": 1795575673000} }
+           "description": "finish the alpha", "set_by": "host1:QSL:arch", "set_at_ms": 1795575673000} }
 ```
 
 It exits non-zero with a message when the caller has no program. An agent changes the program scope with `ix-board scope set --program <P> <name|ref>... [--description <text>]`.
