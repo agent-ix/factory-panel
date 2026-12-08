@@ -4,7 +4,7 @@ factory-panel is a Claude Code plugin that keeps the state of an Agent IX factor
 
 ## What you see
 
-In the classic layout there is one line above the prompt. Each cell on it starts with a number and shows one thing: machines up or down, this machine's load, your focus and its progress, tickets ready, the lead, the lanes, the work in hand (tickets, open PRs, merges of the last 24 hours), escalations waiting, relay problems, tickets closed today. A cell with nothing to report is left out. A machine that has not reported shows as no data, never as healthy. The work cell reads `N tickets · M PRs open · K merged 24h`, N the tickets in hand of the leads with a current report, at most 2 hours old. `≥` is a number that may be short (`≥N tickets (r/t leads)` where fewer leads report than are listed, a ticket whose PRs ix-board does not name, merges ix-board does not list or has not been asked for lately), `+L old` counts the tickets only older reports name, `—` is a number that is not known, with the reason in brackets, and an ix-board answer over 35 minutes old has its age said.
+In the classic layout there is one line above the prompt. Each cell on it starts with a number and shows one thing: machines up or down, this machine's load, your scope and its progress, tickets ready, the lead, the lanes, the work in hand (tickets, open PRs, merges of the last 24 hours), escalations waiting, relay problems, tickets closed today. A cell with nothing to report is left out. A machine that has not reported shows as no data, never as healthy. The work cell reads `N tickets · M PRs open · K merged 24h`, N the tickets in hand of the leads with a current report, at most 2 hours old. `≥` is a number that may be short (`≥N tickets (r/t leads)` where fewer leads report than are listed, a ticket whose PRs ix-board does not name, merges ix-board does not list or has not been asked for lately), `+L old` counts the tickets only older reports name, `—` is a number that is not known, with the reason in brackets, and an ix-board answer over 35 minutes old has its age said.
 
 In the fullscreen layout the same views are docked at the right of the chat as tabs and there is no line above the prompt.
 
@@ -13,54 +13,66 @@ The views behind the cells are:
 | View | Shows |
 | --- | --- |
 | Factory | Each machine's up or down, CPU, memory and temperature, agents by status, 24-hour spend, and the herdr, ix-relay and ix-board state |
-| Focus | One card per lead focus, or the one chosen: its initiatives with their projects nested under them, progress, Ready and Blocked, and one warning icon |
-| Work | One line a host: a bar of its leads’ tickets by state (`█` done, `▓` in review, `▒` being worked on, `░` not started, `?` unread), their count, `⚠ N` stuck leads, `⏱ N` leads with a time warning and `▲ N` unread reports. A host opens to a line a lead (`QSL:code  ███▓▒░  6  ⚠ 2h`): `⚠` is stuck (its lane waits on a permission, question or login, or a tool call ran past its limit), `⏱` a report over 2 hours old or a working lane with no ticket, role or PR change for 2 hours, `▲` a report not read. A lead opens to what its alert means and its tickets under their Linear projects, each a row of state mark, id, title, `[pr]`, `[review×N]`, `[spec]` and `[gate]` badges and age. Old leads fold behind `▸ ⏱ N` and leads that report no work behind their own line. The bars need one `ix-board --json issues` read of every reported ticket (every 5 minutes, shared by the sessions), the relay’s work reports and events, and the watcher’s lane series; project names are read when a lead is opened. `▸ Recent` is closed until pressed, then lists the recent merges (`a` shows every kind). Under a focus, the tickets are those it names, lists or holds by project; a lead with none is folded away and tickets whose project is unknown are kept apart. PRs and merges need ix-board 0.9.0 |
+| Scope | One card for the scope shown, from your choice or your program: its initiatives with their projects nested under them, progress, Ready and Blocked, and one warning icon. Under `all`, one card per lane scope |
+| Work | One line a host: a bar of its leads’ tickets by state (`█` done, `▓` in review, `▒` being worked on, `░` not started, `?` unread), their count, `⚠ N` stuck leads, `⏱ N` leads with a time warning and `▲ N` unread reports. A host opens to a line a lead (`QSL:code  ███▓▒░  6  ⚠ 2h`): `⚠` is stuck (its lane waits on a permission, question or login, or a tool call ran past its limit), `⏱` a report over 2 hours old or a working lane with no ticket, role or PR change for 2 hours, `▲` a report not read. A lead opens to what its alert means and its tickets under their Linear projects, each a row of state mark, id, title, `[pr]`, `[review×N]`, `[spec]` and `[gate]` badges and age. Old leads fold behind `▸ ⏱ N` and leads that report no work behind their own line. The bars need one `ix-board --json issues` read of every reported ticket (every 5 minutes, shared by the sessions), the relay’s work reports and events, and the watcher’s lane series; project names are read when a lead is opened. `▸ Recent` is closed until pressed, then lists the recent merges (`a` shows every kind). Under a scope, a lead’s tickets are those of the scope; a lead with none is folded away and tickets whose project is unknown are kept apart. PRs and merges need ix-board 0.9.0 |
 | Escalations | What the leads escalated, open first, with context, options and recommendation |
 | Message (`/factory relay`) | A message to every lead or one lead, and the recent broadcasts |
 | Team | For each Linear team its figures with sparklines: closed and merged; in progress, blocked and oldest; ready; first review and PR cycle, with the rest behind `more`; one retro health line; and a Hosts table (working, stuck, idle, CPU, done/h) |
 
 ## How to use it
 
-- Open more: type `/factory`. It opens Focus when the focus cell is shown and Factory otherwise. `/factory focus`, `/factory work`, `/factory escalations`, `/factory relay`, `/factory team` and `/factory factory` open one view directly.
+- Open more: type `/factory`. It opens Scope when the scope cell is shown and Factory otherwise. `/factory scope`, `/factory work`, `/factory escalations`, `/factory relay`, `/factory team` and `/factory factory` open one view directly.
 - Switch: with a view open in the classic layout, type a cell's number at an empty prompt. A number typed while the prompt holds text goes into the prompt. In the fullscreen layout, click a tab or type `/factory` and the view name.
 - Refresh and close: `r` refreshes the open view and Esc closes it and gives the keyboard back to the prompt.
 - Reading: the mod reads a source only while a view that draws it is on screen, and catches up when the view appears. In herdr and tmux that excludes a session whose pane is off view.
 - Help: `/factory help` answers these questions in the words of your layout.
-- Older commands `/focuses`, `/escalations`, `/relay` and `/team` still work as aliases for one release.
+- Short forms: `/scope`, `/escalations`, `/relay` and `/team` are the same as `/factory` with that word.
 
 ## Choosing what to show
 
-The mod asks no question. It reads who the session is from the relay (`agent-msg whoami`, an address like `host:TEAM:segment`) and shows this machine, your own team's focuses and lanes: the cells local, focus, lead, lanes and work. If the relay does not answer within five seconds the band is drawn anyway, shows everything, and says it could not tell who this session is.
+The mod asks no question. It reads who the session is from the relay (`agent-msg whoami`, an address like `host:TEAM:segment`) and shows this machine, the scope of your program and your own team's lanes: the cells local, scope, lead, lanes and work. If the relay does not answer within five seconds the band is drawn anyway, shows everything, and says it could not tell who this session is.
 
-What is shown is decided one feature at a time, from the first of these that selects it:
+What is shown is decided one feature at a time. The features are the cells (`health`, `local`, `lanes`, `agents`, `spend`, `scope`, `queue`, `lead`, `work`, `attention`, `relay`, `team`), the hosts (`all` or `local`), the scope and the teams list. For the scope the first of these that is set wins:
 
-1. Your choice, made with `/factory`.
-2. A declaration an agent wrote for this session, usually because a skill told it to.
-3. The automatic view from the relay.
+1. Your choice for this pane, made with `/factory scope`.
+2. The scope of your program, read with `ix-board program show`.
+3. `all`: one card for each lane of the selected teams that has a lane scope.
 
-The features are the cells (`health`, `local`, `lanes`, `agents`, `spend`, `focus`, `queue`, `lead`, `work`, `attention`, `relay`, `team`), the hosts scope (`all` or `local`), the focus (`all` or an initiative or project the leads report) and the teams list.
+For the cells, hosts and teams your choice wins, else the automatic view from the relay.
 
 | Command | Effect |
 | --- | --- |
 | `/factory use queue,lanes` | Show these cells, in this order |
-| `/factory focus Release Train` | Show only the tickets of that initiative or project, within your teams; `all` (the default) clears it. Takes the Linear name or ID, see Focus below |
-| `/factory teams QSL,ENG` | The teams whose leads and lanes show, `all` for every team (the default is your own). A team that matches nothing is kept and the band says so |
+| `/factory scope Release Train` | Show an initiative, project or ticket by its Linear name or a ref; several are separated by commas. `all` shows every lane's scope |
+| `/factory teams QSL,ENG` | The teams whose lanes show, `all` for every team (the default is your own). A team that matches nothing is kept and the band says so |
 | `/factory hosts all` | `all` shows every machine (and puts the host list first), `local` only this one |
-| `/factory show` | Prints each feature, its value and whether it came from you, a declaration or the default, with the session key |
+| `/factory show` | Prints the program, each feature with its value and its source (`user`, `program` or `default`), and the session key |
 | `/factory show fetch` | Prints what the mod has read since the session started: by source, its reads, processes, HTTP calls, bytes, p50/p95 time, failures, slow answers, skipped reads and the outcomes of the shared gate. With `FACTORY_PANEL_METER=1` the same counts are written to `~/.ix/factory-panel/meter-<session>.json` every 5 minutes, with the Linear requests the gated reads spent (approximate: ix-board's counters are machine-wide) |
-| `/factory reset` | Clears your choices |
+| `/factory reset` | Clears your choices, so the pane follows the program's scope |
 
-Teams and focus are two settings. Teams say whose leads are listed; the focus narrows their tickets and never adds a team. Both stand at the top of the Work tab, `Work   Teams: QSL, quoin ▾   Focus: FSL alpha ▾`, where pressing one changes it. There is no `own` or `team` focus: a stored one means `all`.
+Teams and scope are two settings. Teams say whose lanes are listed; the scope narrows their tickets and never adds a team. The Work tab has both at its top, `Work   Teams: QSL, quoin ▾   Scope: FSL alpha`. Pressing `Teams` changes the teams; only `/factory scope` changes the scope.
 
-Your choices are kept in `~/.ix/factory-panel/choices/<key>.json`. The key is the relay address with `:` and any character outside letters, digits, `_`, `.` and `-` replaced by `_` (`host1:QSL:code` is `host1_QSL_code`), or `default` when the session has no placement. Without a file for the key the mod reads `default.json` in the same folder.
+Your choices are kept in `~/.ix/factory-panel/choices/<key>.json`. The key is the relay address with `:` and any character outside letters, digits, `_`, `.` and `-` replaced by `_` (`host1:QSL:code` is `host1_QSL_code`), or `default` when the session has no placement. Without a file for the key the mod reads `default.json` in the same folder. A stored scope that is not `all` or a list of refs, or a file with a `focus` key, shows no card: the pane, the band and `/factory show` name the file and the value and say to type `/factory reset` or `/factory scope`.
 
-A skill selects cells for its agent by telling it to write `~/.ix/factory-panel/features/<key>.json` for its own key. The file is a JSON object with the optional keys `modules`, `hosts`, `focus` and `teams`. Writing it replaces everything an earlier write selected, and the mod re-reads it on every refresh. `/factory help` prints a snippet to paste into a skill. A file that is not a JSON object, or a value of the wrong kind, is ignored with one note naming the file and the reason. The mod never writes a declaration.
+The header of the Scope pane says where its scope comes from: `program <P>`, `your choice for this pane`, or `all lanes`. Its warning, and a line of `/factory show`, says why these cards are shown: `program scope: <name>`, `your choice: <name>`, `lane scopes of <teams>`, `lane scopes of every team`, `no lane scope in <teams>` or `could not tell who this session is, showing the scope of every lane`. `/factory show` and a choice command read the scope themselves when no view has, through the same gates, and wait up to 5 seconds. Until a read has ended they say `scope data: not read yet` and do not claim that no lane has a scope; afterwards they say how old the data is.
 
-The first line of the Focus pane, and a line of `/factory show`, says why these focuses are shown: `your choice: <name>`, `could not tell who this session is, showing every focus`, `focuses of every team`, `focuses of <teams>` or `no focus reported by <teams>`. A chosen focus that is not known adds a line saying so. `/factory show` and a choice command read the focuses themselves when no view has, through the same gates, and wait up to 5 seconds. Until a read has ended they say `focus data: not read yet` and claim neither that no focus is reported nor that none matches; afterwards they say how old the data is.
+### Scope
 
-### Focus
+A scope is `all`, or an ordered list of refs: `initiative:<Linear ID>`, `project:<Linear ID>` or `ticket:<identifier>`, with an optional description. `/factory scope` passes its names or refs to `ix-board scope resolve` and stores the refs it prints. A name that ix-board finds ambiguous or unknown is refused, with the candidates and their refs listed. The Scope pane and the Work tab show each ref by its Linear name, else by its kind and the first 8 characters of its ID. An initiative's projects and their progress come from ix-board.
 
-A focus is `all`, or one Linear initiative or project that the leads of your teams report in their work scope (`agent-msg work scope`). The Work tab lists exactly those, by their Linear names. `/factory focus` takes the exact name or the Linear ID; anything else is refused with the choices listed. The choice is kept as `initiative:<ID>` or `project:<ID>`; a stored value of another form, or an ID nothing knows, shows everything and says so. An initiative's projects and their progress come from ix-board.
+A program keeps its scope in its scope file, and each lane keeps its own in the relay (`agent-msg work`). Under `all`, each lane's card is named by its scope's description and dated by when it was set.
+
+### An agent sets what the panel shows
+
+An agent cannot type `/factory`. It changes the program's scope, which every pane without a choice of its own follows:
+
+```bash
+ix-board scope set --program <P> <name|ref>... [--description <text>]
+ix-board scope set --lane <address> <name|ref>... [--description <text>]
+ix-board program show --json
+```
+
+Within about 30 seconds of a Scope or Work pane being on screen, `~/.ix/factory-panel/progress.json` names the scope each session shows under `scopes.<session key>`, with its value, its source and the program, so an agent can check the change arrived. Agents never write or edit a file under `~/.ix/factory-panel/`. The plugin ships this as an agent skill, `skills/factory-panel/SKILL.md`.
 
 ### Team tab
 
@@ -72,23 +84,23 @@ Each team shows its figures with sparklines in fixed columns, two to a line wher
 
 ### When a source fails
 
-The leads' work reports are read once for the Focus and Work views, at most eight at a time, each given 20 seconds since a lead on another machine is reached through ssh; a Redis, herdr or ssh failure that may pass is tried once more. The sessions of a machine share the reads of leads on other machines through `~/.ix/factory-panel/lead-reports.json`: one session claims and reads a lead, at most eight claims stand at once, a report read in the last 50 seconds is not read again, and a lead there that reports nothing is asked every 5 minutes. A lead that cannot be read is drawn from the report last read and marked old, or listed as not read.
+The leads' work reports are read once for the Scope and Work views, at most eight at a time, each given 20 seconds since a lead on another machine is reached through ssh; a Redis, herdr or ssh failure that may pass is tried once more. The sessions of a machine share the reads of leads on other machines through `~/.ix/factory-panel/lead-reports.json`: one session claims and reads a lead, at most eight claims stand at once, a report read in the last 50 seconds is not read again, and a lead there that reports nothing is asked every 5 minutes. A lead that cannot be read is drawn from the report last read and marked old, or listed as not read.
 
-Each source keeps to its own part of the view. ix-board is asked about all the projects of a focus in one call (`ix-board --json focus status --project <ref> --project <ref>`), and about each milestone and ticket on its own. At most four ix-board processes of progress and ticket reads run at once across every focus, each call is given up on after 20 seconds, and a refresh ends after 60 seconds. An ix-board that is missing, refuses your credentials, does not answer the combined call in time or is rate limited by Linear shows one error and no more calls; such an error is never blamed on a project.
+Each source keeps to its own part of the view. ix-board is asked about all the projects of a scope in one call (`ix-board --json scope status --project <ref> --project <ref>`), and about each milestone and ticket on its own. At most four ix-board processes of progress and ticket reads run at once across every scope, each call is given up on after 20 seconds, and a refresh ends after 60 seconds. An ix-board that is missing, refuses your credentials, does not answer the combined call in time or is rate limited by Linear shows one error and no more calls; such an error is never blamed on a project.
 
 A project with bad data, such as a ticket that references a milestone that is not available, makes the whole combined call fail. The mod finds it (from the id in the error, else by asking for halves, in at most 12 further calls), remembers it in `known-bad.json` for every session, leaves it out of the combined call, and asks for it alone at most once an hour or when you press the refresh key. The other projects draw. Where no status call answers at all and the errors do not name every project, that is taken for ix-board's own trouble: one error, nothing remembered, and another try after 5 minutes.
 
-An initiative of the focus is expanded to its projects first: from the project list cached in `progress.json` while that is less than 6 hours old, else from `ix-board --json roadmap` (by id where the roadmap lists ids, else by the initiative's exact name), else by one `focus status --initiative <uuid>` call whose projects are used as they come, else from the older cached list. An initiative that cannot be expanded is one row, `projects unknown`, and the projects the focus lists directly are still drawn; it is tried again after an hour. The initiative row reads `X of Y projects`, is marked partial only when a project is missing, and says `includes old data (oldest 5m)` where a counted project is drawn from its record. The header sums every distinct counted project once and prints the stage counts; it is never drawn as complete while a part is missing, old or not expanded.
+An initiative of the scope is expanded to its projects first: from the project list cached in `progress.json` while that is less than 6 hours old, else from `ix-board --json roadmap` (by id where the roadmap lists ids, else by the initiative's exact name), else by one `scope status --initiative <uuid>` call whose projects are used as they come, else from the older cached list. An initiative that cannot be expanded is one row, `projects unknown`, and the projects the scope lists directly are still drawn; it is tried again after an hour. The initiative row reads `X of Y projects`, is marked partial only when a project is missing, and says `includes old data (oldest 5m)` where a counted project is drawn from its record. The header sums every distinct counted project once and prints the stage counts; it is never drawn as complete while a part is missing, old or not expanded.
 
-Each initiative shows its projects indented beneath it with a bar and `done/total`, and can be collapsed; Remaining, Ready and Blocked are in the expanded warning and in `/factory show`; completed projects are hidden unless shown. A combined answer does not say which project a blocker belongs to, so a project asked together with others shows `-` for Blocked, and the header counts each open blocker of the focus once. Ready of an initiative, of the header and of the band's queue cell is `-` while any counted project's Ready is unknown, never a smaller number. Errors never appear in the card body. One warning, `⚠ N`, sits on the freshness row of the card; clicking it expands the full messages with ticket, milestone and project, the banner and the notes of the card. `/factory show` lists the same errors.
+Each initiative shows its projects indented beneath it with a bar and `done/total`, and can be collapsed; Remaining, Ready and Blocked are in the expanded warning and in `/factory show`; completed projects are hidden unless shown. A combined answer does not say which project a blocker belongs to, so a project asked together with others shows `-` for Blocked, and the header counts each open blocker of the scope once. Ready of an initiative, of the header and of the band's queue cell is `-` while any counted project's Ready is unknown, never a smaller number. Errors never appear in the card body. One warning, `⚠ N`, sits on the freshness row of the card; clicking it expands the full messages with ticket, milestone and project, the banner and the notes of the card. `/factory show` lists the same errors.
 
-Progress is read at most once every 30 minutes across all sessions on the machine; the refresh key asks again once 60 seconds have passed. A project that fails shows its last good progress as a normal row with a dim age after its counts (`13m`; the age is in the warning tone past 60 minutes) and counts in its initiative; one with no record of at most 24 hours is shown failed, under its name, with no counts. A failed project does not shorten the 30 minutes. Only an error of the source holds the refresh for 5 minutes instead, marked as an earlier outcome, and the refresh key asks again at once. An error the mod only infers from refusals, which could be a project's doing, is held twice as long each time it repeats, up to 30 minutes, and the key asks after 60 seconds. A Linear rate limit is one ix-board error with no further calls until its time has passed. A lead whose work report has no initiatives, projects or tickets says `no selectors`.
+Progress is read at most once every 30 minutes across all sessions on the machine; the refresh key asks again once 60 seconds have passed. A project that fails shows its last good progress as a normal row with a dim age after its counts (`13m`; the age is in the warning tone past 60 minutes) and counts in its initiative; one with no record of at most 24 hours is shown failed, under its name, with no counts. A failed project does not shorten the 30 minutes. Only an error of the source holds the refresh for 5 minutes instead, marked as an earlier outcome, and the refresh key asks again at once. An error the mod only infers from refusals, which could be a project's doing, is held twice as long each time it repeats, up to 30 minutes, and the key asks after 60 seconds. A Linear rate limit is one ix-board error with no further calls until its time has passed. A card whose scope has no ref says `no selectors`.
 
-Known limitation (SWM-295, SWM-296): ix-board fails a whole call when one ticket references a milestone missing from its project, and the roadmap lists names, not ids. An initiative scoped by UUID that has this defect, such as FSL Hardening, cannot be expanded until the data is fixed, the roadmap carries ids, or a project list was cached while it worked.
+Known limitation: ix-board fails a whole call when one ticket references a milestone missing from its project, and the roadmap lists names, not ids. An initiative that has this defect cannot be expanded until the data is fixed, the roadmap carries ids, or a project list was cached while it worked.
 
 The last good progress is kept in `~/.ix/factory-panel/progress.json`, shared by the sessions on the machine, by project id with the project's name, and with the project list of each initiative under the key `initiatives`; a record is dropped when no refresh has shown it for 24 hours. Errors of the other sources (`agent-msg work`, Prometheus) are shown on the card of the module that uses them, and `/factory show` lists every failing source with its error and the age of its last success. A failing source never blocks another or the first paint.
 
-All of the mod's own files are under `~/.ix/factory-panel/`: the choices, the declarations it reads, the last good progress, the known-bad selectors and the Linear rate-limit cache.
+All of the mod's own files are under `~/.ix/factory-panel/`: the choices, the last good progress with the scope each session shows, the known-bad selectors and the Linear rate-limit cache.
 
 ## Advanced settings
 
@@ -100,8 +112,8 @@ All settings are optional and appear in the config menu.
 | `openOnStart` | Open the panes when a fullscreen session starts. Default off; `/factory` opens them |
 | `prometheusUrl` | Prometheus to query. Empty uses the shared ix config, then this host's relay endpoint, then the factory's |
 | `grafanaUrl` | Grafana for dashboard links. Empty follows Prometheus's name |
-| `teams` | Comma-separated herdr workspace labels. The ix-board query list for a session the relay cannot identify, used only when no choice or declaration names teams. For such a session the board is fetched for these teams alone, so lanes show only them |
-| `refreshSeconds` | How often Prometheus is polled and the declaration and choice files are re-read while a view that draws them is on screen. herdr and `agent-msg doctor` are read once a minute, or at this interval where it is longer |
+| `teams` | Comma-separated herdr workspace labels. The ix-board query list for a session the relay cannot identify, used only when no choice names teams. For such a session the board is fetched for these teams alone, so lanes show only them |
+| `refreshSeconds` | How often Prometheus is polled and the choice files are re-read while a view that draws them is on screen. The program and its scope are read every 30 seconds. herdr and `agent-msg doctor` are read once a minute, or at this interval where it is longer |
 
 ix-board reads of Linear (progress and the roadmap) share a gate across sessions on a machine. It keeps each read's result and any Linear retry time in `~/.ix/factory-panel/linear-gate.json`, runs each read at most once every 30 minutes (60 seconds for a manual refresh, 5 minutes after an error of the source) and calls ix-board again only after a Linear rate limit has passed. So does the read of single tickets, `ix-board --json issues`, made again after 5 minutes only where a ticket was not asked for. The file is replaced whole, and a write drops entries nobody has read for a day (those of 0.7.0, after an hour). A cache an earlier version left in `~/.cache/factory-panel/` is read once as the starting point and never written. `ix-board agents` reads herdr and makes no Linear call: the sessions share it for 60 seconds through `~/.ix/factory-panel/agents-gate.json`, which Linear's rate limit does not hold.
 
@@ -113,11 +125,7 @@ With two or more clients attached to one herdr server (a second window, or anoth
 
 ## Install
 
-```bash
-claude plugin install factory-panel --marketplace agent-ix/factory-panel
-```
-
-Or from the agent-ix marketplace:
+Install from the agent-ix marketplace:
 
 ```bash
 claude plugin marketplace add agent-ix/agent-plugins
@@ -126,7 +134,7 @@ claude plugin install factory-panel@agent-ix
 
 ## Developing
 
-Point Claude Code at this folder with `claude --plugin-dir ~/dev/factory-panel`, then:
+Install the plugin from the marketplace, then in a checkout of this repository run:
 
 ```bash
 claude plugin validate .
