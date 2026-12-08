@@ -22,10 +22,11 @@ A scope is an ordered list of refs (`initiative:<Linear ID>`, `project:<Linear I
 {"programs": [{"program": "QSL", "linear_team": "QSL", "herdr_workspace": "w1", "coordinator": "host1:QSL:arch",
  "orchestrator": null, "planner": null, "lanes": [{"address": "host1:QSL:code"}],
  "scope": {"refs": [{"kind": "initiative", "id": "<uuid>", "label": "FSL Alpha"}],
-           "description": "finish the alpha", "set_by": "host1:QSL:arch", "set_at_ms": 1795575673000} }]}
+           "description": "finish the alpha", "set_by": "host1:QSL:arch", "set_at_ms": 1795575673000} }],
+ "unreadable": [{"program": "ENG", "path": "<scope file>", "error": "scope file has no version"}]}
 ```
 
-An empty list means the caller has no program. A scope file it cannot load exits non-zero with the reason on standard error. An agent changes the program scope with `ix-board scope set --program <P> <name|ref>... [--description <text>]`.
+`unreadable` lists the programs that may be the caller's but could not be loaded, each with its error; it is always present. Empty `programs` and empty `unreadable` mean the caller has no program. Any non-zero exit is a failure. An agent changes the program scope with `ix-board scope set --program <P> <name|ref>... [--description <text>]`.
 
 ## Behavior
 
@@ -34,9 +35,10 @@ An empty list means the caller has no program. A scope file it cannot load exits
 - Where it lists more than one program with refs, the mod SHALL show one scope card for each, in the order listed, each with the progress of its own refs and named by its program; the band SHALL show the first card and `+N` for the others, and `/factory show` SHALL print one `Program:` line for each program. Programs with the same refs share one card.
 - The pane's choice ([FR-020](./FR-020-scope-choice.md)) SHALL apply in place of every program's scope.
 - A single program's card SHALL be named by the scope's `description`, else by the refs' `label`s, else by the names [FR-020](./FR-020-scope-choice.md) reads.
-- Where it exits 0 with an empty `programs` list, the mod SHALL take the session as having no program, show the scope `all`, and print `Program: none (no program lists this session)` in `/factory show`. This is the only case in which a missing program shows `all`.
-- Where it exits non-zero, or exits 0 without a `programs` list of named programs in JSON, the mod SHALL show no scope where the programs' would apply: the Scope pane, the band and `/factory show` SHALL say `ix-board program list failed: <its last line>`, and `/factory show` SHALL print `Program: unreadable (<its last line>)`. The mod SHALL NOT show `all` in its place.
-- Where no listed program has refs, the mod SHALL show the scope `all` and print `Program: <P>, no scope set` for each.
+- Where it exits 0 with an empty `programs` list and an empty `unreadable` list, the mod SHALL take the session as having no program, show the scope `all`, and print `Program: none (no program lists this session)` in `/factory show`. This is the only case in which a missing program shows `all`.
+- Where `unreadable` is not empty, the mod SHALL say `program scope unreadable: <program>: <error>` for each on the Scope pane, the band and `/factory show`, where `/factory show` also prints `Program: unreadable (<program>: <error>)`. Where `programs` lists no program with refs, the mod SHALL show no scope where the programs' would apply and SHALL NOT show `all`; where it lists programs with refs, the mod SHALL draw their cards and show the warning as well.
+- Where it exits non-zero, or exits 0 without a `programs` list of named programs and an `unreadable` list in JSON, the mod SHALL show no scope where the programs' would apply: the Scope pane, the band and `/factory show` SHALL say `ix-board program list failed: <its last line>`, and `/factory show` SHALL print `Program: unreadable (<its last line>)`. The mod SHALL NOT show `all` in its place.
+- Where `unreadable` is empty and no listed program has refs, the mod SHALL show the scope `all` and print `Program: <P>, no scope set` for each.
 - Where the call fails to run, the mod SHALL keep the program last read, and where none was read, SHALL treat it as a failure.
 - The mod SHALL NOT read any file an agent writes to select what the panel shows; `~/.ix/factory-panel/features/` is not read.
 - The mod SHALL name the scope each session shows under the key `scopes.<session key>` of `~/.ix/factory-panel/progress.json`: `value` (`all`, the refs joined by commas, or `error`), `source` (`user`, `program` or `default`) and `program` (the names of the programs, joined by commas, or null), written when they change.
@@ -47,13 +49,14 @@ An empty list means the caller has no program. A scope file it cannot load exits
 |----|----------|--------------|
 | FR-011-AC-1 | Given a program whose scope is one project, and no choice, the Scope pane shows one card for that project with its progress, and `/factory show` prints the scope with the source `program`. | Test |
 | FR-011-AC-2 | Given the program's scope is changed while the Scope pane is on screen, the pane shows the new scope within 30 seconds. | Test |
-| FR-011-AC-3 | Given `ix-board program list --mine` prints `{"programs": []}`, the scope is `all` and `/factory show` prints `Program: none (no program lists this session)`. | Test |
+| FR-011-AC-3 | Given `ix-board program list --mine` prints `{"programs": [], "unreadable": []}`, the scope is `all` and `/factory show` prints `Program: none (no program lists this session)`. | Test |
 | FR-011-AC-4 | Given a program with no scope, the scope is `all` and `/factory show` prints that the program has no scope set. | Test |
 | FR-011-AC-5 | Given a file in `~/.ix/factory-panel/features/` for the session, the mod does not read it and the display is unchanged. | Test |
 | FR-011-AC-6 | Given a program scope with a description, the card and the banner are named by the description. | Test |
 | FR-011-AC-7 | After a refresh, `progress.json` holds `scopes.<session key>` with the value, the source and the program shown. | Test |
 | FR-011-AC-8 | Given `ix-board program list --mine` exits 3 with `invalid program scope: scope file has no version`, and no choice, the Scope pane, the band and `/factory show` say `ix-board program list failed: invalid program scope: scope file has no version`, no card is drawn, and the scope is not `all`. | Test |
 | FR-011-AC-9 | Given two programs with different project scopes, and no choice, the Scope pane shows one card for each, named by its program and with its own progress, the band shows the first and `+1`, and `/factory show` prints a `Program:` line for each; given a pane choice, only the chosen scope is shown. | Test |
+| FR-011-AC-10 | Given `{"programs": [], "unreadable": [{"program": "QSL", "error": "scope file has no version"}]}`, and no choice, the Scope pane, the band and `/factory show` say `program scope unreadable: QSL: scope file has no version`, no card is drawn and the scope is not `all`; given a program with refs as well, its card is drawn and the warning still shows; output without the `unreadable` key is a failure. | Test |
 
 ## Dependencies
 
