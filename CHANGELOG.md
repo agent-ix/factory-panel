@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
 The Focus view is the Scope view. A program owns its scope, set by an agent through ix-board; the pane's own choice still outranks it.
 
