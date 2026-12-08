@@ -77,7 +77,7 @@ scope data: read 12s ago, progress from 40s ago
 ```
 Program: <P>, scope <refs>    a program's scope, shown wherever this pane has no choice of its own; one line and one card for each program
 Program: none (<why>)         no program lists this session: the scope is all, each lane its own
-Program: unreadable (<why>)   ix-board program list failed: no scope is shown until it is fixed or /factory scope picks one
+Program: unreadable (<why>)   ix-board program list failed or could not load a program: the pane, band and show say why; never all
 scope unusable: <why>         the stored choice or the program cannot be read: nothing is shown in its place, never all
 [user] [program] [default]    where a value came from: this pane's choice, the program, the automatic view
 ```

@@ -219,14 +219,58 @@ test('a program list that fails is an error on the pane, the band and /factory s
   expect(chosen).not.toContain('unusable')
 })
 
-test('only an empty programs list is no program: output that is no list of named programs is a failure', () => {
-  trace("FR-011-AC-3", "FR-011-AC-8")
-  expect(parsePrograms('{"programs":[]}')).toEqual({ status: 'found', programs: [] })
-  expect(parsePrograms(JSON.stringify({ programs: [programJson('QSL', { projects: [P1] }), programJson('ENG', null)] }))).toMatchObject({ status: 'found', programs: [{ name: 'QSL', refs: [{ kind: 'project', id: P1 }] }, { name: 'ENG', refs: [] }] })
+test('only empty programs and unreadable lists are no program: output without both lists of named programs is a failure', () => {
+  trace("FR-011-AC-3", "FR-011-AC-8", "FR-011-AC-10")
+  expect(parsePrograms('{"programs":[],"unreadable":[]}')).toEqual({ status: 'found', programs: [], unreadable: [] })
+  expect(parsePrograms('{"programs":[],"unreadable":[{"program":"QSL","path":"/x/QSL.toml","error":"scope file has no version"}]}')).toEqual({ status: 'found', programs: [], unreadable: [{ name: 'QSL', why: 'scope file has no version' }] })
+  // No unreadable key is not the documented answer.
+  expect(parsePrograms('{"programs":[]}').status).toBe('failed')
+  expect(parsePrograms('{"programs":[],"unreadable":[{"program":"QSL"}]}').status).toBe('failed')
+  expect(parsePrograms(JSON.stringify({ programs: [programJson('QSL', { projects: [P1] }), programJson('ENG', null)], unreadable: [] }))).toMatchObject({ status: 'found', programs: [{ name: 'QSL', refs: [{ kind: 'project', id: P1 }] }, { name: 'ENG', refs: [] }] })
   expect(parsePrograms('not json').status).toBe('failed')
   expect(parsePrograms('{"program":"QSL"}').status).toBe('failed')
   expect(parsePrograms('{"error":"no_program","workspace":"w1"}').status).toBe('failed')
-  expect(parsePrograms('{"programs":[{"lanes":[]}]}').status).toBe('failed')
+  expect(parsePrograms('{"programs":[{"lanes":[]}],"unreadable":[]}').status).toBe('failed')
+})
+
+test('a program ix-board could not load is said on the pane, the band and /factory show, never all', async ($, on) => {
+  trace("FR-011-AC-10")
+  const w = world(on, true)
+  lead(w, null, 'Release train')
+  w.unreadable.value = [{ program: 'QSL', path: '/x/QSL.toml', error: 'scope file has no version' }]
+  await started($, w)
+  const said = 'program scope unreadable: QSL: scope file has no version'
+  const lines = await pageLines($)
+  shows(lines, new RegExp(`^${said}$`))
+  hides(lines, /Release train/)
+  hides(lines, /lane scopes of/)
+  const text = await shown($)
+  expect(text).toContain('Program: unreadable (QSL: scope file has no version)')
+  expect(text).toMatch(new RegExp(`^  scope +unusable: ${said}`, 'm'))
+  const band = await drawBand($, CLASSIC)
+  await w.clock!.advance(1000)
+  expect((await band.find({ key: 'scope' }))?.text).toBe('scope ▲')
+})
+
+test('a program ix-board could not load is said beside the cards of the programs it could', async ($, on) => {
+  trace("FR-011-AC-10")
+  const w = world(on, true)
+  linear(w)
+  w.program.value = programJson('ENG', { projects: [P1] })
+  w.unreadable.value = [{ program: 'QSL', path: '/x/QSL.toml', error: 'scope file has no version' }]
+  await started($, w)
+  const said = 'program scope unreadable: QSL: scope file has no version'
+  shows(await paneButtons($), new RegExp(`^▾ ${STABLE_NAME}$`))
+  shows(await paneLines($), new RegExp(`^${said}$`))
+  const text = await shown($)
+  expect(text).toMatch(new RegExp(`^Program: ENG, scope ${STABLE}`, 'm'))
+  expect(text).toContain('Program: unreadable (QSL: scope file has no version)')
+  expect(text).toMatch(/^  scope +.*\(project:\S+\) +\[program\]/m)
+  expect(text.split('\n')).toContain(said)
+  const band = await drawBand($, CLASSIC)
+  await w.clock!.advance(1000)
+  const cell = await band.find({ key: 'scope' })
+  expect(cell?.text).toMatch(/ ▲$/)
 })
 
 test('two programs show one card each with its own progress, the band shows the first and +1, and a pane choice shows only itself', async ($, on) => {

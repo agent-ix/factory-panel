@@ -67,6 +67,8 @@ export type World = {
   fetch: { value: ((url: string, body: string) => unknown) | undefined }
   /** The programs `ix-board --json program list --mine` lists: one, a list of several, or undefined for none. */
   program: { value: unknown }
+  /** The `unreadable` list of `ix-board --json program list --mine`: programs it could not load. */
+  unreadable: { value: unknown[] }
 }
 
 /** The six panes, each shown and placed. */
@@ -78,7 +80,7 @@ export function world(on: On, withClock = false): World {
   resetLeads()
   resetScope()
   resetWork()
-  const w: World = { opens: [], closes: [], asks: [], statuses: [], store: new Map(), whoami: { value: 'draco:QSL:code  (location)  model unknown' }, listed: { value: undefined }, relayFails: { value: false }, registered: [], files: new Map(), writes: [], ran: [], leads: new Map(), boardAgents: [], whoamiTimeout: { value: undefined }, whoamiMode: { value: 'answer' }, reads: [], clock: undefined, stub: { value: undefined }, mvFails: { value: false }, fetch: { value: undefined }, program: { value: undefined } }
+  const w: World = { opens: [], closes: [], asks: [], statuses: [], store: new Map(), whoami: { value: 'draco:QSL:code  (location)  model unknown' }, listed: { value: undefined }, relayFails: { value: false }, registered: [], files: new Map(), writes: [], ran: [], leads: new Map(), boardAgents: [], whoamiTimeout: { value: undefined }, whoamiMode: { value: 'answer' }, reads: [], clock: undefined, stub: { value: undefined }, mvFails: { value: false }, fetch: { value: undefined }, program: { value: undefined }, unreadable: { value: [] } }
   if (withClock) w.clock = mock.clock(on, { now: Date.UTC(2026, 10, 24, 12, 0) })
   on('command.register', (_, e) => (w.registered.push(e.name), { value: { command: e.name } }))
   on('ui.open', (_, e) => {
@@ -167,7 +169,7 @@ export function answerRun(w: World, argv: readonly string[], init: Init): Run | 
   }
   if (line === 'ix-board --json program list --mine') {
     const v = w.program.value
-    return out(JSON.stringify({ programs: v === undefined ? [] : Array.isArray(v) ? v : [v] }))
+    return out(JSON.stringify({ programs: v === undefined ? [] : Array.isArray(v) ? v : [v], unreadable: w.unreadable.value }))
   }
   if (line === 'agent-msg doctor --json') return w.relayFails.value ? out('', 1, 'redis down') : out(JSON.stringify({ ok: true, checks: [] }))
   if (line.startsWith('ix-board --json agents')) return out(JSON.stringify({ agents: w.boardAgents }))

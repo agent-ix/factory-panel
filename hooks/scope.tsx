@@ -621,6 +621,7 @@ export function registerScope(on: On, _options: Options): void {
         </Box>
 
         {notice !== null && <Text color="warning">{notice}</Text>}
+        {notice === null && sel.scope.warning !== null && <Text color="warning">{sel.scope.warning}</Text>}
 
         {list.length === 0 && notice === null && (
           <Text dimColor>

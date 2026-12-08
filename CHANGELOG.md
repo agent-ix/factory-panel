@@ -17,7 +17,7 @@ The Focus view is the Scope view. A program owns its scope, set by an agent thro
 
 ### Added
 
-- Program scope: where the user has chosen none, the Scope pane shows the scope of each of the session's programs from `ix-board program list --mine`, one card per program, and `/factory show` prints a `Program:` line for each. Only an empty list means no program; a failure is shown, never `all`.
+- Program scope: where the user has chosen none, the Scope pane shows the scope of each of the session's programs from `ix-board program list --mine`, one card per program, and `/factory show` prints a `Program:` line for each. Only an empty list, with no program ix-board could not load, means no program; a failure or an unloadable program is shown, never `all`.
 - `/factory scope` resolves names and refs through `ix-board scope resolve`, and takes several separated by commas.
 - `progress.json` names the scope each session shows under `scopes.<session key>` (`value`, `source`, `program`), so an agent can check its change arrived.
 - The agent skill `skills/factory-panel/SKILL.md`: how an agent changes and checks what the panel shows.

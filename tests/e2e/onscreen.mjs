@@ -96,7 +96,7 @@ const ANSWERS = {
   'ix-board': [
     ['--json agents', JSON.stringify({ agents: [{ team: 'QSL', agent: LEAD, herdr_status: 'working', machine: 'draco' }] })],
     // The session is in no program: ix-board lists none, and the lanes' scopes are shown.
-    ['--json program list --mine', '{"programs":[]}'],
+    ['--json program list --mine', '{"programs":[],"unreadable":[]}'],
     ['--json scope status', JSON.stringify(STATUS)],
     ['--json roadmap', JSON.stringify({ result: { initiatives: [] } })],
     ['--json project-chunk', JSON.stringify({})],

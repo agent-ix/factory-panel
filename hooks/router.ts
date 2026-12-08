@@ -86,15 +86,15 @@ async function programLine($: EngineInterface, sel: Selection): Promise<string> 
   const ps = sel.program
   if (ps.status === 'pending') return 'Program: not read yet'
   if (ps.status === 'failed') return `Program: unreadable (${ps.why})`
-  if (ps.programs.length === 0) return 'Program: none (no program lists this session)'
+  const unread = ps.unreadable.map(u => `Program: unreadable (${u.name}: ${u.why})`)
+  if (ps.programs.length === 0) return unread.length === 0 ? 'Program: none (no program lists this session)' : unread.join('\n')
   const now = await $.clock.now()
-  return ps.programs
-    .map(p => {
-      if (p.refs.length === 0) return `Program: ${p.name}, no scope set`
-      const set = [p.setBy === null ? null : `by ${p.setBy}`, p.setAt === null ? null : ago(p.setAt, now)].filter(Boolean).join(' ')
-      return `Program: ${p.name}, scope ${joinRefs(p.refs)}${set === '' ? '' : ` set ${set}`}${p.description === null ? '' : ` (${p.description})`}`
-    })
-    .join('\n')
+  const found = ps.programs.map(p => {
+    if (p.refs.length === 0) return `Program: ${p.name}, no scope set`
+    const set = [p.setBy === null ? null : `by ${p.setBy}`, p.setAt === null ? null : ago(p.setAt, now)].filter(Boolean).join(' ')
+    return `Program: ${p.name}, scope ${joinRefs(p.refs)}${set === '' ? '' : ` set ${set}`}${p.description === null ? '' : ` (${p.description})`}`
+  })
+  return [...found, ...unread].join('\n')
 }
 
 /** What is shown and where each value came from. */
@@ -119,6 +119,7 @@ export const showText = async ($: EngineInterface, sel: Selection): Promise<stri
     line('scope', scope, sel.scope.source),
     line('teams', sel.teams.value.length > 0 ? sel.teams.value.join(', ') : 'every team', sel.teams.source),
     ...(banner === null || sel.scope.error !== null ? [] : [banner]),
+    ...(sel.scope.warning === null ? [] : [sel.scope.warning]),
     ...detail,
     sel.hasChoices ? `Your choices: set in ~/.ix/factory-panel/choices/${sel.key}.json. /factory reset clears them.` : 'Your choices: none.',
     ...sel.notes.map(n => `Note: ${n}`),

@@ -257,14 +257,14 @@ function placeIn(f: ScopeCard, issue: WorkIssue | undefined): Place {
   return isWhole ? 'out' : 'unknown'
 }
 
+/** The cards of the scope shown: one, or one for each of several programs, each `partOf` the whole. */
+export const chosenCards = (all: readonly ScopeCard[], shown: string): ScopeCard[] => all.filter(f => f.via === 'chosen' && (f.address === shown || f.partOf === shown))
+
 /**
  * The filter of a scope choice, from the cards held. `key` is what a read for this choice and these teams is asked
  * for. A ticket is of the scope where an answer of ix-board over it lists the ticket, or the ticket's project is it or
  * one of its initiative's. A choice that is no scope filters nothing.
  */
-/** The cards of the scope shown: one, or one for each of several programs, each `partOf` the whole. */
-export const chosenCards = (all: readonly ScopeCard[], shown: string): ScopeCard[] => all.filter(f => f.via === 'chosen' && (f.address === shown || f.partOf === shown))
-
 export function scopeFilter(scope: { shown: string; error?: string | null }, key: string, meta: Partial<ScopeMeta>, cards: readonly ScopeCard[], boards: readonly WorkBoard[]): ScopeFilter {
   if (scope.error != null) return { kind: 'unread', why: 'no scope shown: all tickets shown' }
   const choice = scope.shown

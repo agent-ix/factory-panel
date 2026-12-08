@@ -38,9 +38,12 @@ export type ProgramInfo = { name: string; refs: ScopeRef[]; description: string 
 
 /**
  * The session's programs as `ix-board program list --mine` gave them: none, one, or several where one coordinator runs
- * more than one. `failed` where the command failed: the programs' scopes are not known.
+ * more than one, with those it could not load. `failed` where the command failed: the programs' scopes are not known.
  */
-export type Program = { status: 'pending' } | { status: 'failed'; why: string } | { status: 'found'; programs: ProgramInfo[] }
+export type Program = { status: 'pending' } | { status: 'failed'; why: string } | { status: 'found'; programs: ProgramInfo[]; unreadable: Unreadable[] }
+
+/** A program that may be the session's but that ix-board could not load, and why. */
+export type Unreadable = { name: string; why: string }
 
 /** One program's part of the scope shown, where the session has more than one program with a scope. */
 export type ProgramPart = { name: string; value: string; description: string | null }
@@ -59,6 +62,8 @@ export type ShownScope = {
   error: string | null
   /** One part for each program with a scope, where there is more than one: each is a card of its own. */
   parts: ProgramPart[]
+  /** The programs ix-board could not load, said beside the cards of those it could; null where there are none. */
+  warning: string | null
 }
 
 export type Selection = {
@@ -125,9 +130,13 @@ export function parsePrograms(text: string): Program {
   }
   const list = typeof json === 'object' && json !== null ? (json as { programs?: unknown }).programs : undefined
   if (!Array.isArray(list)) return { status: 'failed', why: 'it printed no programs list' }
+  const unreadable = (json as { unreadable?: unknown }).unreadable
+  if (!Array.isArray(unreadable)) return { status: 'failed', why: 'it printed no unreadable list' }
   const programs = list.map(programOf)
   if (programs.some(p => p === null)) return { status: 'failed', why: 'it printed a program with no name' }
-  return { status: 'found', programs: programs as ProgramInfo[] }
+  const bad = unreadable.map(u => (typeof u === 'object' && u !== null && typeof u.program === 'string' && typeof u.error === 'string' ? { name: u.program as string, why: u.error as string } : null))
+  if (bad.some(u => u === null)) return { status: 'failed', why: 'it printed an unreadable program with no name or error' }
+  return { status: 'found', programs: programs as ProgramInfo[], unreadable: bad as Unreadable[] }
 }
 
 /** `ignored` is true when the whole file was set aside, as if it did not exist. */
@@ -198,16 +207,20 @@ function shownScope(program: Program, choice: Picked): ShownScope {
   const programs = program.status === 'found' ? program.programs : []
   for (const p of programs) for (const r of p.refs) if (r.label !== null) labels[refOf(r.kind, r.id)] = r.label
   const scoped = programs.filter(p => p.refs.length > 0)
-  if (choice.scopeError !== undefined) return { value: ALL, source: 'user', labels, description: null, error: choice.scopeError, parts: [] }
+  const unread = program.status === 'found' ? program.unreadable : []
+  const warning = unread.length === 0 ? null : unread.map(u => `program scope unreadable: ${u.name}: ${u.why}`).join('; ')
+  if (choice.scopeError !== undefined) return { value: ALL, source: 'user', labels, description: null, error: choice.scopeError, parts: [], warning: null }
   if (choice.scope !== undefined) {
     const refs = parseRefs(choice.scope)
     // Where the user chose exactly a program's refs, the program's description still says what they are.
     const same = scoped.find(p => joinRefs(p.refs) === choice.scope)
-    return { value: refs === null ? ALL : choice.scope, source: 'user', labels, description: same?.description ?? null, error: null, parts: [] }
+    return { value: refs === null ? ALL : choice.scope, source: 'user', labels, description: same?.description ?? null, error: null, parts: [], warning: null }
   }
   // Programs that could not be listed show no scope in place of theirs: never all.
-  if (program.status === 'failed') return { value: ALL, source: 'program', labels, description: null, error: `ix-board program list failed: ${program.why}. Fix it, or type /factory scope <name> to choose a scope for this pane`, parts: [] }
-  if (scoped.length === 0) return { value: ALL, source: 'default', labels, description: null, error: null, parts: [] }
+  if (program.status === 'failed') return { value: ALL, source: 'program', labels, description: null, error: `ix-board program list failed: ${program.why}. Fix it, or type /factory scope <name> to choose a scope for this pane`, parts: [], warning: null }
+  // A program that could not be loaded may be the one whose scope applies: never all in its place.
+  if (scoped.length === 0 && warning !== null) return { value: ALL, source: 'program', labels, description: null, error: warning, parts: [], warning: null }
+  if (scoped.length === 0) return { value: ALL, source: 'default', labels, description: null, error: null, parts: [], warning: null }
   const refs = scoped.flatMap(p => p.refs).filter((r, i, all) => all.findIndex(o => o.kind === r.kind && o.id === r.id) === i)
   // Programs with the same refs share one card.
   const parts: ProgramPart[] = []
@@ -217,8 +230,8 @@ function shownScope(program: Program, choice: Picked): ShownScope {
     if (same === undefined) parts.push({ name: p.name, value, description: p.description })
     else same.name = `${same.name}, ${p.name}`
   }
-  if (parts.length === 1) return { value: parts[0]!.value, source: 'program', labels, description: scoped[0]!.description, error: null, parts: [] }
-  return { value: joinRefs(refs), source: 'program', labels, description: null, error: null, parts }
+  if (parts.length === 1) return { value: parts[0]!.value, source: 'program', labels, description: scoped[0]!.description, error: null, parts: [], warning }
+  return { value: joinRefs(refs), source: 'program', labels, description: null, error: null, parts, warning }
 }
 
 /** Decides each feature from the highest source that selects it. */
@@ -245,6 +258,7 @@ export const scopeOf = (s: Selection): Scope => ({
   hosts: s.hosts.value,
   shown: s.scope.value,
   error: s.scope.error,
+  warning: s.scope.warning,
   teams: s.teams.value,
   ownTeam: s.identity.status === 'detected' ? s.identity.team : null,
   teamsSelected: s.teams.source !== 'default',

@@ -315,7 +315,7 @@ test('a stored scope is all, one ref or a list of refs, and anything else is an 
   const old = parseFile(JSON.stringify({ focus: BETA }), 'f')
   expect(old.picked.scopeError).toMatch(/^f was written by an earlier factory-panel \(it has a focus key\)\. Type \/factory reset/)
   // An unusable scope is an error, not the program's scope.
-  const sel = decide(parseIdentity('draco:QSL:code'), old.picked, old.notes, true, { status: 'found', programs: [{ name: 'QSL', refs: [{ kind: 'project', id: P_BETA, label: 'Beta' }], description: null, setBy: null, setAt: null }] })
+  const sel = decide(parseIdentity('draco:QSL:code'), old.picked, old.notes, true, { status: 'found', programs: [{ name: 'QSL', refs: [{ kind: 'project', id: P_BETA, label: 'Beta' }], description: null, setBy: null, setAt: null }], unreadable: [] })
   expect(sel.scope.error).toBe(old.picked.scopeError)
 })
 
@@ -332,7 +332,7 @@ test('the program scope applies where the user chose none, and a session in no p
   expect((await refresh(w)).scope).toMatchObject({ value: 'all', source: 'default' })
   w.program.value = undefined
   const none = await refresh(w)
-  expect(none.program).toEqual({ status: 'found', programs: [] })
+  expect(none.program).toEqual({ status: 'found', programs: [], unreadable: [] })
   expect(none.scope).toMatchObject({ value: 'all', source: 'default' })
 })
 

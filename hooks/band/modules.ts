@@ -26,6 +26,8 @@ export type Scope = {
   shown: string
   /** Why no scope can be shown: a stored value that is no scope. */
   error?: string | null
+  /** Programs that could not be loaded, said beside the cards of those that could. */
+  warning?: string | null
   teams: readonly string[]
   /** The session's own team; null when the relay did not say. */
   ownTeam: string | null
@@ -125,6 +127,7 @@ export const scopeNotes = (s: Snapshot): string[] => {
   const notes: string[] = []
   if (s.scope.identity === 'unknown') notes.push('could not tell who this session is')
   if (s.scope.error != null) notes.push(s.scope.error)
+  if (s.scope.warning != null) notes.push(s.scope.warning)
   const known = new Set([...s.cards.map(f => teamOf(f.address).toLowerCase()), ...s.board.agents.map(a => a.team.toLowerCase())])
   // Only the sources of what is drawn are read, so both that could name a team must have answered,
   // ix-board for a list that holds it.
@@ -185,7 +188,8 @@ const scopeCell = (s: Snapshot): Cell | null => {
   ]
   const count = scoped(s).length
   if (count > 1) parts.push({ text: ` +${count - 1}`, dim: true })
-  return { id: 'scope', pane: 'scope', parts, alert: f.warnings.find(w => w.kind === 'source')?.text }
+  if (s.scope.warning != null) parts.push({ text: ' ▲', tone: 'warning' })
+  return { id: 'scope', pane: 'scope', parts, alert: s.scope.warning ?? f.warnings.find(w => w.kind === 'source')?.text }
 }
 
 const queue = (s: Snapshot): Cell | null => {
