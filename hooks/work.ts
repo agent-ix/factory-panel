@@ -262,17 +262,25 @@ function placeIn(f: ScopeCard, issue: WorkIssue | undefined): Place {
  * for. A ticket is of the scope where an answer of ix-board over it lists the ticket, or the ticket's project is it or
  * one of its initiative's. A choice that is no scope filters nothing.
  */
+/** The cards of the scope shown: one, or one for each of several programs, each `partOf` the whole. */
+export const chosenCards = (all: readonly ScopeCard[], shown: string): ScopeCard[] => all.filter(f => f.via === 'chosen' && (f.address === shown || f.partOf === shown))
+
 export function scopeFilter(scope: { shown: string; error?: string | null }, key: string, meta: Partial<ScopeMeta>, cards: readonly ScopeCard[], boards: readonly WorkBoard[]): ScopeFilter {
   if (scope.error != null) return { kind: 'unread', why: 'no scope shown: all tickets shown' }
   const choice = scope.shown
   if (parseRefs(choice) === null) return ALL_TICKETS
   const unread: ScopeFilter = { kind: 'unread', why: 'scope not read: all tickets shown' }
   if (meta.heldFor !== key || meta.chosen === undefined) return unread
-  const f = cards.find(v => v.via === 'chosen' && v.address === choice)
-  if (f === undefined) return unread
+  // The scope's card, or each program's card where several programs share the scope.
+  const fs = chosenCards(cards, choice)
+  if (fs.length === 0) return unread
   const listed = new Set(boards.filter(b => b.ticketsOnly !== true).flatMap(b => b.issues.map(i => lower(i.identifier))))
   const singles = new Map(boards.filter(b => b.ticketsOnly === true).flatMap(b => b.issues.map(i => [i.identifier, i] as const)))
-  return { kind: 'named', place: id => (listed.has(lower(id)) ? 'in' : placeIn(f, singles.get(id))) }
+  const placed = (id: string): Place => {
+    const places = fs.map(f => placeIn(f, singles.get(id)))
+    return places.includes('in') ? 'in' : places.includes('unknown') ? 'unknown' : 'out'
+  }
+  return { kind: 'named', place: id => (listed.has(lower(id)) ? 'in' : placed(id)) }
 }
 
 /** The leads with only the tickets of the scope. */

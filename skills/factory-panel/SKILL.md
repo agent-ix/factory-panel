@@ -11,7 +11,7 @@ factory-panel is a Claude Code mod. It draws panes beside the chat and a band ab
 
 | Part | Shows | Comes from |
 | --- | --- | --- |
-| Scope pane and the band's scope cell | One card for the scope shown, with progress over its refs; under `all`, one card per lane of the selected teams | The pane's own choice (`/factory scope`), else the program's scope (`ix-board program show`), else `all` with each lane's scope (`agent-msg work --lead <address> show`) |
+| Scope pane and the band's scope cell | One card for the scope shown, with progress over its refs (one card per program where the session has several); under `all`, one card per lane of the selected teams | The pane's own choice (`/factory scope`), else the programs' scopes (`ix-board --json program list --mine`), else `all` where that list is empty with each lane's scope (`agent-msg work --lead <address> show`) |
 | Progress on a card | Done, in progress, ready and the rest, per initiative and project | `ix-board scope status` |
 | Work pane | The lanes' tickets, narrowed to the scope shown | `agent-msg work`, `ix-board issues` |
 | Factory pane, band cells local and health | Machines, panes, spend | Prometheus, herdr, ix-relay |
@@ -27,7 +27,7 @@ Run ix-board. Every pane of the program that has no choice of its own follows th
 ```
 ix-board scope set --program <P> <name|ref>... [--description <text>]   change what the panel shows
 ix-board scope set --lane <address> <name|ref>... [--description <text>]   change one lane's scope
-ix-board program show --json                                           the program and the refs it shows
+ix-board --json program list --mine                                    the programs of this session and the refs each shows
 ```
 <!-- factory-agent:end -->
 
@@ -35,8 +35,8 @@ Never write or edit any file under `~/.ix/factory-panel/`. The panel writes them
 
 ## Checking that it arrived
 
-1. `ix-board program show --json` prints the program with `scope.refs` and `scope.description` as you set them.
-2. Within about 30 seconds of a Scope or Work pane being on screen, `~/.ix/factory-panel/progress.json` names the scope under `scopes.<session key>`: `value` (the refs joined by commas, `all`, or `error`), `source` (`program`, `user` or `default`) and `program`. Read it; do not write it.
+1. `ix-board --json program list --mine` lists your program with `scope.refs` and `scope.description` as you set them. A coordinator that runs several programs sees one entry, one `Program:` line and one Scope card for each.
+2. Within about 30 seconds of a Scope or Work pane being on screen, `~/.ix/factory-panel/progress.json` names the scope under `scopes.<session key>`: `value` (the refs joined by commas, `all`, or `error`), `source` (`program`, `user` or `default`) and `program` (the program names, joined by commas). Read it; do not write it.
 3. `source` `user` means the user chose a scope for that pane, which outranks the program's. Ask the user to type `/factory reset` if they want the program's scope back.
 
 ## Commands only the user can type
@@ -75,16 +75,16 @@ scope data: read 12s ago, progress from 40s ago
 
 <!-- factory-show:start -->
 ```
-Program: <P>, scope <refs>    the program's scope, shown wherever this pane has no choice of its own
-Program: none (<why>)         no program uses this workspace: the scope is all, each lane its own
-Program: unreadable (<why>)   ix-board program show failed: no scope is shown until it is fixed or /factory scope picks one
+Program: <P>, scope <refs>    a program's scope, shown wherever this pane has no choice of its own; one line and one card for each program
+Program: none (<why>)         no program lists this session: the scope is all, each lane its own
+Program: unreadable (<why>)   ix-board program list failed: no scope is shown until it is fixed or /factory scope picks one
 scope unusable: <why>         the stored choice or the program cannot be read: nothing is shown in its place, never all
 [user] [program] [default]    where a value came from: this pane's choice, the program, the automatic view
 ```
 <!-- factory-show:end -->
 
-- If it says `Program: unreadable`, fix what ix-board says (run `ix-board program show --json` yourself) before changing any scope; the panel shows no scope until then.
+- If it says `Program: unreadable`, fix what ix-board says (run `ix-board --json program list --mine` yourself) before changing any scope; the panel shows no scope until then.
 - A `scope unusable` line that names a file under `choices/`: ask the user to type `/factory reset` or `/factory scope <name>`.
-- The line after the features says why these cards are shown: `program scope: <name>`, `your choice: <name>`, `lane scopes of <teams>`, `no lane scope in <teams>`, or that the session could not be identified.
+- The line after the features says why these cards are shown: `program scope: <name>`, `program scopes: <names>` for several programs, `your choice: <name>`, `lane scopes of <teams>`, `no lane scope in <teams>`, or that the session could not be identified.
 - `scope data: not read yet: …` means no read has finished; nothing is known to be missing yet.
 - `Note:` lines name a file the panel ignored and why.

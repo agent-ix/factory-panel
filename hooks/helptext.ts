@@ -18,14 +18,14 @@ export const USER_COMMANDS: readonly string[] = [
 export const AGENT_LINES: readonly string[] = [
   'ix-board scope set --program <P> <name|ref>... [--description <text>]   change what the panel shows',
   'ix-board scope set --lane <address> <name|ref>... [--description <text>]   change one lane\'s scope',
-  'ix-board program show --json                                           the program and the refs it shows',
+  'ix-board --json program list --mine                                    the programs of this session and the refs each shows',
 ]
 
 /** How to read the lines of `/factory show` that say where the scope comes from. */
 export const SHOW_LINES: readonly string[] = [
-  "Program: <P>, scope <refs>    the program's scope, shown wherever this pane has no choice of its own",
-  'Program: none (<why>)         no program uses this workspace: the scope is all, each lane its own',
-  'Program: unreadable (<why>)   ix-board program show failed: no scope is shown until it is fixed or /factory scope picks one',
+  "Program: <P>, scope <refs>    a program's scope, shown wherever this pane has no choice of its own; one line and one card for each program",
+  'Program: none (<why>)         no program lists this session: the scope is all, each lane its own',
+  'Program: unreadable (<why>)   ix-board program list failed: no scope is shown until it is fixed or /factory scope picks one',
   'scope unusable: <why>         the stored choice or the program cannot be read: nothing is shown in its place, never all',
   '[user] [program] [default]    where a value came from: this pane\'s choice, the program, the automatic view',
 ]

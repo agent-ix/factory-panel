@@ -21,8 +21,8 @@ import { getSelection, programRead, refreshProgram, refreshSelection, scopeKeyOf
 import type { Selection } from './selection'
 import type { Options } from './shared'
 
-// The Scope pane. The scope shown is the program's (`ix-board program show`) or the one the user chose for this pane
-// (`/factory scope`): one card, its progress from `ix-board scope status` over its refs. Where neither names any, the
+// The Scope pane. The scope shown is the programs' (`ix-board program list --mine`) or the one the user chose for this
+// pane (`/factory scope`): one card (one per program where there are several), its progress from `ix-board scope status` over its refs. Where neither names any, the
 // scope is `all`, and the pane shows one card for each lane of the selected teams that has a scope of its own, as the
 // lane's relay work report gives it (`agent-msg work show`).
 
@@ -95,10 +95,10 @@ const leadEntry = (lead: string, report: WorkReport, note: string | null): Entry
 }
 
 /** The card of the shown scope: its progress is ix-board's over its refs. */
-function chosenEntry(value: string, title: string, labels: Readonly<Record<string, string>>): Entry {
+function chosenEntry(value: string, title: string, labels: Readonly<Record<string, string>>, partOf?: string): Entry {
   const selectors = selectorsOfRefs((parseRefs(value) ?? []).map(r => ({ ...r, label: labels[`${r.kind}:${r.id}`] ?? null })))
   return {
-    view: { ...blank(value), kind: 'scope', title, summary: '', via: 'chosen', selectors, parts: countsOf(selectors) },
+    view: { ...blank(value), kind: 'scope', title, summary: '', via: 'chosen', selectors, parts: countsOf(selectors), ...(partOf === undefined ? {} : { partOf }) },
     selectors,
   }
 }
@@ -324,13 +324,17 @@ async function readScopeCards($: EngineInterface, manual: boolean, reuseMs: numb
     if (choice !== null) sourceClear('agent-msg work')
 
     const leadEntries = reports.map(r => leadEntry(r.lead, r.report, r.note)).filter(e => e.selectors.length > 0 || e.view.summary !== '')
-    const entries: Entry[] = chosen !== undefined ? [chosenEntry(chosen.value, chosen.name ?? chosen.value, sel.scope.labels)] : leadEntries
+    // Several programs: one card for each, with its own progress.
+    const parts = choice !== null && sel.scope.source === 'program' ? sel.scope.parts : []
+    const entries: Entry[] =
+      chosen === undefined ? leadEntries : parts.length > 0 ? parts.map(p => chosenEntry(p.value, p.name, sel.scope.labels, chosen!.value)) : [chosenEntry(chosen.value, chosen.name ?? chosen.value, sel.scope.labels)]
     if (isMembership && chosen === undefined) {
       const now = await $.clock.now()
       await update($, scopeMeta, m => ({ ...m, at: now, busy: false, error: null, errors, heldFor, chosen }))
       return errors.length === 0
     }
-    entries.sort((a, b) => a.view.address.localeCompare(b.view.address))
+    // The programs' cards keep the order ix-board lists them in.
+    if (parts.length === 0) entries.sort((a, b) => a.view.address.localeCompare(b.view.address))
 
     // Each source is drawn when it answers: the reports first, with the progress of the last refresh.
     const before = await read($, cards)
@@ -345,7 +349,7 @@ async function readScopeCards($: EngineInterface, manual: boolean, reuseMs: numb
     await keepBoards($, new Set(entries.filter(e => e.selectors.length > 0).map(e => progressKeyOf(e.selectors))))
 
     // The shown scope's refs are named beside the progress where no description or label names them.
-    const unnamed = chosen !== undefined && sel.scope.description === null ? (parseRefs(chosen.value) ?? []).map(r => `${r.kind}:${r.id}`).filter(v => sel.scope.labels[v] === undefined) : []
+    const unnamed = chosen !== undefined && parts.length === 0 && sel.scope.description === null ? (parseRefs(chosen.value) ?? []).map(r => `${r.kind}:${r.id}`).filter(v => sel.scope.labels[v] === undefined) : []
     const naming = isMembership || unnamed.length === 0 ? Promise.resolve() : namesOf($, parseRefs(chosen!.value)!.map(r => `${r.kind}:${r.id}`), undefined, sel.scope.labels).then(async names => {
       const name = titleOf(chosen!.value, names)
       chosen = { ...chosen!, name }
@@ -383,11 +387,12 @@ async function readScopeCards($: EngineInterface, manual: boolean, reuseMs: numb
 
 /** Where the scope shown comes from, in a few words: the header's caption. */
 export const sourceText = (sel: Selection): string => {
-  const program = sel.program.status === 'found' ? `program ${sel.program.name}` : null
+  const names = sel.program.status === 'found' ? sel.program.programs.map(p => p.name) : []
+  const program = names.length === 0 ? null : `${names.length === 1 ? 'program' : 'programs'} ${names.join(', ')}`
   if (sel.scope.error !== null) return sel.scope.source === 'program' ? 'program scope unreadable' : 'stored scope unusable'
   if (sel.scope.source === 'user') return parseRefs(sel.scope.value) === null ? 'all lanes, your choice' : 'your choice for this pane'
   if (sel.scope.source === 'program') return program ?? 'program'
-  return program === null ? 'all lanes: no program' : `all lanes: ${program} has no scope`
+  return program === null ? 'all lanes: no program' : `all lanes: ${program} ${names.length === 1 ? 'has' : 'have'} no scope`
 }
 
 async function toggleCollapsed($: EngineInterface, address: string): Promise<void> {

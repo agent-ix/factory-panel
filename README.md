@@ -35,8 +35,8 @@ The mod asks no question. It reads who the session is from the relay (`agent-msg
 What is shown is decided one feature at a time. The features are the cells (`health`, `local`, `lanes`, `agents`, `spend`, `scope`, `queue`, `lead`, `work`, `attention`, `relay`, `team`), the hosts (`all` or `local`), the scope and the teams list. For the scope the first of these that is set wins:
 
 1. Your choice for this pane, made with `/factory scope`.
-2. The scope of your program, read with `ix-board program show`. Where that command fails, the pane says why and shows no scope until it is fixed or you choose one.
-3. `all`, where no program uses your workspace: one card for each lane of the selected teams that has a lane scope.
+2. The scope of your program, read with `ix-board --json program list --mine`. A coordinator that runs several programs sees one card for each, and the band shows the first and `+N`. Where that command fails, the pane says why and shows no scope until it is fixed or you choose one.
+3. `all`, where the list is empty, as no program lists your session: one card for each lane of the selected teams that has a lane scope.
 
 For the cells, hosts and teams your choice wins, else the automatic view from the relay.
 
@@ -69,10 +69,10 @@ An agent cannot type `/factory`. It changes the program's scope, which every pan
 ```bash
 ix-board scope set --program <P> <name|ref>... [--description <text>]
 ix-board scope set --lane <address> <name|ref>... [--description <text>]
-ix-board program show --json
+ix-board --json program list --mine
 ```
 
-Within about 30 seconds of a Scope or Work pane being on screen, `~/.ix/factory-panel/progress.json` names the scope each session shows under `scopes.<session key>`, with its value, its source and the program, so an agent can check the change arrived. Agents never write or edit a file under `~/.ix/factory-panel/`. The plugin ships this as an agent skill, `skills/factory-panel/SKILL.md`.
+Within about 30 seconds of a Scope or Work pane being on screen, `~/.ix/factory-panel/progress.json` names the scope each session shows under `scopes.<session key>`, with its value, its source and the program names, so an agent can check the change arrived. Agents never write or edit a file under `~/.ix/factory-panel/`. The plugin ships this as an agent skill, `skills/factory-panel/SKILL.md`.
 
 ### Team tab
 

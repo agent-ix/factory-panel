@@ -81,15 +81,20 @@ async function sourceLines($: EngineInterface): Promise<string[]> {
   return lines.length === 0 ? [] : ['Source errors:', ...lines]
 }
 
-/** The program line of `/factory show`: its name and who set its scope when, or why there is none. */
+/** The program lines of `/factory show`: each program's name and who set its scope when, or why there is none. */
 async function programLine($: EngineInterface, sel: Selection): Promise<string> {
-  const p = sel.program
-  if (p.status === 'pending') return 'Program: not read yet'
-  if (p.status === 'none') return `Program: none (${p.why})`
-  if (p.status === 'failed') return `Program: unreadable (${p.why})`
-  if (p.refs.length === 0) return `Program: ${p.name}, no scope set`
-  const set = [p.setBy === null ? null : `by ${p.setBy}`, p.setAt === null ? null : ago(p.setAt, await $.clock.now())].filter(Boolean).join(' ')
-  return `Program: ${p.name}, scope ${joinRefs(p.refs)}${set === '' ? '' : ` set ${set}`}${p.description === null ? '' : ` (${p.description})`}`
+  const ps = sel.program
+  if (ps.status === 'pending') return 'Program: not read yet'
+  if (ps.status === 'failed') return `Program: unreadable (${ps.why})`
+  if (ps.programs.length === 0) return 'Program: none (no program lists this session)'
+  const now = await $.clock.now()
+  return ps.programs
+    .map(p => {
+      if (p.refs.length === 0) return `Program: ${p.name}, no scope set`
+      const set = [p.setBy === null ? null : `by ${p.setBy}`, p.setAt === null ? null : ago(p.setAt, now)].filter(Boolean).join(' ')
+      return `Program: ${p.name}, scope ${joinRefs(p.refs)}${set === '' ? '' : ` set ${set}`}${p.description === null ? '' : ` (${p.description})`}`
+    })
+    .join('\n')
 }
 
 /** What is shown and where each value came from. */

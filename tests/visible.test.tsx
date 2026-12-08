@@ -50,7 +50,7 @@ function watched(on: Parameters<TestBody>[1]) {
     capacity: count(l => l.startsWith('ix-board --json fleet')) + fleet.length,
     tickets: count(l => l.startsWith('ix-board --json issues')),
     whoami: count(l => l === 'agent-msg whoami'),
-    program: count(l => l === 'ix-board --json program show'),
+    program: count(l => l === 'ix-board --json program list --mine'),
   })
   return { w, reads }
 }
@@ -78,7 +78,7 @@ test('with nothing on screen no source is read, however long the session runs', 
   await pass(w, 20 * MIN)
   expect(since({ ...reads(), prometheus: 0, herdr: 0, doctor: 0, board: 0, scope: 0, escalations: 0, announcements: 0, team: 0, events: 0, retro: 0, capacity: 0 }, reads())).toEqual([])
   expect(w.ran.filter(l => l.startsWith('agent-msg who') && l !== 'agent-msg whoami')).toEqual([])
-  expect(w.ran.filter(l => l.startsWith('ix-board') && l !== 'ix-board --json program show')).toEqual([])
+  expect(w.ran.filter(l => l.startsWith('ix-board') && l !== 'ix-board --json program list --mine')).toEqual([])
 })
 
 test('a session with nobody at it reads nothing and does not ask who it is', async ($, on) => {

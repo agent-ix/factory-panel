@@ -1,7 +1,7 @@
 import type { BoardView, Escalation, ScopeCard, Machine, RelayView, TeamView, WorkBoard, WorkLead } from '../../types'
 import { agoShort } from '../shared'
 import { cellBar, loadColor, tempColor, usd } from '../ui/glyphs'
-import { ALL_TICKETS, scopeCounts } from '../work'
+import { ALL_TICKETS, chosenCards, scopeCounts } from '../work'
 import type { ScopeFilter } from '../work'
 
 // The band's modules. Each is a pure function of a snapshot of what the panes already collected,
@@ -86,7 +86,7 @@ export const scopeTeams = (scope: Scope): string[] | null => (scope.teams.length
 /** The cards this scope shows: the chosen scope's where it is held, else the leads' of the selected teams. */
 export const shownCards = (all: readonly ScopeCard[], scope: Scope): ScopeCard[] => {
   if (scope.error != null) return []
-  const chosen = all.filter(f => f.via === 'chosen' && f.address === scope.shown)
+  const chosen = chosenCards(all, scope.shown)
   if (chosen.length > 0) return chosen
   const teams = scopeTeams(scope)
   const shown = all.filter(f => f.via !== 'chosen' && (teams === null || teams.some(t => same(t, teamOf(f.address)))))
@@ -101,8 +101,9 @@ export const NO_SCOPE_IN = 'no lane scope in'
 /** The one line that says why these cards are shown; null while the session is still being identified. */
 export const scopeBanner = (scope: Scope, cards: readonly ScopeCard[], source: 'user' | 'program' | 'default' = 'default'): string | null => {
   if (scope.error != null) return scope.error
-  const chosen = cards.find(f => f.via === 'chosen' && f.address === scope.shown)
-  if (chosen !== undefined) return `${source === 'program' ? 'program scope' : 'your choice'}: ${chosen.title ?? chosen.address}`
+  const chosen = chosenCards(cards, scope.shown)
+  if (chosen.length > 1) return `program scopes: ${chosen.map(f => f.title ?? f.address).join(', ')}`
+  if (chosen.length === 1) return `${source === 'program' ? 'program scope' : 'your choice'}: ${chosen[0]!.title ?? chosen[0]!.address}`
   const teams = scopeTeams(scope)
   if (teams === null) {
     if (scope.identity === 'unknown') return 'could not tell who this session is, showing the scope of every lane'

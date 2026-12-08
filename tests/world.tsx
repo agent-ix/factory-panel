@@ -65,7 +65,7 @@ export type World = {
   mvFails: { value: boolean }
   /** What `http.fetch` (Prometheus) answers: undefined for the usual empty answer. */
   fetch: { value: ((url: string, body: string) => unknown) | undefined }
-  /** What `ix-board --json program show` prints; undefined: the session has no program (exit 1). */
+  /** The programs `ix-board --json program list --mine` lists: one, a list of several, or undefined for none. */
   program: { value: unknown }
 }
 
@@ -165,7 +165,10 @@ export function answerRun(w: World, argv: readonly string[], init: Init): Run | 
     const found = w.leads.get(line.slice('agent-msg work --lead '.length, -' show'.length))
     return found === undefined ? out('', 1, 'no report') : out(JSON.stringify(found))
   }
-  if (line === 'ix-board --json program show') return w.program.value === undefined ? out('{"error":"no_program","workspace":"w1"}', 2) : out(JSON.stringify(w.program.value))
+  if (line === 'ix-board --json program list --mine') {
+    const v = w.program.value
+    return out(JSON.stringify({ programs: v === undefined ? [] : Array.isArray(v) ? v : [v] }))
+  }
   if (line === 'agent-msg doctor --json') return w.relayFails.value ? out('', 1, 'redis down') : out(JSON.stringify({ ok: true, checks: [] }))
   if (line.startsWith('ix-board --json agents')) return out(JSON.stringify({ agents: w.boardAgents }))
   // Unless a test says otherwise, ix-board knows none of the single tickets asked for.
@@ -213,7 +216,7 @@ export const refsOf = (scope: { initiatives?: string[]; projects?: string[]; tic
   ...(scope?.tickets ?? []).map(id => ({ kind: 'ticket', id })),
 ]
 
-/** What `ix-board program show --json` prints for a program whose scope holds these refs. */
+/** One program as `ix-board program list --mine --json` lists it, for a program whose scope holds these refs. */
 export const programJson = (program: string, scope: { initiatives?: string[]; projects?: string[]; tickets?: string[] } | null, description?: string, labels: Record<string, string> = {}) => ({
   program,
   linear_team: 'QSL',

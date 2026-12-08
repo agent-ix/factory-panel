@@ -112,7 +112,7 @@ for (const [name, env, hide] of [
     const band = await openBand($)
     const pane = await openPane($, 'escalations')
     // The program is read on this machine alone and needs no view check, like the choice files.
-    const asked = () => w.ran.filter(l => /^(agent-msg (escalations|work|who\b|log|doctor)|ix-board)/.test(l) && l !== 'agent-msg whoami' && l !== 'ix-board --json program show').length
+    const asked = () => w.ran.filter(l => /^(agent-msg (escalations|work|who\b|log|doctor)|ix-board)/.test(l) && l !== 'agent-msg whoami' && l !== 'ix-board --json program list --mine').length
     await pass(w, 10 * MIN)
     expect(asked()).toBe(0)
     expect(fetched).toEqual([])

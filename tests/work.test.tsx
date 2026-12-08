@@ -388,7 +388,7 @@ test('the stale result wrapper is read as the object inside, and ix-board is ask
   expect(d.lines.some(l => /filament-mltl#412/.test(l))).toBe(true)
   await d.unmount()
   // The program's scope is looked up once as well (the session is in none).
-  expect(w.ran.filter(l => l.startsWith('ix-board'))).toEqual(['ix-board --json issues QSL-1238 QSL-1240 QSL-1251 QSL-2 QSL-3 QSL-4', 'ix-board --json program show', 'ix-board --json scope status --project Alpha'])
+  expect(w.ran.filter(l => l.startsWith('ix-board'))).toEqual(['ix-board --json issues QSL-1238 QSL-1240 QSL-1251 QSL-2 QSL-3 QSL-4', 'ix-board --json program list --mine', 'ix-board --json scope status --project Alpha'])
 })
 
 test('where the events cannot be read the tickets show with the age of the latest report and the footer warns once', async ($, on) => {

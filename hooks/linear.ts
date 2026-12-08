@@ -26,10 +26,6 @@ export const UNKEPT_TTL_MS = 5 * 60 * 1000
 export const REPEAT_HOLD_MAX_MS = 30 * 60 * 1000
 /** An entry nobody has fetched or claimed for this long is dropped at the next write. */
 export const ENTRY_UNUSED_MS = 24 * 60 * 60 * 1000
-/**
- * The keys 0.7.0 gated progress under. Nothing reads them now; one is dropped once it has not been written for this
- * long, so a session still running 0.7.0 keeps the gate it is using.
- */
 
 type Entry = {
   at: number | null

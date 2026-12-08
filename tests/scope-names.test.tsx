@@ -5,9 +5,9 @@ import { trace } from './trace'
 
 import { scopeBanner } from '../hooks/band/modules'
 import { LEAD, board, choose, hides, lead, pageLines, pageOf, paneButtons, paneLines, shows, started, statusCalls } from './scope-kit'
-import { failedProgram, getSelection, parseProgram } from '../hooks/selection'
+import { getSelection, parsePrograms } from '../hooks/selection'
 import { saveShown } from '../hooks/progress'
-import { FP, fake$, out, pid, programJson, report, roadmapJson, world } from './world'
+import { CLASSIC, FP, drawBand, fake$, out, pid, programJson, report, roadmapJson, world } from './world'
 import type { World } from './world'
 
 // Tests for the banner that says why these cards are shown (FR-019), for the program's scope (FR-011) and for the
@@ -186,24 +186,24 @@ test('whoami failing with a chosen scope says your choice', async ($, on) => {
 
 // ---------------------------------------------------------------- FR-011 the program's scope
 
-test('a session in no program shows all and /factory show says why', async ($, on) => {
+test('a session no program lists shows all and /factory show says why', async ($, on) => {
   trace("FR-011-AC-3")
   const w = world(on, true)
   lead(w, null)
   await started($, w)
   const text = await shown($)
-  expect(text).toContain('Program: none (no program uses workspace w1)')
+  expect(text).toContain('Program: none (no program lists this session)')
   expect(text).toMatch(/^  scope +all +\[default\]/m)
 })
 
-test('a program show that fails other than to say there is no program is an error on the pane, the band and /factory show, never all', async ($, on) => {
+test('a program list that fails is an error on the pane, the band and /factory show, never all', async ($, on) => {
   trace("FR-011-AC-8")
   const w = world(on, true)
   lead(w, null, 'Release train')
   const prior = w.stub.value
-  w.stub.value = (argv, init) => (argv.join(' ') === 'ix-board --json program show' ? out('', 3, 'error: invalid program scope: scope file has no version') : prior?.(argv, init))
+  w.stub.value = (argv, init) => (argv.join(' ') === 'ix-board --json program list --mine' ? out('', 3, 'error: invalid program scope: scope file has no version') : prior?.(argv, init))
   await started($, w)
-  const said = 'ix-board program show failed: error: invalid program scope: scope file has no version'
+  const said = 'ix-board program list failed: error: invalid program scope: scope file has no version'
   const lines = await pageLines($)
   shows(lines, new RegExp(`^${said}\\. Fix it, or type /factory scope <name>`))
   shows(lines, /^program scope unreadable$/)
@@ -219,18 +219,44 @@ test('a program show that fails other than to say there is no program is an erro
   expect(chosen).not.toContain('unusable')
 })
 
-test('only a no_program answer is no program: other exits, and output that is no program, are failures', () => {
+test('only an empty programs list is no program: output that is no list of named programs is a failure', () => {
   trace("FR-011-AC-3", "FR-011-AC-8")
-  expect(failedProgram('{"error":"no_program","workspace":"w9"}', '', 2)).toEqual({ status: 'none', why: 'no program uses workspace w9' })
-  expect(failedProgram('{"error":"no_program"}', '', 2)).toEqual({ status: 'none', why: 'no program uses this workspace' })
-  // no_program with another exit, or on standard error, is not the documented answer.
-  expect(failedProgram('{"error":"no_program","workspace":"w9"}', '', 1).status).toBe('failed')
-  expect(failedProgram('', '{"error":"no_program","workspace":"w9"}', 2).status).toBe('failed')
-  expect(failedProgram('', 'note\nerror: pass --program: 2 registered programs use Herdr workspace "w1"', 3)).toEqual({ status: 'failed', why: 'error: pass --program: 2 registered programs use Herdr workspace "w1"' })
-  expect(failedProgram('{"error":"unknown"}', '', 3)).toEqual({ status: 'failed', why: '{"error":"unknown"}' })
-  expect(failedProgram('', '', 9)).toEqual({ status: 'failed', why: 'ix-board exited 9' })
-  expect(parseProgram('not json').status).toBe('failed')
-  expect(parseProgram('{"lanes":[]}').status).toBe('failed')
+  expect(parsePrograms('{"programs":[]}')).toEqual({ status: 'found', programs: [] })
+  expect(parsePrograms(JSON.stringify({ programs: [programJson('QSL', { projects: [P1] }), programJson('ENG', null)] }))).toMatchObject({ status: 'found', programs: [{ name: 'QSL', refs: [{ kind: 'project', id: P1 }] }, { name: 'ENG', refs: [] }] })
+  expect(parsePrograms('not json').status).toBe('failed')
+  expect(parsePrograms('{"program":"QSL"}').status).toBe('failed')
+  expect(parsePrograms('{"error":"no_program","workspace":"w1"}').status).toBe('failed')
+  expect(parsePrograms('{"programs":[{"lanes":[]}]}').status).toBe('failed')
+})
+
+test('two programs show one card each with its own progress, the band shows the first and +1, and a pane choice shows only itself', async ($, on) => {
+  trace("FR-011-AC-9", "FR-019-AC-6")
+  const w = world(on, true)
+  linear(w)
+  w.program.value = [programJson('QSL', { projects: [P1] }), programJson('ENG', { initiatives: [I1] }, 'the alpha')]
+  await started($, w)
+  const buttons = await paneButtons($)
+  shows(buttons, /^▾ QSL$/)
+  shows(buttons, /^▾ ENG$/)
+  const text = await shown($)
+  expect(text).toMatch(new RegExp(`^Program: QSL, scope ${STABLE} set by draco:QSL:arch`, 'm'))
+  expect(text).toMatch(new RegExp(`^Program: ENG, scope ${ALPHA} set by draco:ENG:arch.*\\(the alpha\\)$`, 'm'))
+  expect(text.split('\n')).toContain('program scopes: QSL, ENG')
+  // Each card has the progress of its own refs.
+  // QSL reads its project; ENG its initiative, whose one project is P2.
+  expect([...statusCalls(w)].sort()).toEqual([`--project ${P1}`, `--project ${P2}`])
+  const band = await drawBand($, CLASSIC)
+  await w.clock!.advance(1000)
+  expect((await band.find({ key: 'scope' }))?.text).toMatch(/^QSL .* \+1$/)
+  const file = JSON.parse(w.files.get(`${FP}/progress.json`) ?? '{}') as { scopes?: Record<string, { value: string; program: string | null }> }
+  expect(file.scopes?.draco_QSL_code).toMatchObject({ value: `${STABLE},${ALPHA}`, program: 'QSL, ENG' })
+  // A choice for the pane outranks every program's scope.
+  choose(w, STABLE)
+  const chosen = await shown($)
+  expect(chosen).toMatch(/^  scope .*\[user\]/m)
+  // The pane reads the choice file at its next refresh.
+  await w.clock!.advance(16_000)
+  hides(await paneButtons($), /^▾ ENG$/)
 })
 
 test('naming the scope shown keeps every record and initiative in progress.json, and a file that cannot be read is not rewritten', async (_$, on) => {

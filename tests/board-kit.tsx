@@ -44,7 +44,7 @@ export function ix(w: World, served: Served): Ix {
   const prior = w.stub.value
   w.stub.value = (argv, init) => {
     // The program is the world's: these stand-ins answer for the progress reads.
-    if (argv[0] !== 'ix-board' || argv.slice(2).join(' ') === 'program show') return prior?.(argv, init)
+    if (argv[0] !== 'ix-board' || argv.slice(2).join(' ') === 'program list --mine') return prior?.(argv, init)
     const args = argv.slice(2)
     state.calls.push(args.join(' '))
     state.live.max = Math.max(state.live.max, ++state.live.now)

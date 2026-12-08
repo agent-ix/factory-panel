@@ -281,8 +281,8 @@ test('the help gives the commands an agent runs and the commands only the user t
     const text = helpText(full)
     expect(text).toContain('ix-board scope set --program <P> <name|ref>...')
     expect(text).toContain('ix-board scope set --lane <address> <name|ref>...')
-    expect(text).toContain('ix-board program show --json')
-    expect(text).toContain('Program: unreadable (<why>)   ix-board program show failed')
+    expect(text).toContain('ix-board --json program list --mine')
+    expect(text).toContain('Program: unreadable (<why>)   ix-board program list failed')
     for (const command of ['use', 'scope', 'teams', 'hosts', 'show', 'reset']) expect(text).toContain(`/factory ${command}`)
     expect(text).not.toContain('features/')
   }
@@ -315,7 +315,7 @@ test('a stored scope is all, one ref or a list of refs, and anything else is an 
   const old = parseFile(JSON.stringify({ focus: BETA }), 'f')
   expect(old.picked.scopeError).toMatch(/^f was written by an earlier factory-panel \(it has a focus key\)\. Type \/factory reset/)
   // An unusable scope is an error, not the program's scope.
-  const sel = decide(parseIdentity('draco:QSL:code'), old.picked, old.notes, true, { status: 'found', name: 'QSL', refs: [{ kind: 'project', id: P_BETA, label: 'Beta' }], description: null, setBy: null, setAt: null })
+  const sel = decide(parseIdentity('draco:QSL:code'), old.picked, old.notes, true, { status: 'found', programs: [{ name: 'QSL', refs: [{ kind: 'project', id: P_BETA, label: 'Beta' }], description: null, setBy: null, setAt: null }] })
   expect(sel.scope.error).toBe(old.picked.scopeError)
 })
 
@@ -326,22 +326,22 @@ test('the program scope applies where the user chose none, and a session in no p
   const w = world(() => undefined as never)
   w.program.value = programJson('QSL', { projects: [P_BETA] }, undefined, { [P_BETA]: 'Beta' })
   const sel = await refresh(w)
-  expect(sel.program).toMatchObject({ status: 'found', name: 'QSL' })
+  expect(sel.program).toMatchObject({ status: 'found', programs: [{ name: 'QSL' }] })
   expect(sel.scope).toMatchObject({ value: BETA, source: 'program', labels: { [BETA]: 'Beta' }, error: null })
   w.program.value = programJson('QSL', null)
   expect((await refresh(w)).scope).toMatchObject({ value: 'all', source: 'default' })
   w.program.value = undefined
   const none = await refresh(w)
-  expect(none.program).toEqual({ status: 'none', why: 'no program uses workspace w1' })
+  expect(none.program).toEqual({ status: 'found', programs: [] })
   expect(none.scope).toMatchObject({ value: 'all', source: 'default' })
 })
 
-test('a program show that cannot run keeps the program last read', async () => {
+test('a program list that cannot run keeps the programs last read', async () => {
   trace("FR-011-AC-1")
   const w = world(() => undefined as never)
   w.program.value = programJson('QSL', { projects: [P_BETA] })
   await refresh(w)
-  w.stub.value = argv => (argv.join(' ') === 'ix-board --json program show' ? Promise.reject(new Error('spawn ix-board ENOENT')) : undefined)
+  w.stub.value = argv => (argv.join(' ') === 'ix-board --json program list --mine' ? Promise.reject(new Error('spawn ix-board ENOENT')) : undefined)
   expect((await refresh(w)).scope).toMatchObject({ value: BETA, source: 'program' })
 })
 
@@ -731,7 +731,7 @@ test('only an old cache is read once as the initial cache, later writes go to th
   await w.clock!.advance(30_000)
   await settle()
   // The old content answered: ix-board was not asked, and the gate counted a hit for the tickets.
-  expect(w.ran.filter(l => l.startsWith('ix-board') && l !== 'ix-board --json program show')).toEqual([])
+  expect(w.ran.filter(l => l.startsWith('ix-board') && l !== 'ix-board --json program list --mine')).toEqual([])
   expect(w.files.has(`${FP}/linear-gate.json`)).toBe(false)
   const shown = ((await $.command.run({ command: 'factory', args: 'show fetch' } as never)) as { text: string }).text
   expect(shown.split('\n').find(l => l.startsWith('gate:tickets '))).toMatch(/hit/)

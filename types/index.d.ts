@@ -161,6 +161,8 @@ export type ScopeCard = {
   title: string | null
   /** `chosen` for the chosen initiative or project; null for a lane's own scope. */
   via: 'chosen' | null
+  /** For one of several programs' cards: the whole scope shown, which it is part of. */
+  partOf?: string
   /** Lines the card adds: no selectors, earlier outcome. */
   notes: string[]
   /** What the scope is made of: its refs, chosen or the program's, or a lane's. */

@@ -13,11 +13,11 @@ The Focus view is the Scope view. A program owns its scope, set by an agent thro
 - The Work tab's Focus picker is removed. Its header has the `Teams: <teams> ▾` picker and a plain `Scope: <name>` label.
 - Lane scopes come from `agent-msg work` (`scope.refs`, `scope.description`); `report.scope.initiatives/projects`, `focus.tickets` and `focus summary` are no longer read.
 - `/factory show` sources are `user`, `program` and `default`; `/factory reset` returns the pane to the program's scope.
-- Requires agent-msg 0.7+ and an ix-board with `program show`, `scope resolve`, `scope set` and `scope status`.
+- Requires agent-msg 0.7+ and an ix-board with `program list --mine`, `scope resolve`, `scope set` and `scope status`.
 
 ### Added
 
-- Program scope: where the user has chosen none, the Scope pane shows the program's scope from `ix-board program show`, and `/factory show` prints a `Program:` line. Only `ix-board program show` exiting 2 with `{"error": "no_program"}` means no program; any other failure is shown, never `all`.
+- Program scope: where the user has chosen none, the Scope pane shows the scope of each of the session's programs from `ix-board program list --mine`, one card per program, and `/factory show` prints a `Program:` line for each. Only an empty list means no program; a failure is shown, never `all`.
 - `/factory scope` resolves names and refs through `ix-board scope resolve`, and takes several separated by commas.
 - `progress.json` names the scope each session shows under `scopes.<session key>` (`value`, `source`, `program`), so an agent can check its change arrived.
 - The agent skill `skills/factory-panel/SKILL.md`: how an agent changes and checks what the panel shows.

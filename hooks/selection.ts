@@ -8,11 +8,11 @@ import type { ScopeRef } from './scopechoice'
 import { saveShown } from './progress'
 import { errorText, spawn } from './shared'
 
-// What the panel shows is selected per feature: modules, hosts, scope and teams. The scope is the program's, from
-// `ix-board program show` (the program of the session's herdr workspace), unless the user chose another for this pane
-// with `/factory scope`. Modules, hosts and teams are the user's choice (`/factory use|teams|hosts`), else the
-// defaults from the relay (`agent-msg whoami`). Every choice is kept in choices/<key>.json; the mod writes nothing
-// else to select. Nothing here asks a question.
+// What the panel shows is selected per feature: modules, hosts, scope and teams. The scope is that of the session's
+// programs, from `ix-board program list --mine` (one card for each where there are several), unless the user chose
+// another for this pane with `/factory scope`. Modules, hosts and teams are the user's choice
+// (`/factory use|teams|hosts`), else the defaults from the relay (`agent-msg whoami`). Every choice is kept in
+// choices/<key>.json; the mod writes nothing else to select. Nothing here asks a question.
 
 /** The modules shown when the user selects none. */
 export const FALLBACK_MODULES: readonly ModuleId[] = ['local', 'scope', 'lead', 'lanes', 'work']
@@ -26,22 +26,24 @@ export type Hosts = 'all' | 'local'
 
 /** `agent-msg whoami` gives up after this long: the band never waits longer than that. */
 export const WHOAMI_TIMEOUT_MS = 5000
-/** `ix-board program show` reads local files and herdr: it gives up after this long. */
+/** `ix-board program list` reads local files and herdr: it gives up after this long. */
 export const PROGRAM_TIMEOUT_MS = 10_000
-/** The exit of `ix-board program show` where no program uses the caller's workspace. */
-const NO_PROGRAM_EXIT = 2
 
 export type Identity =
   | { status: 'pending' | 'unknown' }
   | { status: 'detected'; address: string; host: string; team: string; segment: string }
 
-/** The session's program as `ix-board program show` gave it; `none` where it said the session has none. */
-export type Program =
-  | { status: 'pending' }
-  | { status: 'none'; why: string }
-  /** `ix-board program show` failed other than to say there is no program: the program's scope is not known. */
-  | { status: 'failed'; why: string }
-  | { status: 'found'; name: string; refs: ScopeRef[]; description: string | null; setBy: string | null; setAt: number | null }
+/** One program the session belongs to, with its scope. */
+export type ProgramInfo = { name: string; refs: ScopeRef[]; description: string | null; setBy: string | null; setAt: number | null }
+
+/**
+ * The session's programs as `ix-board program list --mine` gave them: none, one, or several where one coordinator runs
+ * more than one. `failed` where the command failed: the programs' scopes are not known.
+ */
+export type Program = { status: 'pending' } | { status: 'failed'; why: string } | { status: 'found'; programs: ProgramInfo[] }
+
+/** One program's part of the scope shown, where the session has more than one program with a scope. */
+export type ProgramPart = { name: string; value: string; description: string | null }
 
 /** The values the choice file selects; a feature it does not select is absent. `scopeError` is why its scope is unusable. */
 export type Picked = { modules?: ModuleId[]; hosts?: Hosts; scope?: string; teams?: string[]; scopeError?: string }
@@ -55,6 +57,8 @@ export type ShownScope = {
   description: string | null
   /** Why no scope can be shown: a stored value that is no scope. Never shown as `all`. */
   error: string | null
+  /** One part for each program with a scope, where there is more than one: each is a card of its own. */
+  parts: ProgramPart[]
 }
 
 export type Selection = {
@@ -97,25 +101,33 @@ export const parseIdentity = (text: string): Identity => {
 export const keyOf = (identity: Identity): string =>
   identity.status === 'detected' ? identity.address.replace(/:/g, '_').replace(/[^A-Za-z0-9_.-]/g, '_') : 'default'
 
-/** What `ix-board program show --json` printed, as the panel uses it. */
-export function parseProgram(text: string): Program {
-  let json: unknown
-  try {
-    json = JSON.parse(text)
-  } catch {
-    return { status: 'failed', why: 'it printed text that is not JSON' }
-  }
-  if (typeof json !== 'object' || json === null || typeof (json as { program?: unknown }).program !== 'string') return { status: 'failed', why: 'it named no program' }
-  const o = json as { program: string; scope?: unknown }
+/** One program object of `ix-board program list --mine --json`; null where it names no program. */
+function programOf(v: unknown): ProgramInfo | null {
+  if (typeof v !== 'object' || v === null || typeof (v as { program?: unknown }).program !== 'string') return null
+  const o = v as { program: string; scope?: unknown }
   const scope = typeof o.scope === 'object' && o.scope !== null ? (o.scope as Record<string, unknown>) : null
   return {
-    status: 'found',
     name: o.program,
     refs: scope === null ? [] : scopeRefs(scope.refs),
     description: scope !== null && typeof scope.description === 'string' && scope.description.trim() !== '' ? scope.description : null,
     setBy: scope !== null && typeof scope.set_by === 'string' ? scope.set_by : null,
     setAt: scope !== null && typeof scope.set_at_ms === 'number' ? scope.set_at_ms : null,
   }
+}
+
+/** What `ix-board --json program list --mine` printed: `{"programs": [...]}`, an empty list being no program. */
+export function parsePrograms(text: string): Program {
+  let json: unknown
+  try {
+    json = JSON.parse(text)
+  } catch {
+    return { status: 'failed', why: 'it printed text that is not JSON' }
+  }
+  const list = typeof json === 'object' && json !== null ? (json as { programs?: unknown }).programs : undefined
+  if (!Array.isArray(list)) return { status: 'failed', why: 'it printed no programs list' }
+  const programs = list.map(programOf)
+  if (programs.some(p => p === null)) return { status: 'failed', why: 'it printed a program with no name' }
+  return { status: 'found', programs: programs as ProgramInfo[] }
 }
 
 /** `ignored` is true when the whole file was set aside, as if it did not exist. */
@@ -183,18 +195,30 @@ const teamsValue = (list: readonly string[]): string[] => (list.some(t => t.toLo
 /** The scope shown: the user's for this pane, else the program's, else all. A stored value that is no scope is an error. */
 function shownScope(program: Program, choice: Picked): ShownScope {
   const labels: Record<string, string> = {}
-  if (program.status === 'found') for (const r of program.refs) if (r.label !== null) labels[refOf(r.kind, r.id)] = r.label
-  if (choice.scopeError !== undefined) return { value: ALL, source: 'user', labels, description: null, error: choice.scopeError }
+  const programs = program.status === 'found' ? program.programs : []
+  for (const p of programs) for (const r of p.refs) if (r.label !== null) labels[refOf(r.kind, r.id)] = r.label
+  const scoped = programs.filter(p => p.refs.length > 0)
+  if (choice.scopeError !== undefined) return { value: ALL, source: 'user', labels, description: null, error: choice.scopeError, parts: [] }
   if (choice.scope !== undefined) {
     const refs = parseRefs(choice.scope)
-    // Where the user chose exactly the program's refs, the program's description still says what they are.
-    const isProgram = program.status === 'found' && program.refs.length > 0 && joinRefs(program.refs) === choice.scope
-    return { value: refs === null ? ALL : choice.scope, source: 'user', labels, description: isProgram && program.status === 'found' ? program.description : null, error: null }
+    // Where the user chose exactly a program's refs, the program's description still says what they are.
+    const same = scoped.find(p => joinRefs(p.refs) === choice.scope)
+    return { value: refs === null ? ALL : choice.scope, source: 'user', labels, description: same?.description ?? null, error: null, parts: [] }
   }
-  // A program that could not be read shows no scope in place of its own: never all.
-  if (program.status === 'failed') return { value: ALL, source: 'program', labels, description: null, error: `ix-board program show failed: ${program.why}. Fix it, or type /factory scope <name> to choose a scope for this pane` }
-  if (program.status === 'found' && program.refs.length > 0) return { value: joinRefs(program.refs), source: 'program', labels, description: program.description, error: null }
-  return { value: ALL, source: 'default', labels, description: null, error: null }
+  // Programs that could not be listed show no scope in place of theirs: never all.
+  if (program.status === 'failed') return { value: ALL, source: 'program', labels, description: null, error: `ix-board program list failed: ${program.why}. Fix it, or type /factory scope <name> to choose a scope for this pane`, parts: [] }
+  if (scoped.length === 0) return { value: ALL, source: 'default', labels, description: null, error: null, parts: [] }
+  const refs = scoped.flatMap(p => p.refs).filter((r, i, all) => all.findIndex(o => o.kind === r.kind && o.id === r.id) === i)
+  // Programs with the same refs share one card.
+  const parts: ProgramPart[] = []
+  for (const p of scoped) {
+    const value = joinRefs(p.refs)
+    const same = parts.find(x => x.value === value)
+    if (same === undefined) parts.push({ name: p.name, value, description: p.description })
+    else same.name = `${same.name}, ${p.name}`
+  }
+  if (parts.length === 1) return { value: parts[0]!.value, source: 'program', labels, description: scoped[0]!.description, error: null, parts: [] }
+  return { value: joinRefs(refs), source: 'program', labels, description: null, error: null, parts }
 }
 
 /** Decides each feature from the highest source that selects it. */
@@ -306,33 +330,15 @@ async function lookupIdentity($: EngineInterface): Promise<boolean> {
 }
 
 /**
- * What a non-zero exit of `ix-board program show` means: no program only for exit 2 with `{"error": "no_program"}` on
- * standard output; any other exit is a failure, with the last line it printed.
- */
-export function failedProgram(stdout: string, stderr: string, exitCode: number): Program {
-  if (exitCode === NO_PROGRAM_EXIT) {
-    let json: unknown
-    try {
-      json = JSON.parse(stdout)
-    } catch {
-      json = null
-    }
-    const o = typeof json === 'object' && json !== null ? (json as { error?: unknown; workspace?: unknown }) : {}
-    if (o.error === 'no_program') return { status: 'none', why: typeof o.workspace === 'string' && o.workspace !== '' ? `no program uses workspace ${o.workspace}` : 'no program uses this workspace' }
-  }
-  return { status: 'failed', why: stderr.trim().split('\n').pop() || stdout.trim().split('\n').pop() || `ix-board exited ${exitCode}` }
-}
-
-/**
- * Asks ix-board for the session's program and its scope. A session with no program is an answer; a call that cannot run
- * keeps the program last read. False only for a call that could not run.
+ * Asks ix-board for the session's programs and their scopes. An empty list is an answer; a call that cannot run keeps
+ * the programs last read. False only for a call that could not run.
  */
 async function lookupProgram($: EngineInterface): Promise<boolean> {
   const started = generation
   try {
-    const ran = await spawn($, ['ix-board', '--json', 'program', 'show'], PROGRAM_TIMEOUT_MS, 'program')
+    const ran = await spawn($, ['ix-board', '--json', 'program', 'list', '--mine'], PROGRAM_TIMEOUT_MS, 'program')
     if (started !== generation) return false
-    program = ran.exitCode === 0 ? parseProgram(ran.stdout) : failedProgram(ran.stdout, ran.stderr, ran.exitCode)
+    program = ran.exitCode === 0 ? parsePrograms(ran.stdout) : { status: 'failed', why: ran.stderr.trim().split('\n').pop() || ran.stdout.trim().split('\n').pop() || `ix-board exited ${ran.exitCode}` }
     return true
   } catch (error) {
     if (started === generation && program.status === 'pending') program = { status: 'failed', why: errorText(error) }
@@ -435,7 +441,7 @@ async function readSelection($: EngineInterface, timed: boolean, withProgram: bo
 
 /** Names the scope this session shows in progress.json, where an agent can see that its change arrived. */
 async function recordShown($: EngineInterface, sel: Selection): Promise<void> {
-  const programName = sel.program.status === 'found' ? sel.program.name : null
+  const programName = sel.program.status === 'found' && sel.program.programs.length > 0 ? sel.program.programs.map(p => p.name).join(', ') : null
   const entry = { value: sel.scope.error === null ? sel.scope.value : 'error', source: sel.scope.source, program: programName, ...(sel.scope.error === null ? {} : { error: sel.scope.error }) }
   const text = JSON.stringify(entry)
   if (text === savedShown || sel.identity.status === 'pending') return
