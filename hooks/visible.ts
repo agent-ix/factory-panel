@@ -10,13 +10,13 @@ import { isOnView, resetOnView } from './onview'
 import { pollRelay } from './relay'
 import { isDue, markStale, track } from './schedule'
 import type { SourceId } from './schedule'
-import { factoryDir, getSelection, refreshSelection } from './selection'
+import { factoryDir, getSelection, refreshProgram, refreshSelection } from './selection'
 import { guarded, writeWhole } from './shared'
 import type { Options } from './shared'
 import { pollRetro, pollTeam } from './team'
 import { pollLanes } from './worklane'
 import { pollEvents, pollProjects, pollTickets, pollWork } from './workview'
-import { pollFocus, readChoices } from './focus'
+import { pollScope } from './scope'
 import { VIEW_SPECS } from './views'
 import type { ViewId } from './views'
 
@@ -40,9 +40,9 @@ export const HEARTBEAT_MS = 15 * 1000
 const PANE_SOURCES: Record<ViewId, readonly SourceId[]> = {
   // The Factory pane reads `ix-board agents` only while its chip is open (factorySources of hooks/factory.tsx).
   factory: ['selection', 'prometheus', 'herdr', 'relay'],
-  focus: ['selection', 'focus'],
+  scope: ['selection', 'program', 'scope'],
   // What more the Work pane reads depends on what is open in it (workSources of hooks/workview.tsx).
-  work: ['selection', 'work'],
+  work: ['selection', 'program', 'work'],
   // The list, and the detail of the rows the pane draws; the band's cell counts the list alone.
   escalations: ['escalations', 'escalationDetail'],
   relay: ['announcements'],
@@ -54,14 +54,14 @@ const MODULE_SOURCES: Record<ModuleId, readonly SourceId[]> = {
   local: ['prometheus'],
   agents: ['prometheus'],
   spend: ['prometheus'],
-  focus: ['focus'],
-  queue: ['focus'],
-  lead: ['focus', 'board'],
+  scope: ['program', 'scope'],
+  queue: ['program', 'scope'],
+  lead: ['program', 'scope', 'board'],
   lanes: ['board'],
   attention: ['escalations'],
   relay: ['relay'],
   team: ['team'],
-  work: ['focus', 'work', 'tickets'],
+  work: ['program', 'scope', 'work', 'tickets'],
 }
 
 /**
@@ -79,15 +79,15 @@ export const paneSources = (view: ViewId, isWidget = false): readonly SourceId[]
  */
 export const bandSources = (modules: readonly ModuleId[]): readonly SourceId[] => [...new Set<SourceId>(['selection', ...modules.flatMap(m => MODULE_SOURCES[m])])]
 
-/** The focus and teams the leads, lanes and retro health were read for. */
+/** The scope and teams the leads, lanes and retro health were read for. */
 let lastScope: string | undefined
 
-/** Re-reads who the session is and what it chose; a changed focus or teams value makes what was read for it stale. */
-async function readScope($: EngineInterface): Promise<boolean> {
-  await refreshSelection($, true)
-  const now = `${getSelection().focus.value}\u0000${getSelection().teams.value.join(',')}`
+/** Re-reads who the session is, its program where asked, and what it chose; a changed scope or teams value makes what was read for it stale. */
+async function readScope($: EngineInterface, withProgram = false): Promise<boolean> {
+  await (withProgram ? refreshProgram($) : refreshSelection($, true))
+  const now = `${getSelection().scope.error ?? getSelection().scope.value}\u0000${getSelection().teams.value.join(',')}`
   // The first refresh only records the scope: the first reads already wait for it.
-  if (lastScope !== undefined && lastScope !== now) markStale('focus', 'board', 'work', 'tickets', 'projects', 'membership', 'choices', 'retro')
+  if (lastScope !== undefined && lastScope !== now) markStale('scope', 'board', 'work', 'tickets', 'projects', 'membership', 'retro')
   lastScope = now
   $.ui.invalidate('ui.render')
   return true
@@ -109,8 +109,8 @@ function readSource($: EngineInterface, options: Options, id: SourceId): Promise
       return pollDoctor($)
     case 'board':
       return pollBoard($, options)
-    case 'focus':
-      return pollFocus($)
+    case 'scope':
+      return pollScope($)
     case 'escalations':
       return pollEscalations($)
     case 'escalationDetail':
@@ -130,13 +130,14 @@ function readSource($: EngineInterface, options: Options, id: SourceId): Promise
     case 'projects':
       return pollProjects($)
     case 'membership':
-      return pollFocus($, false, false, true)
-    case 'choices':
-      return readChoices($)
+      return pollScope($, false, false, true)
     case 'retro':
       return pollRetro($)
     case 'capacity':
       return pollCapacity($, options)
+    // The program's scope, where a drawing uses it; its lookup is gated by its own interval.
+    case 'program':
+      return readScope($, true)
     // The identity lookup is part of the selection's refresh.
     case 'whoami':
       return Promise.resolve()
@@ -197,7 +198,7 @@ async function readDue($: EngineInterface, options: Options, surface: Surface, s
   }
   // Asked again after the waits, and started at once, so that two drawings do not start one read twice.
   const due = dueNow(options, sources, await $.clock.now()).filter(id => isSeen || id === 'selection')
-  // The selection is started first: the focus and the lanes wait for the scope it decides.
+  // The selection is started first: the scope and the lanes wait for the scope it decides.
   await Promise.all(due.map(id => guarded($, `${id} read`, () => readSource($, options, id))))
   await maybeWriteFile($, async session => `${await factoryDir($)}/meter-${session.replace(/[^\w.-]/g, '_')}.json`, (path, text) => writeWhole($, path, text))
 }

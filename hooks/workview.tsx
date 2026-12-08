@@ -3,20 +3,20 @@ import type { EngineInterface, On } from 'claude-code'
 
 import type { TicketsAnswer, WorkAgent, WorkBoard, WorkFeed, WorkLead, WorkMeta, WorkPicker } from '../types'
 import { CALL_TIMEOUT_MS, limited } from './board'
-import { choiceApplied, focusHeld, focusWasRead, pollFocus } from './focus'
+import { choiceApplied, scopeHeld, scopeWasRead, pollScope } from './scope'
 import { gatedBoard } from './linear'
 import { CARD_BG, ago, agoShort, errorText, failureText, pausedText, runJson, spawn } from './shared'
 import { LEAD_REUSE_MS, RELAY_TIMEOUT_MS, listLeads, readLead, twice } from './leads'
 import type { LeadRead, WorkReport } from './leads'
-import { focusTeams, statusOf, teamOf } from './band/modules'
-import { NOT_A_FOCUS, focusNotice, labelOf, namesOf, parseRef } from './focuschoice'
+import { scopeTeams, statusOf, teamOf } from './band/modules'
+import { labelOf, namesOf, parseRefs, scopeRefs } from './scopechoice'
 import { lanesHeld, pollLanes } from './worklane'
 import { markStale, track } from './schedule'
 import type { SourceId } from './schedule'
 import { ALL, getSelection, scopeKeyOf, scopeOf, selectionReady, writeChoice } from './selection'
 import type { Picked } from './selection'
 import { sourceClear, sourceFailed, sourceOk } from './sources'
-import { TICKET_ID, activeIds, boardNotes, composeWork, focusCounts, focusEvents, focusFilter, foldFeed, foldTurns, flagOf, readsCurrent, barCells, BAR_CELLS, singlesOf, holdTickets, isOldReport, issuesOf, lastOfEvents, readBoards, recentOf, recentRows, ticketIds, unknownOf } from './work'
+import { TICKET_ID, activeIds, boardNotes, composeWork, scopeCounts, scopeEvents, scopeFilter, foldFeed, foldTurns, flagOf, readsCurrent, barCells, BAR_CELLS, singlesOf, holdTickets, isOldReport, issuesOf, lastOfEvents, readBoards, recentOf, recentRows, ticketIds, unknownOf } from './work'
 import type { RecentEntry, TicketState, WorkTicket } from './work'
 import type { Options } from './shared'
 
@@ -24,8 +24,8 @@ import type { Options } from './shared'
 // for each host: a bar of its tickets by state, how many, and its alerts. A host opens to the same line for each lead,
 // and a lead to its tickets under their Linear projects. The closed lines read the leads' work reports and events from
 // the relay, the lanes' states from Prometheus and one `ix-board issues` of every reported ticket, which the sessions
-// share. Project names are read when a lead is opened, Recent's focus status when Recent is opened, and the focus
-// choices when their list is opened. A chosen focus needs its focus status to say which tickets are its own.
+// share. Project names are read when a lead is opened, Recent's scope status when Recent is opened, and the scope
+// choices when their list is opened. A chosen scope needs its scope status to say which tickets are its own.
 
 const PANE = 'work'
 const TITLE = 'Work'
@@ -49,7 +49,7 @@ const EMPTY_FEED: WorkFeed = { events: [], phase: {}, error: null }
 const workFeed = atom({ plugin: 'factory-panel', key: 'workFeed' } as const, EMPTY_FEED, { shape: 'workFeed-1' })
 const workAll = atom({ plugin: 'factory-panel', key: 'workAll' } as const, false)
 const workWarnings = atom({ plugin: 'factory-panel', key: 'workWarnings' } as const, false)
-/** The choice open under the header, and the focus names it offers. */
+/** The choice open under the header, and the scope names it offers. */
 const workPicker = atom({ plugin: 'factory-panel', key: 'workPicker' } as const, { open: null, error: null } as WorkPicker, { shape: 'workPicker-2' })
 /**
  * What is open, remembered for the session: `host:<host>`, `lead:<address>`, `old:<host>`, `silent:<host>`,
@@ -68,12 +68,13 @@ const agentsOf = (report: WorkReport): WorkAgent[] =>
 
 const leadOf = (address: string, report: WorkReport): Omit<WorkLead, 'error' | 'readAt'> => {
   const agents = agentsOf(report)
-  const times = [...agents.map(a => a.reportedAt), report.focus?.reported_at_ms, report.scope?.reported_at_ms].filter((t): t is number => typeof t === 'number')
-  return { address: report.binding?.address ?? address, status: statusOf(report.agents), reportedAt: times.length === 0 ? null : Math.max(...times), agents, focus: focusOf(report) }
+  const times = [...agents.map(a => a.reportedAt), report.scope?.set_at_ms].filter((t): t is number => typeof t === 'number')
+  return { address: report.binding?.address ?? address, status: statusOf(report.agents), reportedAt: times.length === 0 ? null : Math.max(...times), agents, scope: laneScopeOf(report) }
 }
 
-const focusOf = ({ focus }: WorkReport): WorkLead['focus'] =>
-  focus ? { summary: focus.summary ?? '', tickets: (focus.tickets ?? []).filter(t => typeof t === 'string' && t !== ''), at: typeof focus.reported_at_ms === 'number' ? focus.reported_at_ms : null } : null
+/** The lane's scope: its description, its ticket refs in order and when it was set. */
+const laneScopeOf = ({ scope }: WorkReport): WorkLead['scope'] =>
+  scope ? { description: scope.description ?? '', tickets: scopeRefs(scope.refs).filter(r => r.kind === 'ticket').map(r => r.id), at: typeof scope.set_at_ms === 'number' ? scope.set_at_ms : null } : null
 
 /**
  * The leads to draw while `reads` come in: one not yet answered keeps what was drawn of it, one that has reported
@@ -86,7 +87,7 @@ function leadsOf(addresses: readonly string[], reads: ReadonlyMap<string, LeadRe
     if (read === undefined || (read.pending === true && read.report === undefined)) return drawn.filter(l => l.address === address)
     if (read.report) return [{ ...leadOf(address, read.report), error: read.error, readAt: read.at }]
     // A report of nothing is a report too: such a lead that stops answering is old, and one never read has no age.
-    return read.error === null ? [] : [{ address, status: 'unknown', reportedAt: null, agents: [], focus: null, error: read.error, readAt: read.at }]
+    return read.error === null ? [] : [{ address, status: 'unknown', reportedAt: null, agents: [], scope: null, error: read.error, readAt: read.at }]
   })
 }
 
@@ -185,10 +186,11 @@ const isOldLead = (l: { readAt: number | null; reportedAt: number | null }, now:
 
 /** What the Work pane reads for what is now open and chosen in it (hooks/visible.ts). */
 export async function workSources($: EngineInterface, isWidget: boolean): Promise<SourceId[]> {
-  // A chosen focus needs its tickets' membership for every count.
-  const isFiltered = parseRef(getSelection().focus.value) !== null
+  // A chosen scope needs its tickets' membership for every count.
+  const sel = getSelection()
+  const isFiltered = sel.scope.error === null && parseRefs(sel.scope.value) !== null
   if (isWidget) return ['selection', 'work', ...(isFiltered ? (['membership', 'tickets'] as const) : [])]
-  const [leads, opened, picker] = await Promise.all([read($, workLeads), read($, workOpen), read($, workPicker)])
+  const [leads, opened] = await Promise.all([read($, workLeads), read($, workOpen)])
   const isLeadOpen = openLeads(leads, opened, await $.clock.now()).length > 0
   return [
     'selection',
@@ -199,8 +201,7 @@ export async function workSources($: EngineInterface, isWidget: boolean): Promis
     'events',
     ...(isFiltered ? (['membership'] as const) : []),
     ...(isLeadOpen ? (['projects'] as const) : []),
-    ...(opened.includes('recent') ? (['focus'] as const) : []),
-    ...(picker.open === 'focus' ? (['choices'] as const) : []),
+    ...(opened.includes('recent') ? (['scope'] as const) : []),
   ]
 }
 
@@ -225,7 +226,7 @@ export function pollTickets($: EngineInterface): Promise<boolean> {
       sourceClear('ix-board issues')
       return true
     }
-    const teams = focusTeams(scopeOf(getSelection()))
+    const teams = scopeTeams(scopeOf(getSelection()))
     const now = await $.clock.now()
     const got = await gatedBoard($, `tickets:${teams === null ? '*' : teams.join(',').toLowerCase()}`, () => limited(() => runIssues($, wanted)), {
       outdated: (answer: TicketsAnswer) => answer.shape !== TICKETS_SHAPE || now - answer.at >= TICKETS_AGAIN_MS,
@@ -289,7 +290,7 @@ async function refreshWork($: EngineInterface, reuseMs: number): Promise<boolean
   await update($, workMeta, m => ({ ...m, busy: true }))
   try {
     await selectionReady()
-    const teams = focusTeams(scopeOf(getSelection()))
+    const teams = scopeTeams(scopeOf(getSelection()))
     let addresses: string[]
     let known: string[]
     try {
@@ -396,7 +397,7 @@ export function toggledTeams(selected: readonly string[], team: string): string[
   return next.length === 0 ? [ALL] : next
 }
 
-/** Saves a choice to the user's choices file, as `/factory teams` and `/factory focus` do, and reads for it. */
+/** Saves a choice to the user's choices file, as `/factory teams` does, and reads for it. */
 async function choose($: EngineInterface, change: (c: Picked) => Picked): Promise<void> {
   try {
     await writeChoice($, change)
@@ -408,9 +409,7 @@ async function choose($: EngineInterface, change: (c: Picked) => Picked): Promis
 }
 
 /** Opens a choice under the header, or closes it. */
-async function openPicker($: EngineInterface, which: 'teams' | 'focus'): Promise<void> {
-  // The focus choices are read when their list is opened.
-  if (which === 'focus') markStale('choices')
+async function openPicker($: EngineInterface, which: 'teams'): Promise<void> {
   await update($, workPicker, p => ({ open: p.open === which ? null : which, error: null }))
 }
 
@@ -432,8 +431,8 @@ async function refresh($: EngineInterface, options: Options): Promise<void> {
       if (s === 'events') await pollEvents($)
       if (s === 'tickets') await pollTickets($)
       if (s === 'workLanes') await pollLanes($, options)
-      if (s === 'membership') await pollFocus($, true, true, true)
-      if (s === 'focus') await pollFocus($, true)
+      if (s === 'membership') await pollScope($, true, true, true)
+      if (s === 'scope') await pollScope($, true)
     }),
   )
 }
@@ -442,19 +441,19 @@ export function registerWork(on: On, config: Options): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const els = $.ui.resolve(e)
     const { Box, Text, Button } = els
-    const [leads, last, meta, feed, boards, opened, all, warnOpen, isFocusRead] = await Promise.all([read($, workLeads), read($, workLast), read($, workMeta), read($, workFeed), readBoards($), read($, workOpen), read($, workAll), read($, workWarnings), focusWasRead($)])
-    const [picker, focusNow, lanes, projects, nameError] = await Promise.all([read($, workPicker), focusHeld($), lanesHeld($), read($, workProjects), read($, workNameError)])
+    const [leads, last, meta, feed, boards, opened, all, warnOpen, isScopeRead] = await Promise.all([read($, workLeads), read($, workLast), read($, workMeta), read($, workFeed), readBoards($), read($, workOpen), read($, workAll), read($, workWarnings), scopeWasRead($)])
+    const [picker, heldNow, lanes, projects, nameError] = await Promise.all([read($, workPicker), scopeHeld($), lanesHeld($), read($, workProjects), read($, workNameError)])
     const ticketsError = boards.find(b => b.ticketsOnly === true)?.error ?? null
     const sel = getSelection()
     const scope = scopeOf(sel)
-    const filter = focusFilter(scope.focus, scopeKeyOf(scope), focusNow.meta, focusNow.focuses, boards)
+    const filter = scopeFilter(scope, scopeKeyOf(scope), heldNow.meta, heldNow.cards, boards)
     const now = await $.clock.now()
     const width = Math.max(30, e.props.bodyColumns ?? 60)
     const view = composeWork(leads, last, boards, filter)
-    const counts = focusCounts(leads, boards, now, true, meta.listed, filter)
+    const counts = scopeCounts(leads, boards, now, true, meta.listed, filter)
     const singles = singlesOf(boards)
     const isCurrent = readsCurrent(boards.find(b => b.ticketsOnly === true), feed, now)
-    // Under a focus, a lead that was read and holds nothing of it, nor anything that may be of it, is folded away.
+    // Under a scope, a lead that was read and holds nothing of it, nor anything that may be of it, is folded away.
     const isOutside = (l: (typeof view.leads)[number]) => filter.kind === 'named' && l.readAt !== null && l.error === null && l.tickets.length + l.unplaced.length === 0
     const notes = boardNotes(boards, now)
     const oldAge = notes.oldAt === null ? null : agoShort(notes.oldAt, now)
@@ -475,7 +474,7 @@ export function registerWork(on: On, config: Options): void {
       const alerts = [failed > 0 ? `▲ ${failed}` : '', old > 0 ? `⏱ ${old}` : ''].filter(Boolean).map(t => ` · ${t}`).join('')
       return (
         <Box flexDirection="row" gap={1}>
-          <Text weight="semibold">{unknown ?? `${plural(view.leads.filter(l => !isOutside(l)).length, 'lead')} · ${running.size} active · ${tickets}${alerts}${filter.kind === 'unread' ? ' · focus not read' : ''}`}</Text>
+          <Text weight="semibold">{unknown ?? `${plural(view.leads.filter(l => !isOutside(l)).length, 'lead')} · ${running.size} active · ${tickets}${alerts}${filter.kind === 'unread' ? ' · scope not read' : ''}`}</Text>
         </Box>
       )
     }
@@ -569,8 +568,8 @@ export function registerWork(on: On, config: Options): void {
             </Box>
           ))}
           {isShown && unread > 0 && <Text dimColor wrap="wrap">{`    ? ${plural(unread, 'ticket')} with no state: ${ticketsError ?? 'ix-board has not said'}`}</Text>}
-          {isShown && l.readAt !== null && every.length === 0 && <Text dimColor>{l.outside > 0 ? '    no ticket in this focus' : '    no ticket reported'}</Text>}
-          {isShown && every.length === 0 && l.summary !== '' && <Text dimColor wrap="truncate-end">{`    focus: ${l.summary}`}</Text>}
+          {isShown && l.readAt !== null && every.length === 0 && <Text dimColor>{l.outside > 0 ? '    no ticket in this scope' : '    no ticket reported'}</Text>}
+          {isShown && every.length === 0 && l.summary !== '' && <Text dimColor wrap="truncate-end">{`    scope: ${l.summary}`}</Text>}
           {isShown && l.unplaced.length > 0 && <Box flexDirection="row" paddingLeft={3}>{fold(`unplaced-${l.address}`, `${plural(l.unplaced.length, 'ticket')} with unknown project`)}</Box>}
           {isShown && isOpen(`unplaced-${l.address}`) && l.unplaced.map(ticket)}
         </Box>
@@ -586,7 +585,7 @@ export function registerWork(on: On, config: Options): void {
       const oldLeads = inside.filter(l => isOldLead({ readAt: l.readAt, reportedAt: l.at }, now))
       const fresh = inside.filter(l => !oldLeads.includes(l))
       const shown = inside.map(l => alertsOf(l)[0]?.text ?? '')
-      // Every stuck lead of the host, whatever its row shows first, those folded away under a focus among them.
+      // Every stuck lead of the host, whatever its row shows first, those folded away under a scope among them.
       const stuck = mine.filter(l => alertsOf(l).some(a => a.text.startsWith('⚠'))).length
       const late = shown.filter(t => t.startsWith('⏱')).length
       const unread = shown.filter(t => t.startsWith('▲')).length
@@ -606,8 +605,8 @@ export function registerWork(on: On, config: Options): void {
           {isOpen(key) && isOpen(`old:${host}`) && oldLeads.map(leadBlock)}
           {isOpen(key) && outside.length > 0 && (
             <Box flexDirection="column" paddingLeft={2}>
-              <Box flexDirection="row">{fold(`outside:${host}`, `${plural(outside.length, 'lead')} with nothing in this focus`)}</Box>
-              {isOpen(`outside:${host}`) && outside.map(l => <Text key={`outside-${l.address}`} dimColor wrap="truncate-end">{`   ${l.address} · ${l.outside === 0 ? 'no ticket reported' : `${plural(l.outside, 'ticket')} outside the focus`}`}</Text>)}
+              <Box flexDirection="row">{fold(`outside:${host}`, `${plural(outside.length, 'lead')} with nothing in this scope`)}</Box>
+              {isOpen(`outside:${host}`) && outside.map(l => <Text key={`outside-${l.address}`} dimColor wrap="truncate-end">{`   ${l.address} · ${l.outside === 0 ? 'no ticket reported' : `${plural(l.outside, 'ticket')} outside the scope`}`}</Text>)}
             </Box>
           )}
           {isOpen(key) && silent.length > 0 && (
@@ -620,11 +619,11 @@ export function registerWork(on: On, config: Options): void {
       )
     }
 
-    const events = focusEvents(feed.events, filter, focusTeams(scope))
-    const rows = recentRows(recentOf(view.activity, events.events, all, focusTeams(scope)), RECENT_ROWS)
+    const events = scopeEvents(feed.events, filter, scopeTeams(scope))
+    const rows = recentRows(recentOf(view.activity, events.events, all, scopeTeams(scope)), RECENT_ROWS)
     // Why ix-board's part of Recent is not there; the relay's events show without it.
-    const focuses = boards.filter(b => b.ticketsOnly !== true)
-    const none = focuses.some(b => b.error) ? 'ix-board’s focus status could not be read.' : isFocusRead && focuses.length === 0 ? 'No focus names a project or ticket, so there is no focus status to read merges from.' : 'Waiting for ix-board’s focus status…'
+    const cards = boards.filter(b => b.ticketsOnly !== true)
+    const none = cards.some(b => b.error) ? 'ix-board’s scope status could not be read.' : isScopeRead && cards.length === 0 ? 'No scope names a project or ticket, so there is no scope status to read merges from.' : 'Waiting for ix-board’s scope status…'
     const missing = !view.hasBoard ? none : view.activity === null ? 'needs ix-board ≥0.9.0' : null
     const isRecent = isOpen('recent')
     const nothing = oldAge !== null ? 'Nothing merged in that answer.' : all ? 'Nothing happened lately.' : 'Nothing merged lately.'
@@ -647,28 +646,15 @@ export function registerWork(on: On, config: Options): void {
     )
 
     const warnings = [...[meta.error, feed.error].flatMap(e => (e === null ? [] : e.split(' · '))), ...[...new Set([...notes.errors, ...(nameError === null ? [] : [nameError])])].map(e => `ix-board: ${e}`)]
-    const isHeld = focusNow.meta.heldFor === scopeKeyOf(scope)
-    const notice = isHeld ? focusNotice(focusNow.meta.chosen) : null
-    // A stored value that is no focus was said when the files were read.
-    const ignored = scope.focus === ALL ? sel.notes.filter(n => n.includes(NOT_A_FOCUS)) : []
-    const filterNotes = [...ignored, ...(notice === null ? [] : [notice]), ...(filter.kind === 'unread' ? [filter.why] : [])]
-    const teams = focusTeams(scope) ?? []
+    const isHeld = heldNow.meta.heldFor === scopeKeyOf(scope)
+    const filterNotes = [...(sel.scope.error === null ? [] : [sel.scope.error]), ...(filter.kind === 'unread' ? [filter.why] : [])]
+    const teams = scopeTeams(scope) ?? []
     const isOn = (value: boolean) => (value ? '✓ ' : '  ')
     const known = [...teams, ...meta.teams].filter((t, i, list) => list.findIndex(o => o.toLowerCase() === t.toLowerCase()) === i).sort((a, b) => a.localeCompare(b))
-    // A choice that is no focus is all.
-    const chosen = isHeld && focusNow.meta.chosen?.value === scope.focus ? focusNow.meta.chosen : undefined
-    const focus = chosen !== undefined && !chosen.known ? ALL : scope.focus
-    const offered = focusNow.meta.options
-    // The chosen focus is listed although no lead of these teams reports it.
-    const extra = focus === ALL || (offered ?? []).some(o => o.value === focus) ? [] : [{ value: focus, kind: parseRef(focus)?.kind ?? 'project', name: chosen?.name ?? null }]
-    const listed = [...(offered ?? []), ...extra]
-    const nameOf = (value: string) => labelOf(value, listed.find(o => o.value === value)?.name)
-    const focusName = focus === ALL ? ALL : nameOf(focus)
-    const choices = [
-      { value: ALL, label: ALL },
-      // An initiative and a project of one name are told apart.
-      ...listed.map(o => ({ value: o.value, label: listed.filter(p => nameOf(p.value) === nameOf(o.value)).length > 1 ? `${nameOf(o.value)} (${o.kind})` : nameOf(o.value) })),
-    ]
+    // Only `/factory scope` chooses the scope: the header names it.
+    const shownRefs = sel.scope.error === null ? parseRefs(sel.scope.value) : null
+    const chosenName = isHeld && heldNow.meta.chosen?.value === sel.scope.value ? heldNow.meta.chosen.name : null
+    const scopeName = sel.scope.error !== null ? 'unusable' : shownRefs === null ? 'all' : (chosenName ?? shownRefs.map(r => labelOf(`${r.kind}:${r.id}`, sel.scope.labels[`${r.kind}:${r.id}`])).join(', '))
     const pickTeam = (t: string) => () => void choose($, c => ({ ...c, teams: toggledTeams(teams, t) }))
     const options =
       picker.open === 'teams' ? (
@@ -678,14 +664,6 @@ export function registerWork(on: On, config: Options): void {
             <Button key={`team-option-${t}`} plain label={`${isOn(teams.some(o => o.toLowerCase() === t.toLowerCase()))}${t}`} onPress={pickTeam(t)} />
           ))}
         </Box>
-      ) : picker.open === 'focus' ? (
-        <Box key="focus-picker" flexDirection="column" paddingLeft={2}>
-          {choices.map(o => (
-            <Button key={`focus-option-${o.value}`} plain label={`${isOn(o.value === focus)}${o.label}`} onPress={() => void choose($, c => ({ ...c, focus: o.value })).then(() => update($, workPicker, p => ({ ...p, open: null })))} />
-          ))}
-          {offered === undefined && <Text dimColor size="caption">not read yet</Text>}
-          {offered?.length === 0 && <Text dimColor size="caption">no lead reports an initiative or project</Text>}
-        </Box>
       ) : null
 
     return (
@@ -694,7 +672,7 @@ export function registerWork(on: On, config: Options): void {
           <Box flexDirection="row" gap={1} alignItems="center">
             <Text weight="semibold" size="heading">Work</Text>
             <Button key="teams-choice" plain label={`Teams: ${teamsText(teams)} ▾`} onPress={() => void openPicker($, 'teams')} />
-            <Button key="focus-choice" plain label={`Focus: ${clip(focusName, VALUE_CELLS)} ▾`} onPress={() => void openPicker($, 'focus')} />
+            <Text key="scope-name" dimColor>{`Scope: ${clip(scopeName, VALUE_CELLS)}`}</Text>
           </Box>
           <Button key="refresh" plain label="↻" hotkey="r" onPress={() => void refresh($, config)} />
         </Box>

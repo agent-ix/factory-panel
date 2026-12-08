@@ -7,7 +7,7 @@ import { LEAD_FOLDS, openWork } from './open'
 import { CLASSIC, FP, drawBand, out, report, startSession, world } from './world'
 import type { Run, World } from './world'
 
-// Tests for the reads of the leads' work reports (FR-030), which the Focus and the Work view share.
+// Tests for the reads of the leads' work reports (FR-030), which the Scope and the Work view share.
 
 const NOW = Date.UTC(2026, 10, 24, 12, 0)
 const SEC = 1000
@@ -20,7 +20,7 @@ type $t = Parameters<TestBody>[0]
 const PANE = { plugin: 'factory-panel', component: 'Pane', requestId: 'work', props: { title: 'Work', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 80 }, view: {} } } as const
 
 const leadReport = (address: string, ticket: string) => {
-  const r = report(address, `focus of ${address}`)
+  const r = report(address, `scope of ${address}`)
   return { ...r, agents: r.agents.map(a => ({ ...a, ticket, reported_at_ms: NOW - 5 * MIN })) }
 }
 const addressOf = (argv: string[]): string | null => (argv[0] === 'agent-msg' && argv[1] === 'work' && argv[2] === '--lead' ? argv[3]! : null)
@@ -76,20 +76,20 @@ test('at most eight lead reports are read at once, and every lead is read', asyn
   await startSession($)
   // Both views at once ask for the same leads.
   const work = await mount($)
-  const focus = await mount($, 'focus')
+  const scopeUi = await mount($, 'scope')
   await w.clock!.advance(30 * SEC)
   expect(most).toBe(8)
   expect(addresses.map(a => asked(w, a))).toEqual(addresses.map(() => 1))
   expect((await lines(work)).filter(l => /^ QSL-/.test(l))).toHaveLength(30)
   await work.unmount()
-  await focus.unmount()
+  await scopeUi.unmount()
 })
 
-test('the Focus and the Work view share one read of each lead, and the refresh key reads anew', async ($, on) => {
+test('the Scope and the Work view share one read of each lead, and the refresh key reads anew', async ($, on) => {
   trace("FR-030-AC-3")
   const w = leadsWorld(on, [NEAR, FAR])
   await startSession($)
-  const focus = await mount($, 'focus')
+  const scopeUi = await mount($, 'scope')
   await w.clock!.advance(SEC)
   expect([asked(w, NEAR), asked(w, FAR)]).toEqual([1, 1])
   // Ten seconds later the Work view is answered from the same reports.
@@ -105,7 +105,7 @@ test('the Focus and the Work view share one read of each lead, and the refresh k
   await w.clock!.advance(2 * MIN)
   expect(asked(w, NEAR)).toBeGreaterThan(2)
   await work.unmount()
-  await focus.unmount()
+  await scopeUi.unmount()
 })
 
 for (const [name, failure] of [
@@ -183,7 +183,7 @@ test('a lead that cannot be read now is drawn as last read, marked old, until it
   trace("FR-030-AC-6")
   let isDown = false
   const w = leadsWorld(on, [NEAR, FAR], address => (isDown && address === FAR ? out('', 1, 'agent-msg: machine terra is unreachable') : undefined))
-  w.files.set(`${FP}/features/default.json`, JSON.stringify({ modules: ['work'] }))
+  w.files.set(`${FP}/choices/default.json`, JSON.stringify({ modules: ['work'] }))
   await startSession($)
   const ui = await mount($)
   await w.clock!.advance(SEC)
@@ -208,17 +208,17 @@ test('a lead that cannot be read now is drawn as last read, marked old, until it
   await again.unmount()
 })
 
-test('the Focus view keeps a lead it cannot read now, with a note of when its report was read', async ($, on) => {
+test('the Scope view keeps a lead it cannot read now, with a note of when its report was read', async ($, on) => {
   trace("FR-030-AC-6")
   let isDown = false
   const w = leadsWorld(on, [NEAR], () => (isDown ? out('', 1, 'agent-msg: machine terra is unreachable') : undefined))
   await startSession($)
-  const ui = await mount($, 'focus')
+  const ui = await mount($, 'scope')
   await w.clock!.advance(SEC)
   isDown = true
-  // The Focus view reads a lead's report again once it is 10 minutes old (FR-030).
+  // The Scope view reads a lead's report again once it is 10 minutes old (FR-030).
   await w.clock!.advance(10 * MIN + SEC)
-  expect((await lines(ui)).join('\n')).toMatch(/focus of draco:QSL:arch/)
+  expect((await lines(ui)).join('\n')).toMatch(/scope of draco:QSL:arch/)
   const shown = await $.command.run({ command: 'factory', args: 'show' } as never)
   expect((shown as { text: string }).text).toMatch(/work report not read, as read \d+m ago/)
   await ui.unmount()
@@ -282,24 +282,24 @@ test('where the leads were never listed the Work view says they could not be rea
   await ui.unmount()
 })
 
-test('the first Focus drawing does not wait for a slow lead, which is drawn when it answers', async ($, on) => {
+test('the first Scope drawing does not wait for a slow lead, which is drawn when it answers', async ($, on) => {
   trace("FR-030-AC-11")
   const w = leadsWorld(on, [NEAR, FAR], address => (address === FAR ? w.clock!.sleep(15 * SEC).then(() => out(JSON.stringify(leadReport(address, 'QSL-2')))) : undefined))
   await startSession($)
-  const focus = await mount($, 'focus')
+  const scopeUi = await mount($, 'scope')
   await w.clock!.advance(4 * SEC)
-  expect((await lines(focus)).join('\n')).toMatch(/Reading coordinators/)
+  expect((await lines(scopeUi)).join('\n')).toMatch(/Reading the scope…/)
   await w.clock!.advance(2 * SEC)
-  const early = (await lines(focus)).join('\n')
-  expect(early).toContain(`focus of ${NEAR}`)
-  expect(early).not.toContain(`focus of ${FAR}`)
-  expect(await focus.find({ key: 'warnings-toggle' })).toBeUndefined()
+  const early = (await lines(scopeUi)).join('\n')
+  expect(early).toContain(`scope of ${NEAR}`)
+  expect(early).not.toContain(`scope of ${FAR}`)
+  expect(await scopeUi.find({ key: 'warnings-toggle' })).toBeUndefined()
   await w.clock!.advance(10 * SEC)
-  const late = (await lines(focus)).join('\n')
-  expect(late).toContain(`focus of ${NEAR}`)
-  expect(late).toContain(`focus of ${FAR}`)
+  const late = (await lines(scopeUi)).join('\n')
+  expect(late).toContain(`scope of ${NEAR}`)
+  expect(late).toContain(`scope of ${FAR}`)
   expect([asked(w, NEAR), asked(w, FAR)]).toEqual([1, 1])
-  await focus.unmount()
+  await scopeUi.unmount()
 })
 
 test('a lead is drawn as soon as it answers, and review events are read while another lead is still out', async ($, on) => {

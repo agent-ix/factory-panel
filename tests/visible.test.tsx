@@ -14,9 +14,9 @@ const MIN = 60 * SEC
 const LEAD = 'draco:QSL:code'
 
 /** Every read the mod makes, by the source behind it. */
-type Reads = { prometheus: number; herdr: number; doctor: number; board: number; focus: number; escalations: number; announcements: number; team: number; events: number; retro: number; capacity: number; whoami: number; tickets: number }
+type Reads = { prometheus: number; herdr: number; doctor: number; board: number; scope: number; escalations: number; announcements: number; team: number; events: number; retro: number; capacity: number; whoami: number; program: number; tickets: number }
 
-const VIEWS = ['factory', 'focus', 'work', 'escalations', 'relay', 'team'] as const
+const VIEWS = ['factory', 'scope', 'work', 'escalations', 'relay', 'team'] as const
 type View = (typeof VIEWS)[number]
 
 /** A world with a clock, a lead to read and every fetch recorded by what asked for it. */
@@ -40,7 +40,7 @@ function watched(on: Parameters<TestBody>[1]) {
     herdr: count(l => l === 'herdr api snapshot'),
     doctor: count(l => l === 'agent-msg doctor --json'),
     board: count(l => l.startsWith('ix-board --json agents')),
-    focus: count(l => l.startsWith('agent-msg work --lead')),
+    scope: count(l => l.startsWith('agent-msg work --lead')),
     escalations: count(l => l === 'agent-msg escalations'),
     announcements: count(l => l.startsWith('agent-msg log')),
     team: fetched.filter(u => u.endsWith('/api/v1/query_range')).length,
@@ -50,12 +50,13 @@ function watched(on: Parameters<TestBody>[1]) {
     capacity: count(l => l.startsWith('ix-board --json fleet')) + fleet.length,
     tickets: count(l => l.startsWith('ix-board --json issues')),
     whoami: count(l => l === 'agent-msg whoami'),
+    program: count(l => l === 'ix-board --json program show'),
   })
   return { w, reads }
 }
 
 /** The sources that have been read since `before`. */
-const since = (before: Reads, now: Reads): string[] => (Object.keys(now) as (keyof Reads)[]).filter(k => k !== 'whoami' && now[k] > before[k])
+const since = (before: Reads, now: Reads): string[] => (Object.keys(now) as (keyof Reads)[]).filter(k => k !== 'whoami' && k !== 'program' && now[k] > before[k])
 
 const paneOf = (view: View, placement: 'dock' | 'widget' = 'dock') =>
   ({ plugin: 'factory-panel', surface: 'terminal', component: 'Pane', requestId: view, props: { title: view, isFocused: false, bodyColumns: 90, placement, scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as const
@@ -65,7 +66,7 @@ const openPane = ($: Parameters<TestBody>[0], view: View, placement: 'dock' | 'w
 const openBand = ($: Parameters<TestBody>[0], props: Record<string, unknown> = {}, viewport = CLASSIC) =>
   $.ui.mount({ plugin: 'factory-panel', surface: 'terminal', component: 'AbovePrompt', props: { ...(BAND_PROPS as object), ...props }, viewport } as never)
 
-const declare = (w: World, modules: string[]) => void w.files.set(`${FP}/features/default.json`, JSON.stringify({ modules }))
+const declare = (w: World, modules: string[]) => void w.files.set(`${FP}/choices/default.json`, JSON.stringify({ modules }))
 
 /** Moves the clock on; every wait on the way comes due in order. */
 const pass = (w: World, ms: number): Promise<void> => w.clock!.advance(ms)
@@ -75,9 +76,9 @@ test('with nothing on screen no source is read, however long the session runs', 
   const { w, reads } = watched(on)
   await startSession($)
   await pass(w, 20 * MIN)
-  expect(since({ ...reads(), prometheus: 0, herdr: 0, doctor: 0, board: 0, focus: 0, escalations: 0, announcements: 0, team: 0, events: 0, retro: 0, capacity: 0 }, reads())).toEqual([])
+  expect(since({ ...reads(), prometheus: 0, herdr: 0, doctor: 0, board: 0, scope: 0, escalations: 0, announcements: 0, team: 0, events: 0, retro: 0, capacity: 0 }, reads())).toEqual([])
   expect(w.ran.filter(l => l.startsWith('agent-msg who') && l !== 'agent-msg whoami')).toEqual([])
-  expect(w.ran.filter(l => l.startsWith('ix-board'))).toEqual([])
+  expect(w.ran.filter(l => l.startsWith('ix-board') && l !== 'ix-board --json program show')).toEqual([])
 })
 
 test('a session with nobody at it reads nothing and does not ask who it is', async ($, on) => {
@@ -91,10 +92,10 @@ test('a session with nobody at it reads nothing and does not ask who it is', asy
 const DRAWS: Record<View, string[]> = {
   // ix-board agents only once its chip is opened.
   factory: ['prometheus', 'herdr', 'doctor'],
-  focus: ['focus'],
+  scope: ['scope'],
   // Closed, the Work pane reads the leads' reports and events, their lanes' states (a fleet series, counted as
   // capacity) and the one read of the reported tickets.
-  work: ['focus', 'events', 'capacity', 'tickets'],
+  work: ['scope', 'events', 'capacity', 'tickets'],
   escalations: ['escalations'],
   relay: ['announcements'],
   team: ['team', 'retro', 'capacity'],
@@ -141,14 +142,14 @@ test('the Team widget reads its series and the retro delta, and no capacity', { 
 const BANDS: [string[], string[]][] = [
   [['local'], ['prometheus']],
   [['health', 'agents', 'spend'], ['prometheus']],
-  [['focus', 'queue'], ['focus']],
+  [['scope', 'queue'], ['scope']],
   [['lanes'], ['board']],
-  [['lead'], ['board', 'focus']],
+  [['lead'], ['board', 'scope']],
   [['attention'], ['escalations']],
   [['relay'], ['doctor']],
   [['team'], ['team']],
   // The leads' work reports, which the Focus view reads with the same command; the events are the Work pane's alone.
-  [['work'], ['focus', 'tickets']],
+  [['work'], ['scope', 'tickets']],
 ]
 
 for (const [modules, expected] of BANDS) {
@@ -167,7 +168,7 @@ for (const [modules, expected] of BANDS) {
 }
 
 for (const [state, listed] of [
-  ['behind another tab', SHOWN.map(p => ({ ...p, isShown: p.id === 'focus' }))],
+  ['behind another tab', SHOWN.map(p => ({ ...p, isShown: p.id === 'scope' }))],
   ['waiting for a wider terminal', SHOWN.map(p => ({ ...p, isPlaced: false }))],
   ['closed', []],
 ] as const) {
@@ -389,7 +390,7 @@ test('a relay that cannot say who the session is is asked less and less often, a
   await ui.unmount()
 })
 
-test('a changed focus choice reads the leads and lanes again at the next drawing', async ($, on) => {
+test('a changed teams choice reads the lanes again at the next drawing', async ($, on) => {
   trace("FR-027-AC-15")
   const { w, reads } = watched(on)
   await startSession($)
@@ -397,7 +398,7 @@ test('a changed focus choice reads the leads and lanes again at the next drawing
   await pass(w, 2 * SEC)
   const before = reads()
   expect(before.board).toBe(1)
-  w.files.set(`${FP}/features/draco_QSL_code.json`, JSON.stringify({ teams: ['ENG'] }))
+  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ teams: ['ENG'] }))
   // The file is read at the next refresh and the lanes with it: 37 seconds after their last read,
   // whose interval is 60.
   await pass(w, 35 * SEC)
@@ -417,11 +418,11 @@ test('a changed teams choice reads the work reports again at the next drawing', 
   await pass(w, 2 * SEC)
   const cell = async () => (await ui.findAll({ type: 'Text' })).map(t => t.text ?? '').join('')
   expect(await cell()).toMatch(/1 ticket /)
-  w.files.set(`${FP}/features/draco_QSL_code.json`, JSON.stringify({ modules: ['work'], teams: ['QSL', 'ENG'] }))
+  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ modules: ['work'], teams: ['QSL', 'ENG'] }))
   // The cell's own interval of 60 seconds is not up.
   await pass(w, 35 * SEC)
   expect(await cell()).toMatch(/2 tickets /)
-  // The focus and the work cell ask for the new lead's report once between them.
+  // The scope and the work cell ask for the new lead's report once between them.
   expect(w.ran.filter(l => l === 'agent-msg work --lead draco:ENG:code show')).toHaveLength(1)
   await ui.unmount()
 })

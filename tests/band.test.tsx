@@ -25,8 +25,8 @@ const NOW = Date.UTC(2026, 10, 24, 12, 0)
 const HOUR = 3_600_000
 
 /** A lead whose agents report these tickets. */
-const workLead = (address: string, ...tickets: string[]): WorkLead => ({ address, status: 'running', reportedAt: NOW, agents: tickets.map((ticket, i) => ({ name: `a${i}`, ticket, role: 'coder', status: 'running', reportedAt: NOW })), focus: null, error: null, readAt: NOW })
-const unreadLead = (address: string): WorkLead => ({ address, status: 'unknown', reportedAt: null, agents: [], focus: null, error: 'timed out', readAt: null })
+const workLead = (address: string, ...tickets: string[]): WorkLead => ({ address, status: 'running', reportedAt: NOW, agents: tickets.map((ticket, i) => ({ name: `a${i}`, ticket, role: 'coder', status: 'running', reportedAt: NOW })), scope: null, error: null, readAt: NOW })
+const unreadLead = (address: string): WorkLead => ({ address, status: 'unknown', reportedAt: null, agents: [], scope: null, error: 'timed out', readAt: null })
 const openPr = (number: number, status = 'open') => ({ url: `https://github.com/agent-ix/x/pull/${number}`, repo: 'agent-ix/x', number, status, draft: status === 'draft' })
 const merge = (ago: number, number: number) => ({ at: NOW - ago * HOUR, kind: 'merged' as const, identifier: `QSL-${number}`, title: 't', project: 'p', repo: 'agent-ix/x', number })
 /** Two tickets with two open PRs between them (one shared, one draft), one merged PR, and merges 1, 23 and 25 hours old. */
@@ -45,15 +45,15 @@ const snapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   machines: [machine('draco'), machine('luna', { cpuPct: 74, lastSeenSecs: 600 }), machine('titan', { lastSeenSecs: null })],
   relay: { ok: true, redis: 'ok', watchers: [], warnings: 0, deadLetters: 0, inboxWaiting: 0, checks: [] },
   board: { teams: ['QSL'], agents: [{ team: 'QSL', agent: 'hub:QSL:code', status: 'working', machine: 'draco', paneId: 'p1', title: '', lastTurnAgeSecs: 3 }, { team: 'QSL', agent: 'x', status: 'idle', machine: 'draco', paneId: 'p2', title: '', lastTurnAgeSecs: 3 }], error: null },
-  focuses: [
+  cards: [
     {
       address: 'hub:QSL:code',
       machine: 'draco',
       kind: 'claude',
       summary: 'QSL layer 4',
       status: 'working',
-      scope: { initiatives: 0, projects: 2, tickets: 0 },
-      focusReportedAt: null,
+      parts: { initiatives: 0, projects: 2, tickets: 0 },
+      setAt: null,
       fetchedAt: null,
     initiatives: [],
     loose: [row('ledger', 5, 10, 2), row('export', 5, 10, 1)],
@@ -68,9 +68,9 @@ const snapshot = (over: Partial<Snapshot> = {}): Snapshot => ({
   escalations: [],
   hiddenEscalations: [],
   localMachine: 'draco',
-  scope: { hosts: 'all', focus: 'all', teams: ['QSL'], ownTeam: 'QSL', teamsSelected: false, identity: 'detected' },
+  scope: { hosts: 'all', shown: 'all', teams: ['QSL'], ownTeam: 'QSL', teamsSelected: false, identity: 'detected' },
   teamViews: [],
-  focusesLoaded: true,
+  cardsLoaded: true,
   boardLoaded: true,
   prometheusError: null,
   relayAt: 1,
@@ -112,12 +112,12 @@ test('local shows this machine only', () => {
   expect(text(buildCells(['local'], snapshot({ localMachine: 'nowhere' })), 'local')).toBe('local —')
 })
 
-test('focus draws one bar for the whole focus, and +N when there are more', () => {
-  expect(text(buildCells(['focus'], snapshot()), 'focus')).toBe('QSL layer 4 ████░░░░ 50%'.replace('████░░░░', '████░░░░'))
+test('scope draws one bar for the whole scope, and +N when there are more', () => {
+  expect(text(buildCells(['scope'], snapshot()), 'scope')).toBe('QSL layer 4 ████░░░░ 50%'.replace('████░░░░', '████░░░░'))
   const two = snapshot()
-  const more = snapshot({ focuses: [...two.focuses, { ...two.focuses[0]!, address: 'hub:ENG:arch', summary: 'Payments' }], scope: { hosts: 'all', focus: 'all', teams: ['QSL', 'ENG'], ownTeam: 'QSL', teamsSelected: false, identity: 'detected' } })
-  expect(text(buildCells(['focus'], more), 'focus')).toMatch(/ \+1$/)
-  expect(text(buildCells(['focus'], snapshot({ scope: { hosts: 'all', focus: 'layer 4', teams: ['QSL'], ownTeam: 'QSL', teamsSelected: false, identity: 'detected' } })), 'focus')).toMatch(/50%/)
+  const more = snapshot({ cards: [...two.cards, { ...two.cards[0]!, address: 'hub:ENG:arch', summary: 'Payments' }], scope: { hosts: 'all', shown: 'all', teams: ['QSL', 'ENG'], ownTeam: 'QSL', teamsSelected: false, identity: 'detected' } })
+  expect(text(buildCells(['scope'], more), 'scope')).toMatch(/ \+1$/)
+  expect(text(buildCells(['scope'], snapshot({ scope: { hosts: 'all', shown: 'project:ledger', teams: ['QSL'], ownTeam: 'QSL', teamsSelected: false, identity: 'detected' } })), 'scope')).toMatch(/50%/)
 })
 
 test('modules with nothing to say drop out of the band', () => {
@@ -140,8 +140,8 @@ test('lead and lanes come from the board', () => {
 })
 
 test('each press target is the pane that holds the full view', () => {
-  const cells = buildCells(['health', 'focus', 'attention'], snapshot({ escalations: [{ id: 'a', status: 'waiting', ticket: '', lead: '', filed: '', machine: '', kind: '', context: '', options: [], recommendation: '', decision: '', hasDetail: false }] }))
-  expect(cells.map(c => c.pane)).toEqual(['factory', 'focus', 'escalations'])
+  const cells = buildCells(['health', 'scope', 'attention'], snapshot({ escalations: [{ id: 'a', status: 'waiting', ticket: '', lead: '', filed: '', machine: '', kind: '', context: '', options: [], recommendation: '', decision: '', hasDetail: false }] }))
+  expect(cells.map(c => c.pane)).toEqual(['factory', 'scope', 'escalations'])
 })
 
 test('local does not draw old numbers as current, and relay is quiet until it has been asked', () => {
@@ -192,9 +192,9 @@ test('every module opens the view the module-to-view map names', () => {
     lanes: 'factory',
     agents: 'factory',
     spend: 'factory',
-    focus: 'focus',
-    queue: 'focus',
-    lead: 'focus',
+    scope: 'scope',
+    queue: 'scope',
+    lead: 'scope',
     attention: 'escalations',
     relay: 'relay',
     team: 'team',
@@ -212,8 +212,8 @@ test('the work cell counts the leads’ tickets, their open and draft PRs once e
   expect(workText({ leads: [workLead('hub:QSL:code', 'QSL-2')], boards: [{ ...board(), activity: [merge(2, 5)] }] })).toBe('1 ticket · 1 PR open · 1 merged 24h')
   // One PR that closed two tickets is one merge.
   expect(workText({ boards: [{ ...board(), activity: [merge(1, 5), { ...merge(1, 5), identifier: 'QSL-50' }, { ...merge(2, 6), repo: null, number: null }] }] })).toBe('2 tickets · 2 PRs open · 2 merged 24h')
-  // A ticket only a lead's focus names is one of its tickets.
-  const naming = { ...workLead('hub:QSL:arch', 'QSL-1'), focus: { summary: 's', tickets: ['QSL-1', 'QSL-2'], at: NOW } }
+  // A ticket only a lead's scope names is one of its tickets.
+  const naming = { ...workLead('hub:QSL:arch', 'QSL-1'), scope: { description: 's', tickets: ['QSL-1', 'QSL-2'], at: NOW } }
   expect(workText({ leads: [naming] })).toBe('2 tickets · 2 PRs open · 2 merged 24h')
   // No ticket reported by any lead listed is a real zero.
   expect(workText({ leads: [], listed: 0, boards: [{ issues: [], activity: [] }] })).toBe('0 tickets · 0 PRs open · 0 merged 24h')
@@ -221,15 +221,15 @@ test('the work cell counts the leads’ tickets, their open and draft PRs once e
 
 test('the work cell reads a dash for what ix-board has not said and marks a PR count that is a lower bound', () => {
   trace("FR-009-AC-10", "FR-009-AC-17")
-  // No focus status read yet.
-  expect(workText({ boards: [] })).toBe('2 tickets · — PRs open · — merged 24h (no focus status read)')
-  expect(workText({ leads: [], listed: 0, boards: [] })).toBe('0 tickets · — PRs open · — merged 24h (no focus status read)')
-  // A focus status that has not answered, and one that failed.
+  // No scope status read yet.
+  expect(workText({ boards: [] })).toBe('2 tickets · — PRs open · — merged 24h (no scope status read)')
+  expect(workText({ leads: [], listed: 0, boards: [] })).toBe('0 tickets · — PRs open · — merged 24h (no scope status read)')
+  // A scope status that has not answered, and one that failed.
   expect(workText({ boards: [{ issues: [], activity: null, at: null }] })).toBe('2 tickets · — PRs open · — merged 24h (ix-board not read yet)')
   expect(workText({ boards: [{ issues: [], activity: null, at: null, error: 'boom' }] })).toBe('2 tickets · — PRs open · — merged 24h (ix-board could not be read)')
   // An ix-board older than 0.9.0 says neither PRs nor activity.
   expect(workText({ boards: [{ issues: [{ identifier: 'QSL-1', title: 't', state: 'Coding', prs: null }], activity: null }] })).toBe('2 tickets · — PRs open · — merged 24h (ix-board names no PRs of these tickets; merges need ix-board ≥0.9.0)')
-  // A ticket the focus status does not name: its PRs are unknown, so the count is at least this.
+  // A ticket the scope status does not name: its PRs are unknown, so the count is at least this.
   expect(workText({ leads: [workLead('hub:QSL:code', 'QSL-1', 'ENG-4')] })).toBe('2 tickets · ≥2 PRs open · 2 merged 24h')
   expect(workText({ leads: [workLead('hub:QSL:code', 'ENG-4')] })).toBe('1 ticket · — PRs open · 2 merged 24h (ix-board names no PRs of these tickets)')
 })
@@ -248,21 +248,21 @@ test('the work cell says how many leads report, counts old reports apart and say
   expect(text(buildCells(['work'], snapshot({ work: old })), 'work')).toBe('2 tickets · 2 PRs open · ≥2 merged 24h · ix-board 20h old')
   // 35 minutes is within the gate's interval.
   expect(workText({ boards: [{ ...board(), at: NOW - 35 * 60_000 }] })).toBe('2 tickets · 2 PRs open · 2 merged 24h')
-  // A focus that never answered leaves merges out, so the number is at least this.
+  // A scope status that never answered leaves merges out, so the number is at least this.
   expect(workText({ boards: [{ ...board(), at: NOW }, { issues: [], activity: null, at: null, error: 'ix-board timed out' }] })).toBe('2 tickets · 2 PRs open · ≥2 merged 24h')
   // A refresh a source error cut short keeps what was answered, so its merges are a lower bound however new.
   expect(workText({ boards: [{ ...board(), at: NOW, error: 'a project timed out' }] })).toBe('2 tickets · 2 PRs open · ≥2 merged 24h')
   // The read of single tickets gives states and PRs, and nothing of merges.
   const single = { issues: board().issues, activity: null, at: NOW, ticketsOnly: true as const }
-  expect(workText({ boards: [single] })).toBe('2 tickets · 2 PRs open · — merged 24h (no focus status read)')
+  expect(workText({ boards: [single] })).toBe('2 tickets · 2 PRs open · — merged 24h (no scope status read)')
 })
 
-test('a ticket whose agents have all finished is not counted unless the lead’s focus names it', () => {
+test('a ticket whose agents have all finished is not counted unless the lead’s scope names it', () => {
   trace("FR-028-AC-22")
   const lead = workLead('hub:QSL:code', 'QSL-1', 'QSL-2')
   const done = { ...lead, agents: lead.agents.map(a => (a.ticket === 'QSL-2' ? { ...a, status: 'done' } : a)) }
   expect(workText({ leads: [done] })).toBe('1 ticket · 2 PRs open · 2 merged 24h')
-  expect(workText({ leads: [{ ...done, focus: { summary: 's', tickets: ['QSL-2'], at: NOW } }] })).toBe('2 tickets · 2 PRs open · 2 merged 24h')
+  expect(workText({ leads: [{ ...done, scope: { description: 's', tickets: ['QSL-2'], at: NOW } }] })).toBe('2 tickets · 2 PRs open · 2 merged 24h')
 })
 
 test('where ix-board cut its activity inside the last day the merges are a lower bound', () => {
@@ -285,7 +285,7 @@ test('with a lead’s report never read the tickets and PRs are lower bounds and
   const two = { leads: [read, unreadLead('far:QSL:a'), unreadLead('far:QSL:b')], listed: 3 }
   expect(workText(two)).toBe('≥2 tickets (1/3 leads) · ≥2 PRs open · 2 merged 24h')
   expect(buildCells(['work'], snapshot({ work: workState(two) }))[0]?.alert).toBe('agent-msg work: 2 of 3 leads not read')
-  expect(workText({ leads: [workLead('hub:QSL:code'), unreadLead('far:QSL:a')], listed: 2, boards: [] })).toBe('≥0 tickets (1/2 leads) · — PRs open · — merged 24h (no focus status read)')
+  expect(workText({ leads: [workLead('hub:QSL:code'), unreadLead('far:QSL:a')], listed: 2, boards: [] })).toBe('≥0 tickets (1/2 leads) · — PRs open · — merged 24h (no scope status read)')
   // A report from an earlier read is counted: the numbers are not short, and the band says it is old.
   const old = { leads: [read, { ...workLead('far:QSL:a', 'QSL-3'), error: 'timed out', readAt: NOW - HOUR }], listed: 2 }
   expect(workText(old)).toBe('3 tickets · ≥2 PRs open · 2 merged 24h')
@@ -302,9 +302,9 @@ test('the work cell is left out until the relay has answered or failed, and says
   const unread = snapshot({ work: workState({ leads: [unreadLead('hub:QSL:code')], relayError: 'no lead could be read' }) })
   expect(text(buildCells(['work'], unread), 'work')).toBe('— tickets · — PRs open · 2 merged 24h (leads not read)')
   const never = snapshot({ work: workState({ at: null, leads: [], boards: [], relayError: 'redis down' }) })
-  expect(text(buildCells(['work'], never), 'work')).toBe('— tickets · — PRs open · — merged 24h (leads not read; no focus status read)')
-  // ix-board's trouble is the focus's warning.
-  const focuses = snapshot().focuses.map(f => ({ ...f, warnings: [{ kind: 'source' as const, name: 'ix-board', text: 'ix-board: rate limited', id: null }] }))
-  expect(buildCells(['work'], snapshot({ focuses, work: workState({ boards: [] }) }))[0]?.alert).toBe('ix-board: rate limited')
+  expect(text(buildCells(['work'], never), 'work')).toBe('— tickets · — PRs open · — merged 24h (leads not read; no scope status read)')
+  // ix-board's trouble is the scope's warning.
+  const cards = snapshot().cards.map(f => ({ ...f, warnings: [{ kind: 'source' as const, name: 'ix-board', text: 'ix-board: rate limited', id: null }] }))
+  expect(buildCells(['work'], snapshot({ cards, work: workState({ boards: [] }) }))[0]?.alert).toBe('ix-board: rate limited')
   expect(buildCells(['work'], snapshot())[0]?.alert).toBeUndefined()
 })

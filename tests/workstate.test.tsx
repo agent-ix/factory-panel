@@ -49,7 +49,7 @@ test('a bar is one cell a ticket up to twenty, and above that is shared with a c
 })
 
 const LEAD = 'draco:QSL:code'
-const lead = (...tickets: string[]): WorkLead => ({ address: LEAD, status: 'running', reportedAt: NOW, error: null, readAt: NOW, focus: null, agents: tickets.map((t, i) => ({ name: `a${i}`, ticket: t, role: 'coder', status: 'running', reportedAt: NOW })) })
+const lead = (...tickets: string[]): WorkLead => ({ address: LEAD, status: 'running', reportedAt: NOW, error: null, readAt: NOW, scope: null, agents: tickets.map((t, i) => ({ name: `a${i}`, ticket: t, role: 'coder', status: 'running', reportedAt: NOW })) })
 const lanes = (state: string, reason: string | null = null, isStuck = false, since: number | null = null, at = NOW): WorkLanes => ({ at, lanes: { [LEAD]: { state, reason, isStuck, since } } })
 
 test('a lead is stuck where its lane waits on a person or a tool, and churning where it works and nothing moves for two hours', () => {
@@ -103,7 +103,7 @@ const C = 'luna:QSL:code'
 const D = 'luna:QSL:review'
 const PANE = { plugin: 'factory-panel', component: 'Pane', requestId: 'work', props: { title: 'Work', isFocused: false, bodyColumns: 90, placement: 'dock', scroll: { offset: 0, bodyRows: 80 }, view: {} } } as const
 
-const working = (address: string, tickets: string[], ago = 5) => ({ ...report(address, `focus of ${address}`), agents: tickets.map((t, i) => ({ agent_id: `${address}-${i}`, name: `n${i}`, ticket: t, role: 'coder', status: 'running', reported_at_ms: NOW - ago * MIN })), focus: null, scope: null })
+const working = (address: string, tickets: string[], ago = 5) => ({ ...report(address, `scope of ${address}`), agents: tickets.map((t, i) => ({ agent_id: `${address}-${i}`, name: `n${i}`, ticket: t, role: 'coder', status: 'running', reported_at_ms: NOW - ago * MIN })), scope: null })
 
 /** What ix-board says of each ticket of the fleet below. */
 const STATES: Record<string, [string, string, string | null]> = {
@@ -156,7 +156,7 @@ const walk = (n: Node, f: (n: Node) => void): void => {
   for (const c of n.children ?? []) if (typeof c === 'object' && c !== null) walk(c as Node, f)
 }
 
-test('closed, each host is one line with its bar, count and alerts, read without a focus status or any name', async ($, on) => {
+test('closed, each host is one line with its bar, count and alerts, read without a scope status or any name', async ($, on) => {
   trace("FR-028-AC-42", "FR-028-AC-43")
   const w = await fleet($, on)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)
@@ -172,7 +172,7 @@ test('closed, each host is one line with its bar, count and alerts, read without
   expect(text).not.toMatch(/QSL-|Ledger|old/)
   // The one read of every reported ticket, and nothing of ix-board besides.
   expect(w.board.calls).toEqual(['issues QSL-1 QSL-2 QSL-3 QSL-4 QSL-5'])
-  expect(w.ran.some(l => /focus status|roadmap|project-chunk/.test(l))).toBe(false)
+  expect(w.ran.some(l => /scope status|roadmap|project-chunk/.test(l))).toBe(false)
   await ui.unmount()
 })
 
@@ -211,31 +211,27 @@ test('a host opens to a line a lead with the bars in one column, and a lead to i
   await ui.unmount()
 })
 
-const statuses = (w: { board: { calls: string[] } }) => w.board.calls.filter(c => c.startsWith('focus status'))
+const statuses = (w: { board: { calls: string[] } }) => w.board.calls.filter(c => c.startsWith('scope status'))
 const named = (w: { board: { calls: string[] } }) => w.board.calls.filter(c => /^(roadmap|project-chunk)/.test(c))
 
-test('Recent and the focus choices are read only once they are opened', async ($, on) => {
+test('Recent is read only once it is opened', async ($, on) => {
   trace("FR-028-AC-46")
   const w = await fleet($, on)
-  w.leads.set(A, { ...working(A, ['QSL-1']), scope: { projects: [P2], initiatives: [], reported_at_ms: NOW - MIN } })
+  w.leads.set(A, { ...working(A, ['QSL-1']), scope: { refs: [{ kind: 'project', id: P2 }], description: 'other work', set_by: A, set_at_ms: NOW - MIN } })
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)
   await w.clock!.advance(2 * MIN)
   expect([statuses(w), named(w)]).toEqual([[], []])
-  await ui.press({ key: 'focus-choice' })
-  await w.clock!.advance(MIN)
-  expect(named(w)).toContain(`project-chunk ${P2}`)
-  expect(statuses(w)).toEqual([])
   await ui.press({ key: 'recent' })
   await w.clock!.advance(MIN)
   expect(statuses(w).length).toBeGreaterThan(0)
   await ui.unmount()
 })
 
-test('under a chosen focus the closed view reads that focus’s status and name, and no other', async ($, on) => {
+test('under a chosen scope the closed view reads that scope’s status and name, and no other', async ($, on) => {
   trace("FR-028-AC-47")
   const w = await fleet($, on)
-  w.leads.set(A, { ...working(A, ['QSL-1']), scope: { projects: [P2], initiatives: [], reported_at_ms: NOW - MIN } })
-  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ focus: `project:${P1}` }))
+  w.leads.set(A, { ...working(A, ['QSL-1']), scope: { refs: [{ kind: 'project', id: P2 }], description: 'other work', set_by: A, set_at_ms: NOW - MIN } })
+  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ scope: `project:${P1}` }))
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)
   await w.clock!.advance(2 * MIN)
   expect(w.board.calls.filter(c => c.includes(P2))).toEqual([])
@@ -337,10 +333,10 @@ test('a count that is not known is a dash and one that may be short is marked, n
   await ui.unmount()
 })
 
-test('under a focus whose tickets cannot be placed the closed lines give no 0', async ($, on) => {
+test('under a scope whose tickets cannot be placed the closed lines give no 0', async ($, on) => {
   trace("FR-028-AC-49")
   const w = await fleet($, on)
-  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ focus: `project:${P1}` }))
+  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ scope: `project:${P1}` }))
   const down = failing(w, 'ix-board --json issues')
   down.value = true
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)

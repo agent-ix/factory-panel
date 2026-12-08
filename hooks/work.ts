@@ -1,39 +1,39 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { FocusMeta, FocusView, WorkActivity, WorkAgent, WorkBoard, WorkFeed, WorkIssue, WorkLanes, WorkLead, WorkPr, WorkRoleEvent } from '../types'
-import { parseRef } from './focuschoice'
+import type { ScopeMeta, ScopeCard, WorkActivity, WorkAgent, WorkBoard, WorkFeed, WorkIssue, WorkLanes, WorkLead, WorkPr, WorkRoleEvent } from '../types'
+import { parseRefs } from './scopechoice'
 import { isUuid } from './progress'
 
 // The model of the Work tab: what each lead has in hand, from the relay's work reports, joined with what
-// ix-board's focus status says of the tickets and of what was merged lately.
+// ix-board's scope status says of the tickets and of what was merged lately.
 
-/** The ticket and activity facts of every focus status answer, by progress key; hooks/progressview.ts fills it. */
+/** The ticket and activity facts of every scope status answer, by progress key; hooks/progressview.ts fills it. */
 const workBoards = atom({ plugin: 'factory-panel', key: 'workBoards' } as const, {} as Record<string, WorkBoard>, { shape: 'workBoards-2' })
-/** What `ix-board issues` says of the reported tickets no focus status names; hooks/workview.tsx fills it. */
+/** What `ix-board issues` says of the reported tickets no scope status names; hooks/workview.tsx fills it. */
 const workTickets = atom({ plugin: 'factory-panel', key: 'workTickets' } as const, null as WorkBoard | null, { shape: 'workTickets-1' })
 
-/** The focus status answers held. */
-export async function focusBoards($: EngineInterface): Promise<WorkBoard[]> {
+/** The scope status answers held. */
+export async function scopeBoards($: EngineInterface): Promise<WorkBoard[]> {
   return Object.values(await read($, workBoards))
 }
 
-/** Every answer held: those of the focuses, then the read of single tickets. */
+/** Every answer held: those of the cards, then the read of single tickets. */
 export async function readBoards($: EngineInterface): Promise<WorkBoard[]> {
   const tickets = await read($, workTickets)
-  return [...(await focusBoards($)), ...(tickets === null ? [] : [tickets])]
+  return [...(await scopeBoards($)), ...(tickets === null ? [] : [tickets])]
 }
 
 export async function holdTickets($: EngineInterface, change: (held: WorkBoard | null) => WorkBoard | null): Promise<void> {
   await update($, workTickets, change)
 }
 
-/** What one progress read of a focus said: its answer where it has one, when that was read, and why it failed. */
+/** What one progress read of a scope said: its answer where it has one, when that was read, and why it failed. */
 export type BoardRead = { board: WorkBoard | null; at: number | null; error: string | null }
 
 /**
- * Holds what a focus's progress read said. A read with no answer keeps the one held, with its age, and says why; a
- * focus that never answered is held too, so that its merges are known to be missing.
+ * Holds what a scope's progress read said. A read with no answer keeps the one held, with its age, and says why; a
+ * scope that never answered is held too, so that its merges are known to be missing.
  */
 export async function holdBoard($: EngineInterface, key: string, got: BoardRead): Promise<void> {
   await update($, workBoards, held => {
@@ -43,7 +43,7 @@ export async function holdBoard($: EngineInterface, key: string, got: BoardRead)
   })
 }
 
-/** Drops the answers of focuses that are no longer shown. */
+/** Drops the answers of cards that are no longer shown. */
 export async function keepBoards($: EngineInterface, keys: ReadonlySet<string>): Promise<void> {
   await update($, workBoards, held => Object.fromEntries(Object.entries(held).filter(([k]) => keys.has(k))))
 }
@@ -95,7 +95,7 @@ const activityOf = (v: unknown): WorkActivity | null => {
 }
 
 /**
- * The tickets and activity of one `ix-board --json focus status` answer: the started and recently closed tickets of every
+ * The tickets and activity of one `ix-board --json scope status` answer: the started and recently closed tickets of every
  * project, milestone and unmilestoned group, and the top-level `activity[]`. An answer wrapped in a stale `result` key is
  * read as the object inside. `activity` is null where the answer has no such key (an ix-board older than 0.9.0).
  */
@@ -212,39 +212,39 @@ export type WorkLeadView = {
   address: string
   status: string
   at: number | null
-  /** the tickets of the focus */
+  /** the tickets of the scope */
   tickets: WorkTicket[]
-  /** the tickets that may or may not be of the focus: their project is unknown */
+  /** the tickets that may or may not be of the scope: their project is unknown */
   unplaced: WorkTicket[]
-  /** how many of its tickets are not of the focus */
+  /** how many of its tickets are not of the scope */
   outside: number
   summary: string
   error: string | null
   readAt: number | null
 }
 
-// ---------------------------------------------------------------- the focus filter
+// ---------------------------------------------------------------- the scope filter
 
-/** Where a ticket stands to the focus: `unknown` where its project, or what the focus is made of, is not known. */
+/** Where a ticket stands to the scope: `unknown` where its project, or what the scope is made of, is not known. */
 export type Place = 'in' | 'out' | 'unknown'
 
 /**
- * What the focus narrows the tickets to. `unread` is a focus whose members are not known at all, so every ticket is
+ * What the scope narrows the tickets to. `unread` is a scope whose members are not known at all, so every ticket is
  * shown, with `why`.
  */
-export type FocusFilter =
+export type ScopeFilter =
   | { kind: 'all' }
   | { kind: 'unread'; why: string }
   | { kind: 'named'; place: (id: string) => Place }
 
-export const ALL_TICKETS: FocusFilter = { kind: 'all' }
+export const ALL_TICKETS: ScopeFilter = { kind: 'all' }
 
-const placeOf = (filter: FocusFilter, id: string): Place => (filter.kind === 'named' ? filter.place(id) : 'in')
+const placeOf = (filter: ScopeFilter, id: string): Place => (filter.kind === 'named' ? filter.place(id) : 'in')
 
 const lower = (s: string): string => s.toLowerCase()
 
-/** The place the focus gives a ticket no answer over it lists, by the ticket's project. */
-function placeIn(f: FocusView, issue: WorkIssue | undefined): Place {
+/** The place the scope gives a ticket no answer over it lists, by the ticket's project. */
+function placeIn(f: ScopeCard, issue: WorkIssue | undefined): Place {
   if (issue === undefined || issue.project === undefined) return 'unknown'
   // A ticket in no project is in no project or initiative.
   if (issue.project === null) return 'out'
@@ -252,41 +252,42 @@ function placeIn(f: FocusView, issue: WorkIssue | undefined): Place {
   const own = f.selectors.filter(s => s.kind === 'project').map(s => s.ref)
   const ids = new Set([...rows.flatMap(p => p.id ?? []), ...own].map(lower))
   if (ids.has(lower(issue.project))) return 'in'
-  // Out only where every project of the focus is known.
+  // Out only where every project of the scope is known.
   const isWhole = own.length > 0 || (f.initiatives.length > 0 && f.initiatives.every(i => i.failed === null && i.projects.every(p => p.id !== null)))
   return isWhole ? 'out' : 'unknown'
 }
 
 /**
- * The filter of a focus choice, from the focuses held. `key` is what a read for this choice and these teams is asked
- * for. A ticket is of the focus where an answer of ix-board over it lists the ticket, or the ticket's project is it or
- * one of its initiative's. A choice that is no focus filters nothing.
+ * The filter of a scope choice, from the cards held. `key` is what a read for this choice and these teams is asked
+ * for. A ticket is of the scope where an answer of ix-board over it lists the ticket, or the ticket's project is it or
+ * one of its initiative's. A choice that is no scope filters nothing.
  */
-export function focusFilter(choice: string, key: string, meta: Partial<FocusMeta>, focuses: readonly FocusView[], boards: readonly WorkBoard[]): FocusFilter {
-  if (parseRef(choice) === null) return ALL_TICKETS
-  const unread: FocusFilter = { kind: 'unread', why: 'focus not read: all tickets shown' }
+export function scopeFilter(scope: { shown: string; error?: string | null }, key: string, meta: Partial<ScopeMeta>, cards: readonly ScopeCard[], boards: readonly WorkBoard[]): ScopeFilter {
+  if (scope.error != null) return { kind: 'unread', why: 'no scope shown: all tickets shown' }
+  const choice = scope.shown
+  if (parseRefs(choice) === null) return ALL_TICKETS
+  const unread: ScopeFilter = { kind: 'unread', why: 'scope not read: all tickets shown' }
   if (meta.heldFor !== key || meta.chosen === undefined) return unread
-  if (!meta.chosen.known) return ALL_TICKETS
-  const f = focuses.find(v => v.via === 'chosen' && v.address === choice)
+  const f = cards.find(v => v.via === 'chosen' && v.address === choice)
   if (f === undefined) return unread
   const listed = new Set(boards.filter(b => b.ticketsOnly !== true).flatMap(b => b.issues.map(i => lower(i.identifier))))
   const singles = new Map(boards.filter(b => b.ticketsOnly === true).flatMap(b => b.issues.map(i => [i.identifier, i] as const)))
   return { kind: 'named', place: id => (listed.has(lower(id)) ? 'in' : placeIn(f, singles.get(id))) }
 }
 
-/** The leads with only the tickets of the focus. */
-const narrowed = (leads: readonly WorkLead[], filter: FocusFilter): WorkLead[] =>
+/** The leads with only the tickets of the scope. */
+const narrowed = (leads: readonly WorkLead[], filter: ScopeFilter): WorkLead[] =>
   leads.map(l => ({
     ...l,
     agents: l.agents.filter(a => placeOf(filter, a.ticket) === 'in'),
-    focus: l.focus === null ? null : { ...l.focus, tickets: l.focus.tickets.filter(t => placeOf(filter, t) === 'in') },
+    scope: l.scope === null ? null : { ...l.scope, tickets: l.scope.tickets.filter(t => placeOf(filter, t) === 'in') },
   }))
 
 /**
- * The counts of `workCounts` for the tickets of the focus, with how many tickets in hand of current reports have an
+ * The counts of `workCounts` for the tickets of the scope, with how many tickets in hand of current reports have an
  * unknown project and so are in none of them.
  */
-export function focusCounts(leads: readonly WorkLead[], boards: readonly WorkBoard[], now: number, leadsRead: boolean, listed: number, filter: FocusFilter): WorkCounts & { unplaced: number } {
+export function scopeCounts(leads: readonly WorkLead[], boards: readonly WorkBoard[], now: number, leadsRead: boolean, listed: number, filter: ScopeFilter): WorkCounts & { unplaced: number } {
   const current = leads.filter(l => l.readAt !== null && !isOldReport(l.reportedAt, now))
   const unplaced = leadsRead ? activeIds(current).filter(id => placeOf(filter, id) === 'unknown').length : 0
   return { ...workCounts(narrowed(leads, filter), boards, now, leadsRead, listed), unplaced }
@@ -296,28 +297,28 @@ export function focusCounts(leads: readonly WorkLead[], boards: readonly WorkBoa
 const isOfTeams = (e: WorkRoleEvent, teams: readonly string[] | null): boolean => teams === null || teams.some(t => lower(t) === lower(e.address.split(':')[1] ?? ''))
 
 /**
- * The role events of the focus among those of the leads of `teams`, and how many of theirs were left out because their
- * ticket's project is unknown. The activity of the focus statuses is that of the focus already.
+ * The role events of the scope among those of the leads of `teams`, and how many of theirs were left out because their
+ * ticket's project is unknown. The activity of the scope statuses is that of the scope already.
  */
-export function focusEvents(all: readonly WorkRoleEvent[], filter: FocusFilter, teams: readonly string[] | null): { events: WorkRoleEvent[]; unplaced: number } {
+export function scopeEvents(all: readonly WorkRoleEvent[], filter: ScopeFilter, teams: readonly string[] | null): { events: WorkRoleEvent[]; unplaced: number } {
   const events = all.filter(e => isOfTeams(e, teams))
   return { events: events.filter(e => placeOf(filter, e.ticket) === 'in'), unplaced: events.filter(e => placeOf(filter, e.ticket) === 'unknown').length }
 }
 
-/** A focus status that has answered: the read of single tickets and a focus never answered are not one. */
+/** A scope status that has answered: the read of single tickets and a scope never answered are not one. */
 const isAnswer = (b: WorkBoard): boolean => b.ticketsOnly !== true && b.at !== null
 
 /**
- * What ix-board's held answers lack: `oldAt` is when the oldest old focus status was read, `isShort` true where a
- * focus never answered, its latest refresh failed in whole or part or its merges are of an old answer, and `errors`
+ * What ix-board's held answers lack: `oldAt` is when the oldest old scope status was read, `isShort` true where a
+ * scope never answered, its latest refresh failed in whole or part or its merges are of an old answer, and `errors`
  * why the latest reads failed.
  */
 export function boardNotes(boards: readonly WorkBoard[], now: number): { oldAt: number | null; isShort: boolean; errors: string[] } {
   const old = boards.filter(b => isOldAt(b.at, now)).map(b => b.at!)
-  const focuses = boards.filter(b => b.ticketsOnly !== true)
+  const cards = boards.filter(b => b.ticketsOnly !== true)
   return {
     oldAt: old.length === 0 ? null : Math.min(...old),
-    isShort: focuses.some(b => b.at === null || b.activity === null || Boolean(b.error) || isOldAt(b.at, now)),
+    isShort: cards.some(b => b.at === null || b.activity === null || Boolean(b.error) || isOldAt(b.at, now)),
     errors: [...new Set(boards.flatMap(b => (b.error ? [b.error] : [])))],
   }
 }
@@ -328,7 +329,7 @@ export type WorkView = {
   activity: WorkActivity[] | null
   /** see WorkBoard */
   cutAt?: number
-  /** whether any focus status answer has been read */
+  /** whether any scope status answer has been read */
   hasBoard: boolean
 }
 
@@ -336,13 +337,13 @@ const has = (role: string, word: string): boolean => role.toLowerCase().includes
 
 const isOpenPr = (p: WorkPr): boolean => p.status === 'open' || p.status === 'draft'
 
-/** The distinct tickets one lead reports: those of its agents and those its focus names. */
-export const ticketsOf = (lead: WorkLead): string[] => [...new Set([...lead.agents.map(a => a.ticket), ...(lead.focus?.tickets ?? [])].filter(t => t !== ''))]
+/** The distinct tickets one lead reports: those of its agents and those its scope names. */
+export const ticketsOf = (lead: WorkLead): string[] => [...new Set([...lead.agents.map(a => a.ticket), ...(lead.scope?.tickets ?? [])].filter(t => t !== ''))]
 
-/** A ticket every agent of which has finished, and that the lead's focus does not name, is no longer in hand. */
+/** A ticket every agent of which has finished, and that the lead's scope does not name, is no longer in hand. */
 function isFinished(lead: WorkLead, id: string): boolean {
   const agents = lead.agents.filter(a => a.ticket === id)
-  return agents.length > 0 && agents.every(a => a.status === 'done' || a.status === 'canceled') && !(lead.focus?.tickets ?? []).includes(id)
+  return agents.length > 0 && agents.every(a => a.status === 'done' || a.status === 'canceled') && !(lead.scope?.tickets ?? []).includes(id)
 }
 
 /** The distinct tickets of all the leads, finished ones among them. */
@@ -476,10 +477,10 @@ export function foldTurns(events: readonly unknown[], held: Pick<WorkFeed, 'turn
 
 /**
  * Joins the leads' agents with the ticket facts. Only tickets a lead's agents report are listed under it; a started
- * ticket no lead reports is already on the Focus tab. A ticket's time is that of the latest transition of an agent on
+ * ticket no lead reports is already on the Scope tab. A ticket's time is that of the latest transition of an agent on
  * it, else of the latest report of one.
  */
-export function composeWork(leads: readonly WorkLead[], last: Record<string, number>, boards: readonly WorkBoard[], filter: FocusFilter = ALL_TICKETS): WorkView {
+export function composeWork(leads: readonly WorkLead[], last: Record<string, number>, boards: readonly WorkBoard[], filter: ScopeFilter = ALL_TICKETS): WorkView {
   const board = mergeBoards(boards)
   const byId = new Map(board.issues.map(i => [i.identifier, i]))
   const singles = singlesOf(boards)
@@ -497,8 +498,8 @@ export function composeWork(leads: readonly WorkLead[], last: Record<string, num
       const agents = lead.agents.filter(a => a.ticket === id)
       const issue = byId.get(id)
       const reports = agents.flatMap(a => a.reportedAt ?? [])
-      // A ticket only the focus names is as old as the focus.
-      const named = lead.focus?.tickets.includes(id) ? lead.focus.at : null
+      // A ticket only the scope names is as old as the scope.
+      const named = lead.scope?.tickets.includes(id) ? lead.scope.at : null
       const at = last[`${lead.address}\u0000${id}`] ?? (reports.length === 0 ? named : Math.max(...reports))
       const single = singles.get(id)
       const state = stateOf(single, agents.some(a => a.status === 'running'))
@@ -508,7 +509,7 @@ export function composeWork(leads: readonly WorkLead[], last: Record<string, num
     const mine = tickets.filter(t => placeOf(filter, t.id) === 'in')
     const unplaced = tickets.filter(t => placeOf(filter, t.id) === 'unknown')
     const outside = tickets.length - mine.length - unplaced.length
-    return { address: lead.address, status: lead.status, at: lead.reportedAt, tickets: mine, unplaced, outside, summary: lead.focus?.summary ?? '', error: lead.error, readAt: lead.readAt }
+    return { address: lead.address, status: lead.status, at: lead.reportedAt, tickets: mine, unplaced, outside, summary: lead.scope?.description ?? '', error: lead.error, readAt: lead.readAt }
   })
   views.sort((a, b) => a.address.localeCompare(b.address))
   return { leads: views, activity: board.activity, cutAt: board.cutAt, hasBoard: boards.some(isAnswer) }
@@ -637,9 +638,9 @@ export function workCounts(leads: readonly WorkLead[], boards: readonly WorkBoar
   const mergedOld = merged === null ? null : boardNotes(boards.filter(b => b.ticketsOnly !== true), now).oldAt
   const current = leads.filter(l => l.readAt !== null && !isOldReport(l.reportedAt, now))
   const base = { reporting: current.length, listed: Math.max(listed, current.length), merged, mergedPartial }
-  const focuses = boards.filter(b => b.ticketsOnly !== true)
+  const cards = boards.filter(b => b.ticketsOnly !== true)
   const unread = (some: readonly WorkBoard[]): string => (some.some(b => b.error) ? 'ix-board could not be read' : 'ix-board not read yet')
-  const mergedWhy = merged !== null ? null : focuses.length === 0 ? 'no focus status read' : focuses.every(b => b.at === null) ? unread(focuses) : 'merges need ix-board ≥0.9.0'
+  const mergedWhy = merged !== null ? null : cards.length === 0 ? 'no scope status read' : cards.every(b => b.at === null) ? unread(cards) : 'merges need ix-board ≥0.9.0'
   if (!leadsRead) return { ...base, tickets: null, oldTickets: 0, prsOpen: null, prsPartial: false, oldAt: mergedOld, prsWhy: 'leads not read', mergedWhy }
   const ids = activeIds(current)
   const oldTickets = activeIds(leads.filter(l => isOldReport(l.reportedAt, now))).filter(id => !ids.includes(id)).length
@@ -653,7 +654,7 @@ export function workCounts(leads: readonly WorkLead[], boards: readonly WorkBoar
   const isSaid = known.length > 0 || (ids.length === 0 && boards.some(isAnswer))
   const prsOld = known.flatMap(i => (isOldAt(i.at, now) ? [i.at!] : []))
   const ages = [...(mergedOld === null ? [] : [mergedOld]), ...prsOld]
-  const prsWhy = isSaid ? null : boards.length === 0 ? 'no focus status read' : boards.every(b => b.at === null) ? unread(boards) : 'ix-board names no PRs of these tickets'
+  const prsWhy = isSaid ? null : boards.length === 0 ? 'no scope status read' : boards.every(b => b.at === null) ? unread(boards) : 'ix-board names no PRs of these tickets'
   return { ...base, tickets: ids.length, oldTickets, prsOpen: isSaid ? open.size : null, prsPartial: isSaid && known.length < ids.length, oldAt: ages.length === 0 ? null : Math.min(...ages), prsWhy, mergedWhy }
 }
 

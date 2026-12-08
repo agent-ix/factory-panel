@@ -2,7 +2,7 @@ import { mock } from 'claude-code/testing'
 import type { MockClock } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
-import { resetFocus } from '../hooks/focus'
+import { resetScope } from '../hooks/scope'
 import { resetLeads } from '../hooks/leads'
 import { resetWork } from '../hooks/workview'
 import { resetSelection } from '../hooks/selection'
@@ -65,18 +65,20 @@ export type World = {
   mvFails: { value: boolean }
   /** What `http.fetch` (Prometheus) answers: undefined for the usual empty answer. */
   fetch: { value: ((url: string, body: string) => unknown) | undefined }
+  /** What `ix-board --json program show` prints; undefined: the session has no program (exit 1). */
+  program: { value: unknown }
 }
 
 /** The six panes, each shown and placed. */
-export const SHOWN = ['factory', 'focus', 'work', 'escalations', 'relay', 'team'].map(id => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true }))
+export const SHOWN = ['factory', 'scope', 'work', 'escalations', 'relay', 'team'].map(id => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true }))
 
 export function world(on: On, withClock = false): World {
   resetSelection()
   resetSources()
   resetLeads()
-  resetFocus()
+  resetScope()
   resetWork()
-  const w: World = { opens: [], closes: [], asks: [], statuses: [], store: new Map(), whoami: { value: 'draco:QSL:code  (location)  model unknown' }, listed: { value: undefined }, relayFails: { value: false }, registered: [], files: new Map(), writes: [], ran: [], leads: new Map(), boardAgents: [], whoamiTimeout: { value: undefined }, whoamiMode: { value: 'answer' }, reads: [], clock: undefined, stub: { value: undefined }, mvFails: { value: false }, fetch: { value: undefined } }
+  const w: World = { opens: [], closes: [], asks: [], statuses: [], store: new Map(), whoami: { value: 'draco:QSL:code  (location)  model unknown' }, listed: { value: undefined }, relayFails: { value: false }, registered: [], files: new Map(), writes: [], ran: [], leads: new Map(), boardAgents: [], whoamiTimeout: { value: undefined }, whoamiMode: { value: 'answer' }, reads: [], clock: undefined, stub: { value: undefined }, mvFails: { value: false }, fetch: { value: undefined }, program: { value: undefined } }
   if (withClock) w.clock = mock.clock(on, { now: Date.UTC(2026, 10, 24, 12, 0) })
   on('command.register', (_, e) => (w.registered.push(e.name), { value: { command: e.name } }))
   on('ui.open', (_, e) => {
@@ -162,6 +164,7 @@ export function answerRun(w: World, argv: readonly string[], init: Init): Run | 
     const found = w.leads.get(line.slice('agent-msg work --lead '.length, -' show'.length))
     return found === undefined ? out('', 1, 'no report') : out(JSON.stringify(found))
   }
+  if (line === 'ix-board --json program show') return w.program.value === undefined ? out('', 1, 'error: this session is in no program') : out(JSON.stringify(w.program.value))
   if (line === 'agent-msg doctor --json') return w.relayFails.value ? out('', 1, 'redis down') : out(JSON.stringify({ ok: true, checks: [] }))
   if (line.startsWith('ix-board --json agents')) return out(JSON.stringify({ agents: w.boardAgents }))
   // Unless a test says otherwise, ix-board knows none of the single tickets asked for.
@@ -198,15 +201,33 @@ export function fake$(w: World) {
 }
 
 /**
- * A work report in the shape `agent-msg work show` prints (relay-core WorkReport): a focus summary and
- * no tracker scope, so no ix-board read follows, and one agent for each status given.
+ * A work report in the shape `agent-msg work show` prints (relay-core WorkReport, snapshot v3): a lane scope with a
+ * description and, unless given, no refs, so no ix-board read follows, and one agent for each status given.
  */
+/** The refs of a scope given by kind, in the order ix-board writes them. */
+export const refsOf = (scope: { initiatives?: string[]; projects?: string[]; tickets?: string[] } | null) => [
+  ...(scope?.initiatives ?? []).map(id => ({ kind: 'initiative', id })),
+  ...(scope?.projects ?? []).map(id => ({ kind: 'project', id })),
+  ...(scope?.tickets ?? []).map(id => ({ kind: 'ticket', id })),
+]
+
+/** What `ix-board program show --json` prints for a program whose scope holds these refs. */
+export const programJson = (program: string, scope: { initiatives?: string[]; projects?: string[]; tickets?: string[] } | null, description?: string, labels: Record<string, string> = {}) => ({
+  program,
+  linear_team: 'QSL',
+  herdr_workspace: 'w1',
+  coordinator: `draco:${program}:arch`,
+  orchestrator: null,
+  planner: null,
+  lanes: [{ address: `draco:${program}:code` }],
+  scope: scope === null ? null : { refs: refsOf(scope).map(r => ({ ...r, ...(labels[r.id] === undefined ? {} : { label: labels[r.id] }) })), ...(description === undefined ? {} : { description }), set_by: `draco:${program}:arch`, set_at_ms: Date.UTC(2026, 10, 24, 11, 50) },
+})
+
 /** When the fixture reports were made: five minutes before the test clock starts, so they are current. */
 export const REPORTED_AT = Date.UTC(2026, 10, 24, 11, 55)
 export const report = (address: string, summary: string, agentStatuses: string[] = ['running'], scope: { initiatives?: string[]; projects?: string[]; tickets?: string[] } | null = null) => ({
   binding: { machine: address.split(':')[0], pane: 'w1:p1', session: 'sess-1', process_id: 4242, kind: 'codex', address },
-  scope: scope === null ? null : { initiatives: [], projects: [], tickets: [], ...scope, reported_at_ms: REPORTED_AT + 60_000 },
-  focus: { summary, tickets: [], reported_at_ms: REPORTED_AT },
+  scope: { refs: refsOf(scope), description: summary, set_by: address, set_at_ms: REPORTED_AT },
   agents: agentStatuses.map((status, i) => ({ agent_id: `a${i}`, name: `agent ${i}`, ticket: 'QSL-1', role: 'coder', status, pane: null, session: null, reported_at_ms: REPORTED_AT })),
 })
 
@@ -269,7 +290,7 @@ const readyEntry = (project: string, i: number) => ({ identifier: `QSL-${100 + i
 const layerEntry = (classification: string, i: number) => ({ classification, focus_root_ids: [], identifier: `QSL-${200 + i}`, state: classification === 'Completed' ? 'Done' : 'In Progress', title: 'a blocker' })
 
 /**
- * What `ix-board --json focus status` prints: the keys of a real answer (`blocker_layers`, `excluded_ready_count`,
+ * What `ix-board --json scope status` prints: the keys of a real answer (`blocker_layers`, `excluded_ready_count`,
  * `fetched_at`, `projects` with their `id`, `identifier`, `progress`, `open_by_state`, `in_progress`..., `ready_queue`,
  * `work_milestones`). A project call holds one project and a ready queue of its own; an initiative call holds many.
  */
@@ -335,7 +356,7 @@ export const hangs = (w: World, init: Init): Promise<never> => w.clock!.sleep(in
 export const projectRefs = (args: readonly string[]): string[] => args.flatMap((a, i) => (a === '--project' ? [args[i + 1]!] : []))
 
 /**
- * The answer of one combined `focus status` call made of the answers its projects would give alone: like ix-board, the
+ * The answer of one combined `scope status` call made of the answers its projects would give alone: like ix-board, the
  * whole call fails with the first failing project's text; else the projects, ready queues and blocker layers are one.
  */
 export function combine(runs: readonly Run[]): Run {

@@ -41,7 +41,7 @@ const ran = (w: World, test: (line: string) => boolean): number => w.ran.filter(
 const pane = (view: string) => ({ plugin: 'factory-panel', surface: 'terminal', component: 'Pane', requestId: view, props: { title: view, isFocused: false, bodyColumns: 90, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } }) as never
 const openPane = ($: Body, view: string) => $.ui.mount(pane(view))
 const openBand = ($: Body) => $.ui.mount({ plugin: 'factory-panel', surface: 'terminal', component: 'AbovePrompt', props: BAND_PROPS, viewport: CLASSIC } as never)
-const declare = (w: World, modules: string[]) => void w.files.set(`${FP}/features/default.json`, JSON.stringify({ modules }))
+const declare = (w: World, modules: string[]) => void w.files.set(`${FP}/choices/default.json`, JSON.stringify({ modules }))
 
 /** Runs the clock `ms` on in 5 second steps, so that every wait on the way comes due in order. */
 async function run(w: World, ms: number): Promise<void> {
@@ -233,18 +233,18 @@ test('the band attention cell reads the escalation list and no detail', async ($
 
 const LEADS = Array.from({ length: 10 }, (_, i) => `draco:QSL:l${i}`)
 
-test('a chosen focus Linear names is read without a lead report', async ($, on) => {
+test('a chosen scope Linear names is read without a lead report', async ($, on) => {
   trace('FR-027-AC-36')
   const { w } = watched(on)
   for (const l of LEADS) w.leads.set(l, report(l, 'QSL work'))
   const id = pid('chosen')
-  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ focus: `project:${id}` }))
+  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ scope: `project:${id}` }))
   answer(w, l => l === 'ix-board --json roadmap', () => out(roadmapJson([{ name: 'QSL', projects: [{ name: 'Chosen', id }] }])))
-  answer(w, l => l.startsWith('ix-board --json focus status'), () => out(statusJson([{ name: 'Chosen', done: 1, total: 2, id }])))
+  answer(w, l => l.startsWith('ix-board --json scope status'), () => out(statusJson([{ name: 'Chosen', done: 1, total: 2, id }])))
   await startSession($)
-  const ui = await openPane($, 'focus')
+  const ui = await openPane($, 'scope')
   await run(w, 30 * MIN)
-  // Before: every lead's report on every read of the focus, 11 every 2 minutes.
+  // Before: every lead's report on every read of the scope, 11 every 2 minutes.
   expect((await meterRow($, 'leads')).spawns).toBe(0)
   expect(ran(w, l => l.startsWith('agent-msg work --lead'))).toBe(0)
   await ui.unmount()
@@ -255,7 +255,7 @@ test('a lead report is read again after 10 minutes, and at once by the refresh k
   const { w } = watched(on)
   for (const l of LEADS) w.leads.set(l, report(l, 'QSL work'))
   await startSession($)
-  const ui = await openPane($, 'focus')
+  const ui = await openPane($, 'scope')
   await run(w, HOUR)
   const shown = (await meterRow($, 'leads')).spawns
   // Before: 11 leads every 2 minutes, 330 an hour. After: each at most once in 10 minutes.
@@ -282,17 +282,17 @@ test('the Message pane reads the whole log once and then only the minutes since'
   await ui.unmount()
 })
 
-test('the Message and Focus panes share one agent-msg who a minute', async ($, on) => {
+test('the Message and Scope panes share one agent-msg who a minute', async ($, on) => {
   trace('FR-027-AC-38')
   const { w } = watched(on)
   await startSession($)
   const relay = await openPane($, 'relay')
-  const focus = await openPane($, 'focus')
+  const scope = await openPane($, 'scope')
   await run(w, HOUR)
-  // Before: 60 for the Message pane and 30 for the Focus pane.
+  // Before: 60 for the Message pane and 30 for the Scope pane.
   expect((await meterRow($, 'who')).spawns).toBeLessThanOrEqual(60 + 1)
   expect(ran(w, l => l === 'agent-msg who')).toBeLessThanOrEqual(60 + 1)
-  await focus.unmount()
+  await scope.unmount()
   await relay.unmount()
 })
 
@@ -340,11 +340,12 @@ test('the view check runs only when a source other than the selection is due', a
   on('session.id', () => ({ value: SESSION }))
   answer(w, l => l === 'herdr api snapshot', () => out(snapshot('w1:t1')))
   await startSession($)
-  const ui = await openPane($, 'focus')
+  const ui = await openPane($, 'scope')
   await run(w, 20 * MIN)
-  // Before: once in 15 s for the selection's own refresh, 80 in 20 minutes. After: with the focus, every 2 minutes.
-  expect((await meterRow($, 'onview')).spawns).toBeLessThanOrEqual(10 + 1)
-  expect((await meterRow($, 'focus')).reads).toBeGreaterThanOrEqual(9)
+  // Before: once in 15 s for the selection's own refresh, 80 in 20 minutes. After: when the program's scope (every 30 s) or the
+  // scope status (every 2 minutes) is due, 40 in 20 minutes.
+  expect((await meterRow($, 'onview')).spawns).toBeLessThanOrEqual(40 + 1)
+  expect((await meterRow($, 'scope')).reads).toBeGreaterThanOrEqual(9)
   await ui.unmount()
 })
 

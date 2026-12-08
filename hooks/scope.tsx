@@ -17,7 +17,7 @@ import { setSelectorErrors, sourceClear, sourceFailed, sourceOk } from './source
 import { scopeDetail } from './showscope'
 import { isDue, markStale, track } from './schedule'
 import { NO_SCOPE_IN, scopeBanner, scopeTeams, shownCards, statusOf, teamOf } from './band/modules'
-import { getSelection, refreshSelection, scopeKeyOf, scopeOf, selectionReady } from './selection'
+import { getSelection, programRead, refreshProgram, refreshSelection, scopeKeyOf, scopeOf, selectionReady } from './selection'
 import type { Selection } from './selection'
 import type { Options } from './shared'
 
@@ -95,10 +95,10 @@ const leadEntry = (lead: string, report: WorkReport, note: string | null): Entry
 }
 
 /** The card of the shown scope: its progress is ix-board's over its refs. */
-function chosenEntry(value: string, title: string, summary: string, labels: Readonly<Record<string, string>>): Entry {
+function chosenEntry(value: string, title: string, labels: Readonly<Record<string, string>>): Entry {
   const selectors = selectorsOfRefs((parseRefs(value) ?? []).map(r => ({ ...r, label: labels[`${r.kind}:${r.id}`] ?? null })))
   return {
-    view: { ...blank(value), kind: 'scope', title, summary, via: 'chosen', selectors, parts: countsOf(selectors) },
+    view: { ...blank(value), kind: 'scope', title, summary: '', via: 'chosen', selectors, parts: countsOf(selectors) },
     selectors,
   }
 }
@@ -244,12 +244,14 @@ async function readScopeCards($: EngineInterface, manual: boolean, reuseMs: numb
   // With no scope shown there is no membership to read.
   if (isMembership) {
     await selectionReady()
+    if (!programRead()) await refreshProgram($)
     if (parseRefs(getSelection().scope.value) === null || getSelection().scope.error !== null) return true
   }
   await update($, scopeMeta, m => ({ ...m, busy: true }))
   try {
-    // The scope needs to know who this session is before it knows which leads to read.
+    // The scope needs to know who this session is, and its program, before it knows what to read.
     await selectionReady()
+    if (!programRead()) await refreshProgram($)
     const sel = getSelection()
     const scope = scopeOf(sel)
     const teams = scopeTeams(scope)
@@ -322,7 +324,7 @@ async function readScopeCards($: EngineInterface, manual: boolean, reuseMs: numb
     if (choice !== null) sourceClear('agent-msg work')
 
     const leadEntries = reports.map(r => leadEntry(r.lead, r.report, r.note)).filter(e => e.selectors.length > 0 || e.view.summary !== '')
-    const entries: Entry[] = chosen !== undefined ? [chosenEntry(chosen.value, chosen.name ?? chosen.value, sel.scope.description === null ? '' : sel.scope.description, sel.scope.labels)] : leadEntries
+    const entries: Entry[] = chosen !== undefined ? [chosenEntry(chosen.value, chosen.name ?? chosen.value, sel.scope.labels)] : leadEntries
     if (isMembership && chosen === undefined) {
       const now = await $.clock.now()
       await update($, scopeMeta, m => ({ ...m, at: now, busy: false, error: null, errors, heldFor, chosen }))

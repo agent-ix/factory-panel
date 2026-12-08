@@ -74,9 +74,9 @@ const STATUS = {
   activity: [{ at: new Date().toISOString(), kind: 'merged', identifier: 'QSL-2', title: 'Stand-in merge', project: 'Payments ledger', pr: { url: 'https://github.com/agent-ix/standin/pull/6', repo: 'agent-ix/standin', number: 6 } }],
 }
 const agent = (name, ticket, role) => ({ agent_id: name, name, ticket, role, status: 'running', reported_at_ms: NOW_MS - 240000 })
-const WORK = { binding: { machine: 'draco', kind: 'claude', address: LEAD }, scope: { initiatives: [], projects: [PROJECT], tickets: [] }, focus: { summary: 'Stand-in focus', reported_at_ms: NOW_MS - 240000 }, agents: [agent('coder-1', 'QSL-1', 'coder'), agent('coder-2', 'QSL-3', 'coder')] }
+const WORK = { binding: { machine: 'draco', kind: 'claude', address: LEAD }, scope: { refs: [{ kind: 'project', id: PROJECT, label: 'Payments ledger' }], description: 'Stand-in scope', set_by: LEAD, set_at_ms: NOW_MS - 240000 }, agents: [agent('coder-1', 'QSL-1', 'coder'), agent('coder-2', 'QSL-3', 'coder')] }
 const EVENT = { id: '1-0', at_ms: NOW_MS - 60000, binding: { address: LEAD }, change: { kind: 'agent', agent: agent('reviewer-1', 'QSL-1', 'reviewer') } }
-/** A ticket the focus status does not name. */
+/** A ticket the scope status does not name. */
 const SINGLE = { identifier: 'QSL-3', title: 'Stand-in single ticket', state: 'unstarted', state_name: 'Specced', state_type: 'unstarted', attachments_complete: true, pull_requests: [] }
 const DELTA = { latest: new Date(NOW_MS).toISOString(), metrics: [{ id: 'standin_metric', class: 'flow', status: 'ok', regressing: false }] }
 const LEDGER = { view: 'host_output_share_of_recorded_level', since_ms: null, rows: [{ host: 'standin-host', share_percent: 80, output_per_hour: 4, step_no: 1, recorded_output_per_hour: 5, output_basis: 'commits', at_ms: NOW_MS, unavailable_reason: null, source_basis: {} }] }
@@ -95,7 +95,9 @@ const ANSWERS = {
   ],
   'ix-board': [
     ['--json agents', JSON.stringify({ agents: [{ team: 'QSL', agent: LEAD, herdr_status: 'working', machine: 'draco' }] })],
-    ['--json focus status', JSON.stringify(STATUS)],
+    // The session is in no program: ix-board exits 1 and says so, and the lanes' scopes are shown.
+    ['--json program show', 'error: this session is in no program', 1],
+    ['--json scope status', JSON.stringify(STATUS)],
     ['--json roadmap', JSON.stringify({ result: { initiatives: [] } })],
     ['--json project-chunk', JSON.stringify({})],
     ['--json issues', JSON.stringify({ complete: true, missing: [], issues: [SINGLE] })],
@@ -116,6 +118,8 @@ process.exit(ran.status ?? 1)
 // The longest matching start wins: \`escalation show\` before \`escalations\`, \`whoami\` before \`who\`.
 const found = answers.filter(([start]) => line === start || line.startsWith(start + ' ')).sort((a, b) => b[0].length - a[0].length)[0]
 if (found === undefined) { process.stderr.write('not stubbed: ' + line + '\\n'); process.exit(1) }
+// A third element is an exit code: the answer is then the error text.
+if (found[2] !== undefined) { process.stderr.write(found[1] + '\\n'); process.exit(found[2]) }
 process.stdout.write(found[1] + '\\n')
 `
   writeFileSync(
@@ -322,8 +326,8 @@ const none = counts => Object.keys(counts).length === 0
 const has = (counts, sources) => sources.every(source => (counts[source] ?? 0) > 0)
 const json = JSON.stringify
 
-const TABS = /Factory\s+Focus\s+Work\s+Escalations\s+\S+\s+Team/
-const BAND_SOURCES = ['prometheus query', 'agent-msg work', 'ix-board agents', 'ix-board focus']
+const TABS = /Factory\s+Scope\s+Work\s+Escalations\s+\S+\s+Team/
+const BAND_SOURCES = ['prometheus query', 'agent-msg work', 'ix-board agents', 'ix-board program', 'ix-board scope']
 const TEAM_SOURCES = ['prometheus range', 'prometheus query', 'ix-board retro delta', 'ix-board fleet']
 /** The band's work cell: the two tickets of the stand-in lead, of one lead of the two listed, and their one open PR. */
 const WORK_CELL = /≥2 tickets \(1\/2 leads\) · ≥1 PR open/
@@ -334,7 +338,7 @@ async function fullscreen(s) {
   if (!(await s.waitFor(t => TABS.test(t), 60000))) throw new Error(`no docked panel:\n${s.screen()}`)
   await sleep(3000)
   // The Factory tab is put on view first; what the panes read while they opened is not counted.
-  check('fullscreen: the Factory tab can be clicked', s.click(/(│ )Factory\s+Focus/))
+  check('fullscreen: the Factory tab can be clicked', s.click(/(│ )Factory\s+Scope/))
   await sleep(2000)
   const open = (await s.phase(s.mark('panel open on Factory'))).counts
   check('fullscreen: the Factory tab reads its sources', has(open, ['prometheus query', 'herdr snapshot', 'agent-msg doctor']), json(open))
@@ -342,7 +346,7 @@ async function fullscreen(s) {
   check('fullscreen: the machine the metrics service answered is on screen', /standin-host/.test(s.screen()))
 
   const worked = s.mark('switched to the Work tab')
-  check('fullscreen: the Work tab can be clicked', s.click(/(Factory\s+Focus\s+)Work/))
+  check('fullscreen: the Work tab can be clicked', s.click(/(Factory\s+Scope\s+)Work/))
   await sleep(4000)
   const work = (await s.phase(worked)).counts
   check('fullscreen: the Work tab reads the leads’ work reports and events', has(work, ['agent-msg work']), json(work))
@@ -351,14 +355,14 @@ async function fullscreen(s) {
   check('fullscreen: its lead is on screen', await s.waitFor(t => /QSL:code/.test(t), 10000), s.screen().slice(0, 900))
   check('fullscreen: a lead can be opened', s.click(/()▸(?= QSL:code)/))
   check('fullscreen: and its ticket is on screen', await s.waitFor(t => /QSL-1/.test(t), 10000), s.screen().slice(0, 900))
-  check('fullscreen: the ticket no focus status names was read from ix-board issues and drawn with its title', has(work, ['ix-board issues']) && /QSL-3 Stand-in/.test(s.screen()), s.screen().slice(0, 900))
+  check('fullscreen: the ticket no scope status names was read from ix-board issues and drawn with its title', has(work, ['ix-board issues']) && /QSL-3 Stand-in/.test(s.screen()), s.screen().slice(0, 900))
   check('fullscreen: the lead with no report is counted in one line', /▸ 1 lead reports no work/.test(s.screen()), s.screen().slice(0, 900))
   check('fullscreen: Recent can be opened', s.click(/()▸ Recent/))
   check('fullscreen: the Recent toggle can be clicked', (await s.waitFor(t => /a all/.test(t), 10000)) && s.click(/()a all/))
   check('fullscreen: Recent then lists the review that started', await s.waitFor(t => /review start\s+QSL-1/.test(t), 10000), s.screen())
 
   const teamed = s.mark('switched to the Team tab')
-  check('fullscreen: the Team tab can be clicked', s.click(/(Factory\s+Focus\s+Work\s+Escalations\s+\S+\s+)Team/))
+  check('fullscreen: the Team tab can be clicked', s.click(/(Factory\s+Scope\s+Work\s+Escalations\s+\S+\s+)Team/))
   await sleep(4000)
   const team = (await s.phase(teamed)).counts
   check('fullscreen: the Team tab reads its sources', has(team, ['prometheus range', 'prometheus query', 'ix-board fleet']), json(team))
@@ -372,7 +376,7 @@ async function fullscreen(s) {
   check('fullscreen: nothing missing is spelled out', !/no series published|unavailable/.test(drawn), drawn)
 
   const switched = s.mark('switched to the Message tab')
-  check('fullscreen: the Message tab can be clicked', s.click(/(Factory\s+Focus\s+Work\s+Escalations\s+)\S+\s+Team/))
+  check('fullscreen: the Message tab can be clicked', s.click(/(Factory\s+Scope\s+Work\s+Escalations\s+)\S+\s+Team/))
   const other = (await s.phase(switched)).counts
   check('fullscreen: the Message tab reads its own sources', has(other, ['agent-msg log', 'agent-msg who']), json(other))
   check('fullscreen: and no source of another tab', only(other, ['agent-msg log', 'agent-msg who']), Object.keys(other).join(', '))
@@ -404,11 +408,11 @@ async function classic(s) {
   if (!(await s.waitFor(t => /^\s*1: /m.test(t), 60000))) throw new Error(`no band:\n${s.screen()}`)
   // Counted from the start of the session: what the band asks as it appears is part of it.
   const band = (await s.phase({ label: 'band only', from: 0 })).counts
-  check('classic: the band reads for its local, focus, lead, lanes and work cells', has(band, [...BAND_SOURCES, 'ix-board issues']), json(band))
+  check('classic: the band reads for its local, scope, lead, lanes and work cells', has(band, [...BAND_SOURCES, 'ix-board issues']), json(band))
   check('classic: and nothing else', only(band, ['ix config', 'agent-msg whoami', 'agent-msg who', 'ix-board roadmap', 'ix-board project-chunk', 'ix-board issues', ...BAND_SOURCES]), Object.keys(band).join(', '))
   check('classic: the work cell is on screen', WORK_CELL.test(s.screen()), s.screen().split('\n').filter(l => /^\s*1: /.test(l)).join('\n'))
-  // The focus cell names the one project of the stand-in focus; the lanes cell counts its one agent.
-  check('classic: the focus and lanes that were read are on screen', /Payments ledger/.test(s.screen()) && /1 working/.test(s.screen()))
+  // The scope cell names the one project of the stand-in lane's scope; the lanes cell counts its one agent.
+  check('classic: the scope and lanes that were read are on screen', /Payments ledger/.test(s.screen()) && /1 working/.test(s.screen()))
   const opened = s.mark('popup open on Escalations')
   await s.command('/factory escalations')
   const popup = (await s.phase(opened)).counts
@@ -450,7 +454,7 @@ async function herdrTab(s, layout) {
   if (!(await s.waitFor(ready, 90000))) throw new Error(`no ${layout} view in the herdr pane:\n${s.screen()}`)
   for (let i = 0; i < 60 && s.reported() === undefined; i++) await sleep(500)
   check(`herdr ${layout}: herdr's Claude integration reported the session`, s.reported() !== undefined)
-  if (layout === 'fullscreen') check(`herdr ${layout}: the Factory tab can be clicked`, s.click(/(│ )Factory\s+Focus/))
+  if (layout === 'fullscreen') check(`herdr ${layout}: the Factory tab can be clicked`, s.click(/(│ )Factory\s+Scope/))
   await sleep(5000)
   const reads = layout === 'fullscreen' ? ['prometheus query', 'agent-msg doctor'] : BAND_SOURCES.filter(x => x !== 'agent-msg work' && !x.startsWith('ix-board'))
   const shown = (await s.phase(s.mark('tab on view'))).counts

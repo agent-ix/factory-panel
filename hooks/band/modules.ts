@@ -1,16 +1,16 @@
-import type { BoardView, Escalation, FocusView, Machine, RelayView, TeamView, WorkBoard, WorkLead } from '../../types'
+import type { BoardView, Escalation, ScopeCard, Machine, RelayView, TeamView, WorkBoard, WorkLead } from '../../types'
 import { agoShort } from '../shared'
 import { cellBar, loadColor, tempColor, usd } from '../ui/glyphs'
-import { ALL_TICKETS, focusCounts } from '../work'
-import type { FocusFilter } from '../work'
+import { ALL_TICKETS, scopeCounts } from '../work'
+import type { ScopeFilter } from '../work'
 
 // The band's modules. Each is a pure function of a snapshot of what the panes already collected,
 // so a test seeds a snapshot and reads the cell back. A module with nothing to say returns null
 // and drops out of the band.
 
-export type ModuleId = 'health' | 'local' | 'focus' | 'queue' | 'lead' | 'lanes' | 'work' | 'attention' | 'relay' | 'team' | 'agents' | 'spend'
+export type ModuleId = 'health' | 'local' | 'scope' | 'queue' | 'lead' | 'lanes' | 'work' | 'attention' | 'relay' | 'team' | 'agents' | 'spend'
 
-export const MODULE_IDS: readonly ModuleId[] = ['health', 'local', 'focus', 'queue', 'lead', 'lanes', 'work', 'attention', 'relay', 'team', 'agents', 'spend']
+export const MODULE_IDS: readonly ModuleId[] = ['health', 'local', 'scope', 'queue', 'lead', 'lanes', 'work', 'attention', 'relay', 'team', 'agents', 'spend']
 
 export type Tone = 'success' | 'warning' | 'error' | 'inactive' | 'claude'
 
@@ -22,8 +22,10 @@ export type Cell = { id: ModuleId; pane: string; parts: Part[]; alert?: string }
 /** What the selection narrows the band to. `teams` empty means every team. */
 export type Scope = {
   hosts: 'all' | 'local'
-  /** `all`, `initiative:<Linear ID>` or `project:<Linear ID>`. */
-  focus: string
+  /** `all`, or the refs shown (`initiative:`, `project:` or `ticket:`), joined by commas. */
+  shown: string
+  /** Why no scope can be shown: a stored value that is no scope. */
+  error?: string | null
   teams: readonly string[]
   /** The session's own team; null when the relay did not say. */
   ownTeam: string | null
@@ -36,7 +38,7 @@ export type Snapshot = {
   machines: readonly Machine[]
   relay: RelayView
   board: BoardView
-  focuses: readonly FocusView[]
+  cards: readonly ScopeCard[]
   escalations: readonly Escalation[]
   hiddenEscalations: readonly string[]
   /** Short name of the machine this session runs on, lower-case; '' when unknown. */
@@ -44,10 +46,8 @@ export type Snapshot = {
   scope: Scope
   /** The Team view's tiles per team. */
   teamViews: readonly TeamView[]
-  /** True once the focus reports and once ix-board's agents have been read: only then can a team be said to match nothing. */
-  focusesLoaded: boolean
-  /** what is wrong with the chosen focus */
-  focusNotice?: string | null
+  /** True once the scope reports and once ix-board's agents have been read: only then can a team be said to match nothing. */
+  cardsLoaded: boolean
   boardLoaded: boolean
   prometheusError: string | null
   /** When the relay check last answered (null: never) and what it last said when it failed. */
@@ -59,8 +59,8 @@ export type Snapshot = {
   work: WorkState
 }
 
-/** What the Work view holds: the leads and how their last read went (see WorkMeta), and the focus statuses. */
-export type WorkState = { leads: readonly WorkLead[]; at: number | null; relayError: string | null; listed: number; boards: readonly WorkBoard[]; /** what the focus narrows the tickets to */ filter?: FocusFilter }
+/** What the Work view holds: the leads and how their last read went (see WorkMeta), and the scope statuses. */
+export type WorkState = { leads: readonly WorkLead[]; at: number | null; relayError: string | null; listed: number; boards: readonly WorkBoard[]; /** what the scope narrows the tickets to */ filter?: ScopeFilter }
 
 // A machine whose relay watcher has not pushed for this long reads as down.
 const DOWN_AFTER_SECS = 120
@@ -81,59 +81,61 @@ const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCas
 export const teamOf = (address: string): string => address.split(':')[1] ?? ''
 
 /** The teams whose leads are read and listed; null is every team. */
-export const focusTeams = (scope: Scope): string[] | null => (scope.teams.length > 0 ? [...scope.teams] : null)
+export const scopeTeams = (scope: Scope): string[] | null => (scope.teams.length > 0 ? [...scope.teams] : null)
 
-/** The focus entries this scope shows: the chosen focus's where it is held, else the leads' of the selected teams. */
-export const scopeFocuses = (all: readonly FocusView[], scope: Scope): FocusView[] => {
-  const chosen = all.filter(f => f.via === 'chosen' && f.address === scope.focus)
+/** The cards this scope shows: the chosen scope's where it is held, else the leads' of the selected teams. */
+export const shownCards = (all: readonly ScopeCard[], scope: Scope): ScopeCard[] => {
+  if (scope.error != null) return []
+  const chosen = all.filter(f => f.via === 'chosen' && f.address === scope.shown)
   if (chosen.length > 0) return chosen
-  const teams = focusTeams(scope)
+  const teams = scopeTeams(scope)
   const shown = all.filter(f => f.via !== 'chosen' && (teams === null || teams.some(t => same(t, teamOf(f.address)))))
   // Together under each team, in the order the teams are listed.
   if (teams !== null) shown.sort((a, b) => teams.findIndex(t => same(t, teamOf(a.address))) - teams.findIndex(t => same(t, teamOf(b.address))))
   return shown
 }
 
-/** The start of the line that says no lead of the teams has reported a focus. */
-export const NO_FOCUS_BY = 'no focus reported by'
+/** The start of the line that says no lane of the teams has a scope. */
+export const NO_SCOPE_IN = 'no lane scope in'
 
-/** The one line that says why these focuses are shown; null while the session is still being identified. */
-export const focusBanner = (scope: Scope, focuses: readonly FocusView[]): string | null => {
-  const chosen = focuses.find(f => f.via === 'chosen' && f.address === scope.focus)
-  if (chosen !== undefined) return `your choice: ${chosen.title ?? chosen.address}`
-  const teams = focusTeams(scope)
+/** The one line that says why these cards are shown; null while the session is still being identified. */
+export const scopeBanner = (scope: Scope, cards: readonly ScopeCard[], source: 'user' | 'program' | 'default' = 'default'): string | null => {
+  if (scope.error != null) return scope.error
+  const chosen = cards.find(f => f.via === 'chosen' && f.address === scope.shown)
+  if (chosen !== undefined) return `${source === 'program' ? 'program scope' : 'your choice'}: ${chosen.title ?? chosen.address}`
+  const teams = scopeTeams(scope)
   if (teams === null) {
-    if (scope.identity === 'unknown') return 'could not tell who this session is, showing every focus'
-    return scope.identity === 'pending' ? null : 'focuses of every team'
+    if (scope.identity === 'unknown') return 'could not tell who this session is, showing the scope of every lane'
+    return scope.identity === 'pending' ? null : 'lane scopes of every team'
   }
-  const has = scopeFocuses(focuses, scope).length > 0
-  return `${has ? 'focuses of' : NO_FOCUS_BY} ${teams.join(', ')}`
+  const has = shownCards(cards, scope).length > 0
+  return `${has ? 'lane scopes of' : NO_SCOPE_IN} ${teams.join(', ')}`
 }
 
-const scoped = (s: Snapshot): FocusView[] => scopeFocuses(s.focuses, s.scope)
-const pickFocus = (s: Snapshot): FocusView | undefined => scoped(s)[0]
+const scoped = (s: Snapshot): ScopeCard[] => shownCards(s.cards, s.scope)
+const pickCard = (s: Snapshot): ScopeCard | undefined => scoped(s)[0]
 
 /** Machines the hosts scope covers: every machine, or this one. */
 const hostsOf = (s: Snapshot): readonly Machine[] =>
   s.scope.hosts === 'all' ? s.machines : s.machines.filter(m => m.name.toLowerCase() === s.localMachine)
 
-/** What the scope has to say: who the session is, what is wrong with the chosen focus, a team nothing answers for. */
+/** What the scope has to say: who the session is, a stored scope that is unusable, a team nothing answers for. */
 export const scopeNotes = (s: Snapshot): string[] => {
   const notes: string[] = []
   if (s.scope.identity === 'unknown') notes.push('could not tell who this session is')
-  if (s.focusNotice != null) notes.push(s.focusNotice)
-  const known = new Set([...s.focuses.map(f => teamOf(f.address).toLowerCase()), ...s.board.agents.map(a => a.team.toLowerCase())])
+  if (s.scope.error != null) notes.push(s.scope.error)
+  const known = new Set([...s.cards.map(f => teamOf(f.address).toLowerCase()), ...s.board.agents.map(a => a.team.toLowerCase())])
   // Only the sources of what is drawn are read, so both that could name a team must have answered,
   // ix-board for a list that holds it.
-  if (s.focusesLoaded && s.boardLoaded)
+  if (s.cardsLoaded && s.boardLoaded)
     for (const t of s.scope.teams) if (s.scope.teamsSelected && s.board.teams.some(b => same(b, t)) && !known.has(t.toLowerCase())) notes.push(`team ${t} matched nothing`)
   return notes
 }
 
-const progressOf = (f: FocusView): { done: number; total: number; inProgress: number } => ({ done: f.header?.done ?? 0, total: f.header?.total ?? 0, inProgress: f.header?.inProgress ?? 0 })
+const progressOf = (f: ScopeCard): { done: number; total: number; inProgress: number } => ({ done: f.header?.done ?? 0, total: f.header?.total ?? 0, inProgress: f.header?.inProgress ?? 0 })
 
-/** The one project a focus is made of, when it is one. */
-const onlyProject = (f: FocusView) => {
+/** The one project a scope is made of, when it is one. */
+const onlyProject = (f: ScopeCard) => {
   const all = [...f.initiatives.flatMap(i => i.projects), ...f.loose]
   return f.initiatives.length === 0 && all.length === 1 ? all[0] : undefined
 }
@@ -168,8 +170,9 @@ const local = (s: Snapshot): Cell | null => {
   return { id: 'local', pane: 'factory', parts, alert: hot ? `${m.name} is running hot` : undefined }
 }
 
-const focus = (s: Snapshot): Cell | null => {
-  const f = pickFocus(s)
+const scopeCell = (s: Snapshot): Cell | null => {
+  if (s.scope.error != null) return { id: 'scope', pane: 'scope', parts: [{ text: 'scope ▲', tone: 'warning' }], alert: s.scope.error }
+  const f = pickCard(s)
   if (f === undefined) return null
   const { done, total } = progressOf(f)
   const share = total > 0 ? done / total : null
@@ -181,16 +184,16 @@ const focus = (s: Snapshot): Cell | null => {
   ]
   const count = scoped(s).length
   if (count > 1) parts.push({ text: ` +${count - 1}`, dim: true })
-  return { id: 'focus', pane: 'focus', parts, alert: f.warnings.find(w => w.kind === 'source')?.text }
+  return { id: 'scope', pane: 'scope', parts, alert: f.warnings.find(w => w.kind === 'source')?.text }
 }
 
 const queue = (s: Snapshot): Cell | null => {
-  const f = pickFocus(s)
+  const f = pickCard(s)
   if (f === undefined) return null
   const { inProgress } = progressOf(f)
-  // An unknown Ready, as of a focus with no header yet, is a dash, never a smaller number.
+  // An unknown Ready, as of a scope with no header yet, is a dash, never a smaller number.
   const ready = f.header?.ready ?? null
-  return { id: 'queue', pane: 'focus', parts: [{ text: `${ready ?? '-'} ready`, tone: (ready ?? 0) > 0 ? 'warning' : undefined }, { text: ` · ${inProgress} doing`, dim: true }] }
+  return { id: 'queue', pane: 'scope', parts: [{ text: `${ready ?? '-'} ready`, tone: (ready ?? 0) > 0 ? 'warning' : undefined }, { text: ` · ${inProgress} doing`, dim: true }] }
 }
 
 /** A lead's status from the agents of its work report: failed, else running, else waiting, else done, else unknown. */
@@ -209,12 +212,12 @@ const MARKS: Record<string, { mark: string; tone: Tone }> = {
 }
 
 const lead = (s: Snapshot): Cell | null => {
-  const f = pickFocus(s)
+  const f = pickCard(s)
   if (f === undefined || f.via === 'chosen') return null
   const agent = s.board.agents.find(a => a.agent === f.address)
   const status = agent?.status ?? f.status
   const { mark, tone } = MARKS[status] ?? { mark: '○', tone: 'inactive' as Tone }
-  return { id: 'lead', pane: 'focus', parts: [{ text: 'lead ', dim: true }, { text: `${f.address} ` }, { text: mark, tone }] }
+  return { id: 'lead', pane: 'scope', parts: [{ text: 'lead ', dim: true }, { text: `${f.address} ` }, { text: mark, tone }] }
 }
 
 const lanes = (s: Snapshot): Cell | null => {
@@ -256,26 +259,26 @@ const work = (s: Snapshot): Cell | null => {
   const old = known.filter(l => l.error !== null).length
   // With no report in hand, now or from an earlier read, nothing is known of the tickets.
   const isKnown = known.length > 0 || (unread === 0 && w.relayError === null)
-  const c = focusCounts(w.leads, w.boards, s.now, isKnown, w.listed, filter)
+  const c = scopeCounts(w.leads, w.boards, s.now, isKnown, w.listed, filter)
   const dash = (n: number | null, isAtLeast = false) => (n === null ? '—' : `${isAtLeast ? '≥' : ''}${n}`)
   // Each dash of the cell says why, a reason two share once.
   const why = [...new Set([c.prsWhy, c.mergedWhy].filter(r => r !== null))]
   // A lead that was never read, reports nothing or reports old work may hold more tickets and PRs than are counted.
   const isShort = c.reporting < c.listed
   const of = c.tickets !== null && isShort ? ` (${c.reporting}/${c.listed} leads)` : ''
-  // A ticket whose project is unknown may be in the focus, so what is counted is a lower bound.
+  // A ticket whose project is unknown may be in the scope, so what is counted is a lower bound.
   const isPlaced = c.unplaced === 0
   const parts: Part[] = [
     { text: `${dash(c.tickets, isShort || !isPlaced)} ${c.tickets === 1 ? 'ticket' : 'tickets'}`, tone: c.tickets === null ? 'inactive' : undefined },
     { text: c.tickets === null || isPlaced ? '' : ` +${c.unplaced} unknown project`, dim: true },
-    { text: filter.kind === 'unread' ? ' · focus not read' : '', tone: 'warning' },
+    { text: filter.kind === 'unread' ? ' · scope not read' : '', tone: 'warning' },
     { text: `${of}${c.oldTickets > 0 ? ` · +${c.oldTickets} old` : ''}`, dim: true },
     { text: ` · ${dash(c.prsOpen, isShort || c.prsPartial || !isPlaced)} ${c.prsOpen === 1 ? 'PR' : 'PRs'} open`, dim: true },
     { text: ` · ${dash(c.merged, c.mergedPartial)} merged 24h`, dim: true },
     { text: c.oldAt === null ? '' : ` · ix-board ${agoShort(c.oldAt, s.now)} old`, tone: 'warning' },
     { text: why.length === 0 ? '' : ` (${why.join('; ')})`, dim: true },
   ]
-  // The merges and PRs are ix-board's: where it fails, the focus's own warning says why.
+  // The merges and PRs are ix-board's: where it fails, the scope's own warning says why.
   const board = scoped(s).flatMap(f => f.warnings).find(x => x.kind === 'source')?.text
   const failed = unread + old
   const earlier = old > 0 ? `, ${old} shown from an earlier read` : ''
@@ -284,7 +287,7 @@ const work = (s: Snapshot): Cell | null => {
   return { id: 'work', pane: 'work', parts, alert }
 }
 
-/** The teams the Team view and the team cell read: those selected, whatever the focus. None: every team. */
+/** The teams the Team view and the team cell read: those selected, whatever the scope. None: every team. */
 export const selectedTeams = (scope: Scope): string[] => [...scope.teams]
 
 /**
@@ -329,7 +332,7 @@ const spend = (s: Snapshot): Cell | null => {
   return { id: 'spend', pane: 'factory', parts: [{ text: `${usd(known.reduce((a, m) => a + (m.spend24hUsd ?? 0), 0))} / 24h`, dim: true }] }
 }
 
-const BUILDERS: Record<ModuleId, (s: Snapshot) => Cell | null> = { health, local, focus, queue, lead, lanes, work, attention, relay, team, agents, spend }
+const BUILDERS: Record<ModuleId, (s: Snapshot) => Cell | null> = { health, local, scope: scopeCell, queue, lead, lanes, work, attention, relay, team, agents, spend }
 
 /** Digits 1 to 9 go to the cells in the order drawn; a cell past the ninth has none. */
 export const MAX_DIGITS = 9

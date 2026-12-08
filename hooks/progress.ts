@@ -6,7 +6,8 @@ import { writeWhole } from './shared'
 // The last good progress of each selector: one file, `~/.ix/factory-panel/progress.json`,
 // shared by every session on the machine. A refresh of a selector that fails shows its record,
 // marked old, beside a warning. The reserved top-level key `initiatives` holds the membership of
-// each initiative the mod resolved: the project ids and names it was made of.
+// each initiative the mod resolved: the project ids and names it was made of. The reserved key `scopes` names
+// the scope each session shows, by session key, so that whoever changed a scope can see the panel took it up.
 
 export type ProgressRecord = {
   at_ms: number
@@ -32,7 +33,9 @@ export type Records = Record<string, ProgressRecord>
 export type Member = { id: string; name: string }
 export type Membership = { at_ms: number; seen_ms: number; projects: Member[]; /** the initiative's name, where it was learned */ name?: string }
 export type Initiatives = Record<string, Membership>
-export type ProgressFile = { records: Records; initiatives: Initiatives }
+/** What a session shows, by session key: its scope, where it came from and its program. */
+export type Shown = { value: string; source: string; program: string | null; error?: string; at_ms: number; seen_ms: number }
+export type ProgressFile = { records: Records; initiatives: Initiatives; scopes?: Record<string, Shown> }
 
 /**
  * A record older than this is labelled stale; exactly this old it is old and not stale. Progress is read every
@@ -50,6 +53,8 @@ export const USABLE_MS = 24 * 60 * 60 * 1000
 
 const FILE = 'progress.json'
 export const INITIATIVES_KEY = 'initiatives'
+/** The reserved key of what each session shows. */
+export const SCOPES_KEY = 'scopes'
 
 const count = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 const str = (v: unknown): v is string => typeof v === 'string'
@@ -68,6 +73,12 @@ const isMembership = (v: unknown): v is Membership => {
   )
 }
 
+const isShown = (v: unknown): v is Shown => {
+  if (typeof v !== 'object' || v === null) return false
+  const o = v as Record<string, unknown>
+  return str(o.value) && str(o.source) && (o.program === null || str(o.program)) && typeof o.at_ms === 'number' && typeof o.seen_ms === 'number'
+}
+
 /** The records and the initiatives of the file's text: none when it is not a JSON object, and a malformed entry is left out alone. */
 export function parseFile(text: string): ProgressFile {
   const empty: ProgressFile = { records: {}, initiatives: {} }
@@ -83,6 +94,12 @@ export function parseFile(text: string): ProgressFile {
     if (key === INITIATIVES_KEY) {
       if (typeof value === 'object' && value !== null && !Array.isArray(value))
         for (const [k, m] of Object.entries(value as Record<string, unknown>)) if (isMembership(m)) file.initiatives[k] = { at_ms: m.at_ms, seen_ms: m.seen_ms, projects: m.projects.map(p => ({ id: p.id, name: p.name })), ...(str((m as Membership).name) ? { name: (m as Membership).name } : {}) }
+    } else if (key === SCOPES_KEY) {
+      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+        const scopes: Record<string, Shown> = {}
+        for (const [k, s] of Object.entries(value as Record<string, unknown>)) if (isShown(s)) scopes[k] = { ...s }
+        file.scopes = scopes
+      }
     } else if (isRecord(value)) file.records[key] = { ...value }
   }
   return file
@@ -204,9 +221,26 @@ export async function saveFile($: EngineInterface, now: number, mine: Records, i
   const merged: ProgressFile = { records: prune(mergeRecords(disk.records, mine), now), initiatives: pruneInitiatives(mergeInitiatives(disk.initiatives, initiatives), now) }
   const body: Record<string, unknown> = { ...merged.records }
   if (Object.keys(merged.initiatives).length > 0) body[INITIATIVES_KEY] = merged.initiatives
+  const scopes = pruneShown(disk.scopes ?? {}, now)
+  if (Object.keys(scopes).length > 0) body[SCOPES_KEY] = scopes
   // The file is a convenience: a refresh that cannot save still shows what it read.
   await replaceFile($, FILE, body)
   return merged
+}
+
+/** Drops what a session showed when it has not said so for 24 hours. */
+const pruneShown = (scopes: Record<string, Shown>, now: number): Record<string, Shown> => Object.fromEntries(Object.entries(scopes).filter(([, s]) => now - s.seen_ms <= PRUNE_MS))
+
+/**
+ * Names the scope one session shows under `scopes` in progress.json, keeping every record and the other sessions'
+ * entries as they are on disk.
+ */
+export async function saveShown($: EngineInterface, key: string, shown: Omit<Shown, 'at_ms' | 'seen_ms'>, now: number): Promise<void> {
+  const disk = await readFile($)
+  const body: Record<string, unknown> = { ...disk.records }
+  if (Object.keys(disk.initiatives).length > 0) body[INITIATIVES_KEY] = disk.initiatives
+  body[SCOPES_KEY] = { ...pruneShown(disk.scopes ?? {}, now), [key]: { ...shown, at_ms: now, seen_ms: now } }
+  await replaceFile($, FILE, body)
 }
 
 /** Writes a file of the mod's directory whole; a failure leaves the previous file. */

@@ -465,7 +465,7 @@ export async function startFactory($: EngineInterface, _options: Options): Promi
   await $.command.register({
     name: 'factory',
     description: 'Open more detail, and choose what the band shows. /factory help says how',
-    argumentHint: 'help | focus | escalations | relay | team | use | teams | hosts | show | reset',
+    argumentHint: 'help | scope | escalations | relay | team | use | teams | hosts | show | reset',
   })
 }
 

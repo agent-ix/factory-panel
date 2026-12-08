@@ -15,7 +15,7 @@ export type SourceId =
   | 'herdr'
   | 'relay'
   | 'board'
-  | 'focus'
+  | 'scope'
   | 'escalations'
   | 'escalationDetail'
   | 'announcements'
@@ -26,7 +26,7 @@ export type SourceId =
   | 'workLanes'
   | 'projects'
   | 'membership'
-  | 'choices'
+  | 'program'
   | 'retro'
   | 'capacity'
 
@@ -55,7 +55,9 @@ export const intervalOf = (id: SourceId): number => {
     case 'herdr':
     case 'relay':
       return Math.max(MINUTE, refreshMs)
-    case 'focus':
+    case 'program':
+      return 30 * 1000
+    case 'scope':
     case 'membership':
       return 2 * MINUTE
     // The relay's event stream: cheap to ask, and a review has to show within a minute of its report.

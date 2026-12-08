@@ -1,7 +1,7 @@
 import type { ScopeProject, ScopeCard } from '../types'
 import { ago } from './shared'
 
-// What `/factory show` prints of each focus: the notes of its card, its header, and every initiative and
+// What `/factory show` prints of each scope: the notes of its card, its header, and every initiative and
 // project with its numbers. The card itself draws no prose, so this is where the totals and the wording
 // of FR-022 can be read in full.
 

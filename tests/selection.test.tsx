@@ -3,40 +3,45 @@ import { test } from './loud'
 import type { TestBody } from 'claude-code/testing'
 import { trace } from './trace'
 
-import { MODULE_IDS, buildCells, scopeFocuses, scopeNotes, statusOf } from '../hooks/band/modules'
+import { MODULE_IDS, buildCells, shownCards, scopeNotes, statusOf } from '../hooks/band/modules'
 import type { Scope } from '../hooks/band/modules'
 import { helpText, runFactory, showText } from '../hooks/router'
 import { FALLBACK_MODULES, decide, getSelection, keyOf, modulesToDraw, parseFile, parseIdentity, refreshSelection } from '../hooks/selection'
-import type { FocusView } from '../types'
-import { CLASSIC, FULLSCREEN, FP, HOME, bandCells, bandLine, drawBand, fake$, options, report, settle, startSession, whoamiLine, world, pid, reportsProject } from './world'
+import type { ScopeCard } from '../types'
+import { CLASSIC, FULLSCREEN, FP, HOME, bandCells, bandLine, drawBand, fake$, options, out, programJson, report, settle, startSession, whoamiLine, world, pid, reportsProject } from './world'
 import type { World } from './world'
 
 // Tests for the feature selection requirements: relay identity (FR-005), the fallback and the
-// features (FR-002, FR-010), the declaration (FR-011), precedence (FR-012), scoping (FR-013), the
-// user's choice (FR-014), the files (FR-015) and that none of it blocks (NFR-004).
+// features (FR-002, FR-010), the program's scope (FR-011), precedence (FR-012), scoping (FR-013), the
+// user's choice and its file (FR-014), the files (FR-015) and that none of it blocks (NFR-004).
 
 const KEY = 'draco_QSL_code'
 const P_BETA = pid(11)
 const P_RT = pid(12)
 const BETA = `project:${P_BETA}`
 const RT = `project:${P_RT}`
-const feature = (w: World, picked: unknown, key = KEY) => void w.files.set(`${FP}/features/${key}.json`, typeof picked === 'string' ? picked : JSON.stringify(picked))
 const choice = (w: World, picked: unknown, key = KEY) => void w.files.set(`${FP}/choices/${key}.json`, typeof picked === 'string' ? picked : JSON.stringify(picked))
 /** Reads the files as one refresh would, through the stand-in for `$`. */
 const refresh = (w: World) => refreshSelection(fake$(w) as never)
 const run = (w: World, args: string, full = false) => runFactory(fake$(w) as never, options(), args, full)
-const written = (w: World, kind: 'features' | 'choices', key = KEY): unknown => JSON.parse(w.files.get(`${FP}/${kind}/${key}.json`) ?? 'null')
-const hasNoMark = (text: string) => !/\[(user|declaration|default)\]/.test(text)
+const written = (w: World, kind: 'choices', key = KEY): unknown => JSON.parse(w.files.get(`${FP}/${kind}/${key}.json`) ?? 'null')
+const hasNoMark = (text: string) => !/\[(user|program|default)\]/.test(text)
+/** `ix-board scope resolve <name>` answers with this ref; other calls go to what was stubbed before. */
+function resolvesTo(w: World, name: string, ref: string): void {
+  const prior = w.stub.value
+  const [kind, id] = ref.split(':') as [string, string]
+  w.stub.value = (argv, init) => (argv.join(' ') === `ix-board --json scope resolve ${name}` ? out(JSON.stringify({ refs: [{ kind, id, label: name }] })) : prior?.(argv, init))
+}
 
 const row = (name: string, done: number, total: number, inProgress: number) => ({ key: `project:${name}`, ref: name, id: name, name, failed: false, done, total, inProgress, ready: 0, blocked: 0, at: null, old: false, stages: null })
-const focusView = (address: string, summary: string, over: Partial<FocusView> = {}): FocusView => ({
+const cardOf = (address: string, summary: string, over: Partial<ScopeCard> = {}): ScopeCard => ({
   address,
   machine: address.split(':')[0]!,
   kind: 'claude',
   summary,
   status: 'working',
-  scope: { initiatives: 0, projects: 1, tickets: 0 },
-  focusReportedAt: null,
+  parts: { initiatives: 0, projects: 1, tickets: 0 },
+  setAt: null,
   fetchedAt: null,
   initiatives: [],
   loose: [row('ledger', 5, 10, 2)],
@@ -49,9 +54,9 @@ const focusView = (address: string, summary: string, over: Partial<FocusView> = 
   ...over,
 })
 const machine = (name: string) => ({ name, lastSeenSecs: 5, leads: 1, panesWorking: 1, panesIdle: 0, panesDone: 0, cpuPct: 10, memPct: 10, tempC: null, spend24hUsd: 3 })
-const scope = (over: Partial<Scope> = {}): Scope => ({ hosts: 'local', focus: 'all', teams: ['QSL'], ownTeam: 'QSL', teamsSelected: false, identity: 'detected', ...over })
+const scope = (over: Partial<Scope> = {}): Scope => ({ hosts: 'local', shown: 'all', teams: ['QSL'], ownTeam: 'QSL', teamsSelected: false, identity: 'detected', ...over })
 
-/** A world whose own lead (draco:QSL:code) has a focus and a lane, so every fallback cell has something to say. */
+/** A world whose own lead (draco:QSL:code) has a lane scope and a lane, so every fallback cell has something to say. */
 function fullWorld(w: World): void {
   w.leads.set('draco:QSL:code', report('draco:QSL:code', 'QSL layer 4'))
   w.boardAgents.push({ team: 'QSL', agent: 'draco:QSL:code', herdr_status: 'working', machine: 'draco' })
@@ -90,7 +95,7 @@ test('the third segment of the address is not interpreted: plan, code and zzz gi
     seen.push(await bandCells(ui))
     await ui.unmount()
   }
-  expect(seen[0]).toEqual(['local', 'focus', 'lead', 'lanes', 'work'])
+  expect(seen[0]).toEqual(['local', 'scope', 'lead', 'lanes', 'work'])
   expect(seen[1]).toEqual(seen[0])
   expect(seen[2]).toEqual(seen[0])
 })
@@ -113,33 +118,33 @@ test('a stored 0.4.0 role answer and a role setting change nothing', { options: 
   fullWorld(w)
   w.store.set('role./proj', 'coordinator')
   const ui = await band($)
-  expect(await bandCells(ui)).toEqual(['local', 'focus', 'lead', 'lanes', 'work'])
+  expect(await bandCells(ui)).toEqual(['local', 'scope', 'lead', 'lanes', 'work'])
   await ui.unmount()
 })
 
 // ---------------------------------------------------------------- FR-002 and FR-010 fallback and features
 
-test('with nothing selected the band shows local, focus, lead, lanes and work and no host list', async ($, on) => {
+test('with nothing selected the band shows local, scope, lead, lanes and work and no host list', async ($, on) => {
   trace("FR-002-AC-1", "FR-002-AC-2")
   const w = world(on)
   fullWorld(w)
   const ui = await band($)
-  expect(await bandCells(ui)).toEqual(['local', 'focus', 'lead', 'lanes', 'work'])
+  expect(await bandCells(ui)).toEqual(['local', 'scope', 'lead', 'lanes', 'work'])
   expect(await ui.find({ key: 'health' })).toBeUndefined()
   await ui.unmount()
-  expect(FALLBACK_MODULES).toEqual(['local', 'focus', 'lead', 'lanes', 'work'])
+  expect(FALLBACK_MODULES).toEqual(['local', 'scope', 'lead', 'lanes', 'work'])
 })
 
 test('with hosts all selected the band names each machine and with hosts local only this one', () => {
   trace("FR-002-AC-3", "FR-013-AC-3")
   const s = { ...snapshotOf(), machines: [machine('draco'), machine('luna'), machine('titan')] }
-  const all = decide(parseIdentity('draco:QSL:code'), {}, { hosts: 'all' }, [], false)
+  const all = decide(parseIdentity('draco:QSL:code'), { hosts: 'all' }, [], false)
   expect(modulesToDraw(all)[0]).toBe('health')
   const named = (hosts: 'all' | 'local') => buildCells(['health'], { ...s, scope: scope({ hosts }) })[0]!.parts.map(p => p.text).join('')
   expect(named('all')).toMatch(/draco.*luna.*titan/)
   expect(named('local')).toMatch(/draco/)
   expect(named('local')).not.toMatch(/luna|titan/)
-  expect(modulesToDraw(decide(parseIdentity('draco:QSL:code'), {}, {}, [], false))).not.toContain('health')
+  expect(modulesToDraw(decide(parseIdentity('draco:QSL:code'), {}, [], false))).not.toContain('health')
 })
 
 test('each module of the module-to-view table, selected in turn, draws its cell', () => {
@@ -156,7 +161,7 @@ test('each module of the module-to-view table, selected in turn, draws its cell'
 
 test('with the address host1:ENG:arch and nothing selected the band shows the fallback modules and no other', () => {
   trace("FR-010-AC-2")
-  const sel = decide(parseIdentity('host1:ENG:arch'), {}, {}, [], false)
+  const sel = decide(parseIdentity('host1:ENG:arch'), {}, [], false)
   expect(sel.modules).toEqual({ value: [...FALLBACK_MODULES], source: 'default' })
   expect(modulesToDraw(sel)).toEqual([...FALLBACK_MODULES])
 })
@@ -165,116 +170,68 @@ test('with nothing selected and whoami failing the band shows the fallback modul
   trace("FR-010-AC-3")
   const w = world(on)
   w.whoami.value = undefined
-  const sel = decide({ status: 'unknown' }, {}, {}, [], false)
+  const sel = decide({ status: 'unknown' }, {}, [], false)
   expect(sel.modules.value).toEqual([...FALLBACK_MODULES])
   expect(modulesToDraw(sel)).toEqual(['health', ...FALLBACK_MODULES])
   w.leads.set('draco:QSL:code', report('draco:QSL:code', 'QSL layer 4'))
   const ui = await band($)
-  expect(await bandCells(ui)).toEqual(['health', 'local', 'focus', 'lead', 'work'])
+  expect(await bandCells(ui)).toEqual(['health', 'local', 'scope', 'lead', 'work'])
   await ui.unmount()
 })
 
 // ---------------------------------------------------------------- FR-009 order and unknown names
 
-test('with the selection focus,nope,focus,local the band shows focus then local, with digits 1 and 2', async ($, on) => {
+test('with the selection scope,nope,scope,local the band shows scope then local, with digits 1 and 2', async ($, on) => {
   trace("FR-009-AC-4")
   const w = world(on)
   fullWorld(w)
-  feature(w, { modules: ['focus', 'nope', 'focus', 'local'] })
+  choice(w, { modules: ['scope', 'nope', 'scope', 'local'] })
   const ui = await band($)
   const buttons = await ui.findAll({ type: 'Button' })
-  expect(buttons.map(b => b.key)).toEqual(['focus', 'local'])
+  expect(buttons.map(b => b.key)).toEqual(['scope', 'local'])
   expect(buttons.map(b => (b.props as { hotkey?: string }).hotkey)).toEqual(['1', '2'])
   await ui.unmount()
-  expect(buildCells(['focus', 'nope', 'focus', 'local'], snapshotOf()).map(c => c.id)).toEqual(['focus', 'local'])
+  expect(buildCells(['scope', 'nope', 'scope', 'local'], snapshotOf()).map(c => c.id)).toEqual(['scope', 'local'])
 })
 
-// ---------------------------------------------------------------- FR-011 declaration
+// ---------------------------------------------------------------- FR-014 the choice file
 
-test('a declaration of queue and lanes makes the band show queue and lanes only', async ($, on) => {
-  trace("FR-011-AC-1")
-  const w = world(on)
-  fullWorld(w)
-  feature(w, { modules: ['queue', 'lanes'] })
-  const ui = await band($)
-  expect(await bandCells(ui)).toEqual(['queue', 'lanes'])
-  await ui.unmount()
-})
-
-test('a replaced declaration no longer applies what the earlier one said', async () => {
-  trace("FR-011-AC-2")
+test('a choice file with an unknown key applies its known keys, and a modules list that is no list of modules shows the fallback and says why', async () => {
+  trace("FR-014-AC-27")
   const w = world(() => undefined as never)
-  feature(w, { modules: ['queue'], hosts: 'all' })
-  const first = await refresh(w)
-  expect(first.hosts).toEqual({ value: 'all', source: 'declaration' })
-  feature(w, { modules: ['queue'] })
-  const second = await refresh(w)
-  expect(second.hosts).toEqual({ value: 'local', source: 'default' })
-  expect(second.modules).toEqual({ value: ['queue'], source: 'declaration' })
-})
-
-test('the same declaration twice gives the same band and a rewrite changes it at the next refresh', async ($, on) => {
-  trace("FR-011-AC-3")
-  const w = world(on, true)
-  fullWorld(w)
-  feature(w, { modules: ['queue', 'lanes'] })
-  await startSession($)
-  await w.clock!.advance(1000)
-  // The band stays on screen: the files are re-read only while a view is drawn (FR-027).
-  const band = await drawBand($, CLASSIC)
-  await w.clock!.advance(1000)
-  const cells = () => bandCells(band)
-  const first = await cells()
-  feature(w, { modules: ['queue', 'lanes'] })
-  await w.clock!.advance(15_000)
-  expect(await cells()).toEqual(first)
-  feature(w, { modules: ['lanes', 'queue'] })
-  expect(await cells()).toEqual(first)
-  await w.clock!.advance(15_000)
-  expect(await cells()).toEqual(['lanes', 'queue'])
-})
-
-test('a declaration with an unknown key applies its known keys and nothing fails', async () => {
-  trace("FR-011-AC-4")
-  const w = world(() => undefined as never)
-  feature(w, { modules: ['queue'], colour: 'blue', hosts: 'all' })
+  choice(w, { modules: ['queue'], colour: 'blue', hosts: 'all' })
   const sel = await refresh(w)
   expect(sel.modules.value).toEqual(['queue'])
   expect(sel.hosts.value).toBe('all')
-})
-
-test('a modules list that is empty, has only unknown names, or is not a list shows the fallback and /factory show says why', async () => {
-  trace("FR-011-AC-5")
   for (const modules of [[], ['nope', 'zilch'], 'queue', 7]) {
-    const w = world(() => undefined as never)
-    feature(w, { modules })
+    choice(w, { modules })
     const text = await run(w, 'show')
     expect(getSelection().modules).toEqual({ value: [...FALLBACK_MODULES], source: 'default' })
-    expect(text).toMatch(new RegExp(`Note: .*features/${KEY}.json: modules ignored`))
+    expect(text).toMatch(new RegExp(`Note: .*choices/${KEY}.json: modules ignored`))
   }
 })
 
-test('a declaration that is not valid JSON or not an object is ignored with one note naming the file and the reason', async () => {
-  trace("FR-011-AC-6")
+test('a choice file that is not valid JSON or not an object is ignored with one note naming the file and the reason', async () => {
+  trace("FR-014-AC-23")
   for (const [text, reason] of [['{ not json', /not valid JSON/], ['["queue"]', /not a JSON object/], ['"queue"', /not a JSON object/]] as const) {
     const w = world(() => undefined as never)
-    feature(w, text)
+    choice(w, text)
     const shown = await run(w, 'show')
     expect(getSelection().modules).toEqual({ value: [...FALLBACK_MODULES], source: 'default' })
     const notes = getSelection().notes
     expect(notes).toHaveLength(1)
-    expect(notes[0]).toContain(`~/.ix/factory-panel/features/${KEY}.json`)
+    expect(notes[0]).toContain(`~/.ix/factory-panel/choices/${KEY}.json`)
     expect(notes[0]).toMatch(reason)
     expect(shown).toContain(notes[0]!)
   }
   expect(parseFile('{}', 'f').notes).toEqual([])
 })
 
-test('the same malformed declaration over three refreshes is in the band once and in /factory show every time', async ($, on) => {
-  trace("FR-011-AC-7")
+test('the same malformed choice file over three refreshes is in the band once and in /factory show every time', async ($, on) => {
+  trace("FR-014-AC-24")
   const w = world(on, true)
   fullWorld(w)
-  feature(w, '{ not json')
+  choice(w, '{ not json')
   await startSession($)
   await w.clock!.advance(1000)
   const lineNow = async () => {
@@ -284,7 +241,7 @@ test('the same malformed declaration over three refreshes is in the band once an
     return line
   }
   const showNow = async () => (await $.command.run({ command: 'factory', args: 'show' })).text
-  expect(await lineNow()).toMatch(/features\/draco_QSL_code\.json: ignored, not valid JSON/)
+  expect(await lineNow()).toMatch(/choices\/draco_QSL_code\.json: ignored, not valid JSON/)
   expect(await showNow()).toMatch(/Note: .*not valid JSON/)
   await w.clock!.advance(15_000)
   expect(await lineNow()).toBeUndefined()
@@ -295,7 +252,7 @@ test('the same malformed declaration over three refreshes is in the band once an
 })
 
 test('with no ~/.ix/factory-panel directory the band shows the fallback, no note, and nothing is created', async ($, on) => {
-  trace("FR-011-AC-8")
+  trace("FR-014-AC-25")
   const w = world(on)
   w.whoami.value = undefined // no team, so no board read: the Linear cache is the one other writer under this directory
   // No agent, so no ticket to ask ix-board about.
@@ -304,105 +261,136 @@ test('with no ~/.ix/factory-panel directory the band shows the fallback, no note
   expect(await bandCells(ui)).toContain('local')
   expect(await bandLine(ui)).toMatch(/could not tell who this session is/)
   expect(getSelection().notes).toEqual([])
-  expect(w.writes).toEqual([])
+  expect(w.writes.filter(p => !p.includes('/progress.json'))).toEqual([])
   await ui.unmount()
 })
 
-test('each session follows the declaration of its own key', async ($, on) => {
-  trace("FR-011-AC-9")
-  const w = world(on)
-  w.leads.set('host1:QSL:code', report('host1:QSL:code', 'QSL layer 4'))
-  feature(w, { modules: ['focus'] }, 'host1_QSL_code')
-  feature(w, { modules: ['local'] }, 'host2_ENG_plan')
-  const seen: string[][] = []
-  for (const address of ['host1:QSL:code', 'host2:ENG:plan']) {
-    w.whoami.value = address
-    const ui = await band($)
-    seen.push(await bandCells(ui))
-    await ui.unmount()
-  }
-  expect(seen).toEqual([['focus'], ['local']])
-})
-
 test('the key file wins over default.json and removing it falls back to default.json', async () => {
-  trace("FR-011-AC-10")
+  trace("FR-014-AC-14")
   const w = world(() => undefined as never)
-  feature(w, { modules: ['queue'] })
-  feature(w, { modules: ['lanes'] }, 'default')
+  choice(w, { modules: ['queue'] })
+  choice(w, { modules: ['lanes'] }, 'default')
   expect((await refresh(w)).modules.value).toEqual(['queue'])
-  w.files.delete(`${FP}/features/${KEY}.json`)
+  w.files.delete(`${FP}/choices/${KEY}.json`)
   expect((await refresh(w)).modules.value).toEqual(['lanes'])
 })
 
-test('the snippet in the help parses as a declaration the mod accepts and names the path for the session key', async () => {
-  trace("FR-011-AC-11", "FR-008-AC-6")
-  const w = world(() => undefined as never)
-  w.whoami.value = 'host1:QSL:code'
-  await refresh(w)
+test('the help gives the commands an agent runs and the commands only the user types', async () => {
+  trace("FR-008-AC-6")
   for (const full of [false, true]) {
     const text = helpText(full)
-    expect(text).toContain('~/.ix/factory-panel/features/host1_QSL_code.json')
-    const line = text.split('\n').find(l => /^\s*\{.*\}\s*$/.test(l))!
-    const parsed = parseFile(line, 'snippet')
-    expect(parsed.notes).toEqual([])
-    expect(Object.keys(parsed.picked).sort()).toEqual(['focus', 'hosts', 'modules', 'teams'])
-    for (const command of ['use', 'focus', 'teams', 'hosts', 'show', 'reset']) expect(text).toContain(`/factory ${command}`)
+    expect(text).toContain('ix-board scope set --program <P> <name|ref>...')
+    expect(text).toContain('ix-board scope set --lane <address> <name|ref>...')
+    expect(text).toContain('ix-board program show --json')
+    for (const command of ['use', 'scope', 'teams', 'hosts', 'show', 'reset']) expect(text).toContain(`/factory ${command}`)
+    expect(text).not.toContain('features/')
   }
-  w.whoami.value = undefined
-  world(() => undefined as never)
-  await refresh(w)
-  expect(helpText(false)).toContain('features/default.json')
 })
 
-test('an address that tries to leave the directory gives a key of safe characters and a file directly inside features', async () => {
-  trace("FR-011-AC-12")
+test('an address that tries to leave the directory gives a key of safe characters and a file directly inside choices', async () => {
+  trace("FR-014-AC-26")
   const w = world(() => undefined as never)
   w.whoami.value = 'host1:QSL:../../x'
   const sel = await refresh(w)
   expect(sel.key).toMatch(/^[A-Za-z0-9_.-]+$/)
   expect(keyOf(parseIdentity('host1:QSL:../../x'))).toBe(sel.key)
-  const features = w.reads.filter(p => p.startsWith(`${FP}/features/`))
-  expect(features.length).toBeGreaterThan(0)
-  for (const p of features) expect(p.slice(`${FP}/features/`.length)).not.toContain('/')
-  expect(features).toContain(`${FP}/features/${sel.key}.json`)
+  const read = w.reads.filter(p => p.startsWith(`${FP}/choices/`))
+  expect(read.length).toBeGreaterThan(0)
+  for (const p of read) expect(p.slice(`${FP}/choices/`.length)).not.toContain('/')
+  expect(read).toContain(`${FP}/choices/${sel.key}.json`)
+})
+
+test('a stored scope is all, one ref or a list of refs, and anything else is an error that names the file and the value', () => {
+  trace("FR-014-AC-21", "FR-014-AC-22")
+  expect(parseFile(JSON.stringify({ scope: 'ALL' }), 'f').picked).toEqual({ scope: 'all' })
+  expect(parseFile(JSON.stringify({ scope: BETA }), 'f').picked).toEqual({ scope: BETA })
+  expect(parseFile(JSON.stringify({ scope: [RT, 'ticket:qsl-12'] }), 'f').picked).toEqual({ scope: `${RT},ticket:QSL-12` })
+  for (const bad of ['own', 'Beta', [], 7, ['project:nope'], `release:${P_RT}`]) {
+    const parsed = parseFile(JSON.stringify({ scope: bad, hosts: 'all' }), 'f')
+    expect(parsed.picked.scope).toBeUndefined()
+    expect(parsed.picked.hosts).toBe('all')
+    expect(parsed.picked.scopeError).toBe(`f: scope ${JSON.stringify(bad)} is not all or a list of initiative:, project: or ticket: refs. Type /factory scope <name> or /factory reset`)
+  }
+  const old = parseFile(JSON.stringify({ focus: BETA }), 'f')
+  expect(old.picked.scopeError).toMatch(/^f was written by an earlier factory-panel \(it has a focus key\)\. Type \/factory reset/)
+  // An unusable scope is an error, not the program's scope.
+  const sel = decide(parseIdentity('draco:QSL:code'), old.picked, old.notes, true, { status: 'found', name: 'QSL', refs: [{ kind: 'project', id: P_BETA, label: 'Beta' }], description: null, setBy: null, setAt: null })
+  expect(sel.scope.error).toBe(old.picked.scopeError)
+})
+
+// ---------------------------------------------------------------- FR-011 the program's scope
+
+test('the program scope applies where the user chose none, and a session in no program shows all', async () => {
+  trace("FR-011-AC-1", "FR-011-AC-3", "FR-011-AC-4")
+  const w = world(() => undefined as never)
+  w.program.value = programJson('QSL', { projects: [P_BETA] }, undefined, { [P_BETA]: 'Beta' })
+  const sel = await refresh(w)
+  expect(sel.program).toMatchObject({ status: 'found', name: 'QSL' })
+  expect(sel.scope).toMatchObject({ value: BETA, source: 'program', labels: { [BETA]: 'Beta' }, error: null })
+  w.program.value = programJson('QSL', null)
+  expect((await refresh(w)).scope).toMatchObject({ value: 'all', source: 'default' })
+  w.program.value = undefined
+  const none = await refresh(w)
+  expect(none.program).toEqual({ status: 'none', why: 'error: this session is in no program' })
+  expect(none.scope).toMatchObject({ value: 'all', source: 'default' })
+})
+
+test('a program show that cannot run keeps the program last read', async () => {
+  trace("FR-011-AC-1")
+  const w = world(() => undefined as never)
+  w.program.value = programJson('QSL', { projects: [P_BETA] })
+  await refresh(w)
+  w.stub.value = argv => (argv.join(' ') === 'ix-board --json program show' ? Promise.reject(new Error('spawn ix-board ENOENT')) : undefined)
+  expect((await refresh(w)).scope).toMatchObject({ value: BETA, source: 'program' })
+})
+
+test('a file in features/ is not read', async () => {
+  trace("FR-011-AC-5")
+  const w = world(() => undefined as never)
+  w.files.set(`${FP}/features/${KEY}.json`, JSON.stringify({ modules: ['queue'], hosts: 'all' }))
+  const sel = await refresh(w)
+  expect(sel.modules.source).toBe('default')
+  expect(sel.hosts.source).toBe('default')
+  expect(w.reads.filter(p => p.includes('/features/'))).toEqual([])
 })
 
 // ---------------------------------------------------------------- FR-012 precedence
 
-test('a user choice of modules beats a declaration of other modules', async () => {
+test('a user choice of a scope beats the program scope', async () => {
   trace("FR-012-AC-1")
   const w = world(() => undefined as never)
-  feature(w, { modules: ['relay', 'team'] })
-  choice(w, { modules: ['queue'] })
-  expect((await refresh(w)).modules).toEqual({ value: ['queue'], source: 'user' })
+  w.program.value = programJson('QSL', { projects: [P_RT] })
+  choice(w, { scope: BETA })
+  expect((await refresh(w)).scope).toMatchObject({ value: BETA, source: 'user' })
+  expect(await run(w, 'show')).toMatch(new RegExp(`scope +${BETA} +\\[user\\]`))
 })
 
-test('a user choice of modules and a declared focus scope show the user modules at the declared scope', async () => {
+test('a user choice of modules and a program scope show the user modules at the program scope', async () => {
   trace("FR-012-AC-2")
   const w = world(() => undefined as never)
-  feature(w, { modules: ['relay'], focus: RT })
+  w.program.value = programJson('QSL', { projects: [P_RT] })
   choice(w, { modules: ['queue'] })
   const sel = await refresh(w)
   expect(sel.modules).toEqual({ value: ['queue'], source: 'user' })
-  expect(sel.focus).toEqual({ value: RT, source: 'declaration' })
+  expect(sel.scope).toMatchObject({ value: RT, source: 'program' })
 })
 
-test('a declaration naming teams ENG shows lanes for ENG although the session is QSL', async ($, on) => {
+test('a user choice of teams ENG shows lanes for ENG although the session is QSL', async ($, on) => {
   trace("FR-012-AC-3")
   const w = world(on)
   w.boardAgents.push({ team: 'ENG', agent: 'a:ENG:code', herdr_status: 'working', machine: 'draco' }, { team: 'QSL', agent: 'b:QSL:code', herdr_status: 'idle', machine: 'draco' }, { team: 'QSL', agent: 'c:QSL:plan', herdr_status: 'idle', machine: 'draco' })
-  feature(w, { modules: ['lanes'], teams: ['ENG'] })
+  choice(w, { modules: ['lanes'], teams: ['ENG'] })
   const ui = await band($)
   expect((await ui.find({ key: 'lanes' }))?.text).toBe('1 working · 0 idle')
   await ui.unmount()
 })
 
-test('with nothing selected the focus and lead cells show the status of the relay report', async ($, on) => {
+test('with nothing selected the scope and lead cells show the scope and status of the relay report', async ($, on) => {
   trace("FR-012-AC-4")
   const w = world(on)
   w.leads.set('draco:QSL:code', report('draco:QSL:code', 'QSL layer 4', ['waiting']))
   const ui = await band($)
-  expect((await ui.find({ key: 'focus' }))?.text).toMatch(/^QSL layer 4/)
+  expect((await ui.find({ key: 'scope' }))?.text).toMatch(/^QSL layer 4/)
   expect((await ui.find({ key: 'lead' }))?.text).toBe('lead draco:QSL:code ◌')
   await ui.unmount()
 })
@@ -422,94 +410,105 @@ test('a plain /factory with nothing selected asks no question', async () => {
   trace("FR-012-AC-5")
   const w = world(() => undefined as never)
   const text = await run(w, '')
-  expect(text).toMatch(/Focus is open/)
+  expect(text).toMatch(/Scope is open/)
   expect(w.asks).toEqual([])
 })
 
-test('a user choice of teams or hosts beats a declaration naming other values', async () => {
+test('/factory scope all overrides the program scope and /factory reset returns to it', async () => {
   trace("FR-012-AC-6")
   const w = world(() => undefined as never)
-  feature(w, { teams: ['ENG'], hosts: 'all' })
-  choice(w, { teams: ['OPS'], hosts: 'local' })
-  const sel = await refresh(w)
-  expect(sel.teams).toEqual({ value: ['OPS'], source: 'user' })
-  expect(sel.hosts).toEqual({ value: 'local', source: 'user' })
+  w.program.value = programJson('QSL', { projects: [P_RT] })
+  expect(await run(w, 'scope all')).toMatch(/scope +all +\[user\]/)
+  expect(written(w, 'choices')).toEqual({ scope: 'all' })
+  expect(await run(w, 'reset')).toMatch(new RegExp(`scope +.*${RT}.* +\\[program\\]`))
 })
 
 // ---------------------------------------------------------------- FR-013 scoping
 
-const leads = [focusView('host1:QSL:code', 'QSL layer 4'), focusView('host2:ENG:code', 'Payments v2'), focusView('host3:SWM:code', 'Release train two')]
+const leads = [cardOf('host1:QSL:code', 'QSL layer 4'), cardOf('host2:ENG:code', 'Payments v2'), cardOf('host3:SWM:code', 'Release train two')]
 
 test('with the default teams only the entry of the session team is shown', () => {
   trace("FR-013-AC-1")
-  const own = scopeFocuses(leads, scope())
+  const own = shownCards(leads, scope())
   expect(own.map(f => f.address)).toEqual(['host1:QSL:code'])
 })
 
 test('several selected teams group the lead entries under each, and all teams shows every entry', async ($, on) => {
   trace("FR-013-AC-2")
-  expect(scopeFocuses(leads, scope({ teams: ['ENG', 'QSL'] })).map(f => f.address)).toEqual(['host2:ENG:code', 'host1:QSL:code'])
-  expect(scopeFocuses(leads, scope({ teams: [] }))).toHaveLength(3)
+  expect(shownCards(leads, scope({ teams: ['ENG', 'QSL'] })).map(f => f.address)).toEqual(['host2:ENG:code', 'host1:QSL:code'])
+  expect(shownCards(leads, scope({ teams: [] }))).toHaveLength(3)
   const w = world(on)
   for (const f of leads) w.leads.set(f.address, report(f.address, f.summary))
-  feature(w, { teams: ['QSL', 'ENG'] })
+  choice(w, { teams: ['QSL', 'ENG'] })
   await startSession($)
   await settle()
-  const ui = await $.ui.mount({ plugin: 'factory-panel', surface: 'terminal', component: 'Pane', requestId: 'focus', props: { title: 'Focus', isFocused: false, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } as never })
+  const ui = await $.ui.mount({ plugin: 'factory-panel', surface: 'terminal', component: 'Pane', requestId: 'scope', props: { title: 'Scope', isFocused: false, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} } as never })
   const heads = (await ui.findAll({ type: 'Text' })).map(t => t.text).filter(t => t === 'QSL' || t === 'ENG')
   expect(heads).toEqual(['QSL', 'ENG'])
   expect((await ui.findAll({ type: 'Text', text: /SWM|Release train/ }))).toEqual([])
   await ui.unmount()
 })
 
-test('a chosen focus is shown instead of the lead entries, whatever the teams', () => {
+test('a shown scope is drawn instead of the lane cards, whatever the teams', () => {
   trace("FR-013-AC-4")
-  const definition = focusView(BETA, '', { via: 'chosen', title: 'Beta' })
-  expect(scopeFocuses([...leads, definition], scope({ focus: BETA })).map(f => f.address)).toEqual([BETA])
-  // With no choice, or a choice nothing is held of, the leads of the selected teams are shown.
-  expect(scopeFocuses([...leads, definition], scope()).map(f => f.address)).toEqual(['host1:QSL:code'])
+  const definition = cardOf(BETA, '', { via: 'chosen', title: 'Beta' })
+  expect(shownCards([...leads, definition], scope({ shown: BETA })).map(f => f.address)).toEqual([BETA])
+  // With the scope all, the lane cards of the selected teams are shown.
+  expect(shownCards([...leads, definition], scope()).map(f => f.address)).toEqual(['host1:QSL:code'])
 })
 
-test('a focus with nothing held for it blanks neither the entries nor the band', () => {
+test('a chosen scope with no progress held yet blanks neither the view nor the band', async ($, on) => {
   trace("FR-013-AC-5")
-  expect(scopeFocuses(leads, scope({ focus: `project:${pid(99)}` })).map(f => f.address)).toEqual(['host1:QSL:code'])
-  expect(buildCells(['focus'], { ...snapshotOf(), focuses: leads, scope: scope({ focus: `project:${pid(99)}` }) })).not.toEqual([])
-  expect(scopeNotes({ ...snapshotOf(), focuses: leads, focusNotice: 'focus x is not known: showing all' })).toContain('focus x is not known: showing all')
+  expect(buildCells(['scope'], { ...snapshotOf(), cards: [cardOf(BETA, '', { via: 'chosen', title: 'Beta', header: null, loose: [] })], scope: scope({ shown: BETA }) })).not.toEqual([])
+  const w = world(on)
+  choice(w, { scope: BETA })
+  w.stub.value = argv => (argv.join(' ').startsWith('ix-board --json scope status') ? out('', 1, 'Linear unavailable') : undefined)
+  const ui = await band($)
+  expect(await bandCells(ui)).toContain('scope')
+  await ui.unmount()
 })
 
-test('a focus of own or team, stored or declared, is all, and teams naming all is every team', async () => {
+test('a stored scope that is no scope shows no card and says why', () => {
+  trace("FR-013-AC-6")
+  const bad = { ...scope({ shown: 'all' }), error: 'f: scope "x" is not all' }
+  expect(shownCards(leads, bad)).toEqual([])
+  expect(scopeNotes({ ...snapshotOf(), cards: leads, scope: bad })).toContain('f: scope "x" is not all')
+})
+
+test('a stored scope of all in any case is all, and teams naming all is every team', async () => {
   trace("FR-013-AC-7", "FR-013-AC-11")
-  for (const stored of ['own', 'Team', 'ALL']) {
+  for (const stored of ['all', 'All', 'ALL']) {
     const w = world(() => undefined as never)
-    choice(w, { focus: stored, teams: ['QSL', 'All'] })
+    choice(w, { scope: stored, teams: ['QSL', 'All'] })
     const sel = await refresh(w)
-    expect(sel.focus).toEqual({ value: 'all', source: 'user' })
+    expect({ value: sel.scope.value, source: sel.scope.source }).toEqual({ value: 'all', source: 'user' })
     expect(sel.teams).toEqual({ value: [], source: 'user' })
   }
 })
 
-test('/factory teams all and /factory focus all clear each choice and leave the other', async ($, on) => {
+test('/factory teams all and /factory scope all each set their choice and leave the other', async ($, on) => {
   trace("FR-014-AC-19")
   const w = world(on)
   reportsProject(w, P_BETA, 'Beta')
+  resolvesTo(w, 'Beta', BETA)
   await startSession($)
   await settle()
   const command = async (args: string) => ((await $.command.run({ command: 'factory', args } as never)) as { text: string }).text
-  await command('focus Beta')
+  await command('scope Beta')
   await command('teams QSL,ENG')
   expect(await command('teams all')).toMatch(/teams +every team +\[user\]/)
-  expect(written(w, 'choices')).toEqual({ focus: BETA, teams: ['all'] })
-  expect(await command('focus own')).toMatch(/focus +all +\[user\]/)
-  expect(written(w, 'choices')).toEqual({ focus: 'all', teams: ['all'] })
+  expect(written(w, 'choices')).toEqual({ scope: BETA, teams: ['all'] })
+  expect(await command('scope all')).toMatch(/scope +all +\[user\]/)
+  expect(written(w, 'choices')).toEqual({ scope: 'all', teams: ['all'] })
 })
 
 test('when whoami fails with no teams selection everything shows and the band says it could not tell who the session is', async ($, on) => {
   trace("FR-013-AC-8")
-  const unknown = decide({ status: 'unknown' }, {}, {}, [], false)
-  const s = scope({ ...{ hosts: unknown.hosts.value, focus: unknown.focus.value, teams: unknown.teams.value }, ownTeam: null, identity: 'unknown' })
+  const unknown = decide({ status: 'unknown' }, {}, [], false)
+  const s = scope({ ...{ hosts: unknown.hosts.value, shown: unknown.scope.value, teams: unknown.teams.value }, ownTeam: null, identity: 'unknown' })
   expect(s.hosts).toBe('all')
-  expect(scopeFocuses(leads, s)).toHaveLength(3)
-  const snap = { ...snapshotOf(), focuses: leads, scope: s }
+  expect(shownCards(leads, s)).toHaveLength(3)
+  const snap = { ...snapshotOf(), cards: leads, scope: s }
   expect(scopeNotes(snap)).toContain('could not tell who this session is')
   const w = world(on)
   w.whoami.value = undefined
@@ -518,10 +517,10 @@ test('when whoami fails with no teams selection everything shows and the band sa
   await ui.unmount()
 })
 
-test('when whoami fails and teams of ENG are selected focuses and lanes show only ENG', () => {
+test('when whoami fails and teams of ENG are selected cards and lanes show only ENG', () => {
   trace("FR-013-AC-9")
   const s = scope({ ownTeam: null, identity: 'unknown', teams: ['ENG'], teamsSelected: true })
-  expect(scopeFocuses(leads, s).map(f => f.address)).toEqual(['host2:ENG:code'])
+  expect(shownCards(leads, s).map(f => f.address)).toEqual(['host2:ENG:code'])
   const agents = [{ team: 'ENG', agent: 'a', status: 'working', machine: '', paneId: '', title: '', lastTurnAgeSecs: 1 }, { team: 'QSL', agent: 'b', status: 'idle', machine: '', paneId: '', title: '', lastTurnAgeSecs: 1 }]
   const cells = buildCells(['lanes'], { ...snapshotOf(), board: { teams: [], agents, error: null }, scope: s })
   expect(cells[0]!.parts.map(p => p.text).join('')).toBe('1 working · 0 idle')
@@ -531,8 +530,8 @@ test('lanes show the session team by default and the selected team when teams is
   trace("FR-013-AC-10")
   const agents = [{ team: 'ENG', agent: 'a', status: 'working', machine: '', paneId: '', title: '', lastTurnAgeSecs: 1 }, { team: 'QSL', agent: 'b', status: 'idle', machine: '', paneId: '', title: '', lastTurnAgeSecs: 1 }, { team: 'QSL', agent: 'c', status: 'idle', machine: '', paneId: '', title: '', lastTurnAgeSecs: 1 }]
   const lanes = (teams: string[]) => buildCells(['lanes'], { ...snapshotOf(), board: { teams: [], agents, error: null }, scope: scope({ teams }) })[0]!.parts.map(p => p.text).join('')
-  expect(lanes(decide(parseIdentity('host1:QSL:code'), {}, {}, [], false).teams.value)).toBe('0 working · 2 idle')
-  expect(lanes(decide(parseIdentity('host1:QSL:code'), {}, { teams: ['ENG'] }, [], false).teams.value)).toBe('1 working · 0 idle')
+  expect(lanes(decide(parseIdentity('host1:QSL:code'), {}, [], false).teams.value)).toBe('0 working · 2 idle')
+  expect(lanes(decide(parseIdentity('host1:QSL:code'), { teams: ['ENG'] }, [], false).teams.value)).toBe('1 working · 0 idle')
 })
 
 // ---------------------------------------------------------------- FR-014 user choice
@@ -542,26 +541,27 @@ test('/factory use replaces the modules, a later use replaces them again, and a 
   const w = world(() => undefined as never)
   await run(w, 'use queue,lanes')
   expect(getSelection().modules).toEqual({ value: ['queue', 'lanes'], source: 'user' })
-  await run(w, 'use focus')
-  expect(written(w, 'choices')).toEqual({ modules: ['focus'] })
+  await run(w, 'use scope')
+  expect(written(w, 'choices')).toEqual({ modules: ['scope'] })
   world(() => undefined as never) // a new session: nothing remembered but the files
   w.whoami.value = 'draco:QSL:code'
-  expect((await refresh(w)).modules).toEqual({ value: ['focus'], source: 'user' })
+  expect((await refresh(w)).modules).toEqual({ value: ['scope'], source: 'user' })
 })
 
-test('focus, teams and hosts each change the named scope and no other', async ($, on) => {
+test('scope, teams and hosts each change the named choice and no other', async ($, on) => {
   trace("FR-014-AC-2")
   const w = world(on)
   reportsProject(w, P_RT, 'Release Train')
+  resolvesTo(w, 'Release Train', RT)
   await startSession($)
   await settle()
   const command = (args: string) => $.command.run({ command: 'factory', args } as never)
-  await command('focus Release Train')
-  expect(written(w, 'choices')).toEqual({ focus: RT })
+  await command('scope Release Train')
+  expect(written(w, 'choices')).toEqual({ scope: RT })
   await command('teams QSL')
-  expect(written(w, 'choices')).toEqual({ focus: RT, teams: ['QSL'] })
+  expect(written(w, 'choices')).toEqual({ scope: RT, teams: ['QSL'] })
   await command('hosts all')
-  expect(written(w, 'choices')).toEqual({ focus: RT, teams: ['QSL'], hosts: 'all' })
+  expect(written(w, 'choices')).toEqual({ scope: RT, teams: ['QSL'], hosts: 'all' })
 })
 
 test('/factory hosts with a bad value names all and local and leaves the scope unchanged', async () => {
@@ -570,7 +570,7 @@ test('/factory hosts with a bad value names all and local and leaves the scope u
   choice(w, { hosts: 'all' })
   const text = await run(w, 'hosts bogus')
   expect(text).toMatch(/all, local/)
-  expect(w.writes).toEqual([])
+  expect(w.writes.filter(p => !p.includes('/progress.json'))).toEqual([])
   expect(written(w, 'choices')).toEqual({ hosts: 'all' })
 })
 
@@ -581,7 +581,7 @@ test('/factory use with an unknown module or no argument names the valid modules
     const text = await run(w, args)
     for (const id of MODULE_IDS) expect(text).toContain(id)
   }
-  expect(w.writes).toEqual([])
+  expect(w.writes.filter(p => !p.includes('/progress.json'))).toEqual([])
 })
 
 test('/factory teams NOPE keeps NOPE and the band says team NOPE matched nothing', async ($, on) => {
@@ -598,26 +598,26 @@ test('/factory teams NOPE keeps NOPE and the band says team NOPE matched nothing
   await ui.unmount()
 })
 
-test('a team is said to match nothing only when the focus reports and the agents of that team were both read', () => {
+test('a team is said to match nothing only when the lane scopes and the agents of that team were both read', () => {
   trace("FR-027-AC-19")
   const asked = { ...snapshotOf(), scope: scope({ teams: ['NOPE'], teamsSelected: true }), board: { teams: ['NOPE'], agents: [], error: null } }
   expect(scopeNotes(asked)).toContain('team NOPE matched nothing')
-  // A module set that reads only the focus, or only the agents.
+  // A module set that reads only the scope, or only the agents.
   expect(scopeNotes({ ...asked, boardLoaded: false })).toEqual([])
-  expect(scopeNotes({ ...asked, focusesLoaded: false })).toEqual([])
+  expect(scopeNotes({ ...asked, cardsLoaded: false })).toEqual([])
   // The agents held were read for another list of teams.
   expect(scopeNotes({ ...asked, board: { teams: ['QSL'], agents: [], error: null } })).toEqual([])
 })
 
 test('the queue cell shows an unknown Ready as a dash, never as a smaller number', () => {
   trace("FR-023-AC-10")
-  const base = focusView('draco:QSL:code', 'QSL layer 4')
-  const queueText = (ready: number | null) => buildCells(['queue'], { ...snapshotOf(), focuses: [{ ...base, header: { ...base.header!, ready } }] })[0]!.parts
+  const base = cardOf('draco:QSL:code', 'QSL layer 4')
+  const queueText = (ready: number | null) => buildCells(['queue'], { ...snapshotOf(), cards: [{ ...base, header: { ...base.header!, ready } }] })[0]!.parts
   expect(queueText(null).map(p => p.text).join('')).toBe('- ready · 2 doing')
   expect(queueText(null)[0]!.tone).toBeUndefined()
   expect(queueText(4).map(p => p.text).join('')).toBe('4 ready · 2 doing')
   expect(queueText(4)[0]!.tone).toBe('warning')
-  const bare = buildCells(['queue'], { ...snapshotOf(), focuses: [{ ...base, header: null }] })[0]!.parts
+  const bare = buildCells(['queue'], { ...snapshotOf(), cards: [{ ...base, header: null }] })[0]!.parts
   expect(bare.map(p => p.text).join('')).toMatch(/^- ready/)
   expect(bare[0]!.tone).toBeUndefined()
 })
@@ -625,12 +625,13 @@ test('the queue cell shows an unknown Ready as a dash, never as a smaller number
 test('/factory show prints each feature with its value and where it came from', async () => {
   trace("FR-014-AC-7")
   const w = world(() => undefined as never)
-  feature(w, { hosts: 'all', teams: ['ENG'] })
+  w.program.value = programJson('QSL', { projects: [P_RT] })
   choice(w, { modules: ['queue'], teams: ['OPS'] })
   const text = await run(w, 'show')
   expect(text).toMatch(/modules +queue +\[user\]/)
-  expect(text).toMatch(/hosts +all +\[declaration\]/)
-  expect(text).toMatch(/focus +all +\[default\]/)
+  expect(text).toMatch(/hosts +local +\[default\]/)
+  expect(text).toMatch(new RegExp(`scope +.*${RT}.* +\\[program\\]`))
+  expect(text).toMatch(/^Program: QSL, scope /m)
   expect(text).toMatch(/teams +OPS +\[user\]/)
 })
 
@@ -643,15 +644,16 @@ test('/factory show prints the session key and the third segment of the address'
   expect(text).toMatch(/third segment: code\)/)
 })
 
-test('/factory reset returns each feature to its declaration or default and show says so', async () => {
+test('/factory reset returns each feature to the program scope or its default and show says so', async () => {
   trace("FR-014-AC-9")
   const w = world(() => undefined as never)
-  feature(w, { hosts: 'all' })
-  choice(w, { modules: ['queue'], hosts: 'local', focus: 'Beta' })
-  expect(await run(w, 'show')).toMatch(/hosts +local +\[user\]/)
+  w.program.value = programJson('QSL', { projects: [P_RT] })
+  choice(w, { modules: ['queue'], hosts: 'all', scope: BETA })
+  expect(await run(w, 'show')).toMatch(/hosts +all +\[user\]/)
   const reset = await run(w, 'reset')
-  expect(reset).toMatch(/hosts +all +\[declaration\]/)
-  expect(reset).toMatch(/modules +local, focus, lead, lanes, work +\[default\]/)
+  expect(reset).toMatch(/hosts +local +\[default\]/)
+  expect(reset).toMatch(new RegExp(`scope +.*${RT}.* +\\[program\\]`))
+  expect(reset).toMatch(/modules +local, scope, lead, lanes, work +\[default\]/)
   expect(reset).toMatch(/Your choices: none/)
   expect(hasNoMark(reset)).toBe(false)
   expect(await run(w, 'show')).toMatch(/Your choices: none/)
@@ -675,18 +677,18 @@ test('choices made for one session do not change the band of another', async ($,
   await ui.unmount()
 })
 
-test('the help lists use, focus, teams, hosts, show and reset, each with an example', () => {
+test('the help lists use, scope, teams, hosts, show and reset, each with an example', () => {
   trace("FR-014-AC-11")
   const text = helpText(false)
-  for (const example of ['/factory use queue,lanes', '/factory focus Release Train', '/factory teams QSL,ENG', '/factory hosts all', '/factory show', '/factory reset']) expect(text).toContain(example)
+  for (const example of ['/factory use scope,lanes', '/factory scope Release Train', '/factory teams QSL,ENG', '/factory hosts all', '/factory show', '/factory reset']) expect(text).toContain(example)
 })
 
-test('the plugin registers /factory and the four aliases and no other command', async ($, on) => {
+test('the plugin registers /factory and its aliases and no other command', async ($, on) => {
   trace("FR-014-AC-12")
   const w = world(on)
   await startSession($)
   await settle()
-  expect([...w.registered].sort()).toEqual(['escalations', 'factory', 'focuses', 'relay', 'team'])
+  expect([...w.registered].sort()).toEqual(['escalations', 'factory', 'relay', 'scope', 'team'])
 })
 
 test('two sessions with the same key leave the last choice in effect for both', async () => {
@@ -722,13 +724,13 @@ test('only an old cache is read once as the initial cache, later writes go to th
   const at = Date.UTC(2026, 10, 24, 11, 59, 30)
   const old = JSON.stringify({ backoffUntil: null, entries: { 'tickets:qsl': { at, claimAt: null, data: { shape: 3, at, asked: ['QSL-1'], issues: [], unknown: [] } } } })
   w.files.set(`${HOME_CACHE}/linear-gate.json`, old)
-  w.files.set(`${FP}/features/default.json`, JSON.stringify({ modules: ['work'] }))
+  w.files.set(`${FP}/choices/default.json`, JSON.stringify({ modules: ['work'] }))
   await startSession($)
   const standing = await drawBand($, CLASSIC)
   await w.clock!.advance(30_000)
   await settle()
   // The old content answered: ix-board was not asked, and the gate counted a hit for the tickets.
-  expect(w.ran.filter(l => l.startsWith('ix-board'))).toEqual([])
+  expect(w.ran.filter(l => l.startsWith('ix-board') && l !== 'ix-board --json program show')).toEqual([])
   expect(w.files.has(`${FP}/linear-gate.json`)).toBe(false)
   const shown = ((await $.command.run({ command: 'factory', args: 'show fetch' } as never)) as { text: string }).text
   expect(shown.split('\n').find(l => l.startsWith('gate:tickets '))).toMatch(/hit/)
@@ -766,17 +768,15 @@ test('a whoami that never returns leaves the band painted from the fallback, is 
   await after.unmount()
 })
 
-test('a missing and a malformed declaration and a malformed choice file each still draw the band', async ($, on) => {
+test('a missing and a malformed choice file each still draw the band', async ($, on) => {
   trace("NFR-004-M-8")
   const w = world(on)
   fullWorld(w)
-  for (const [declaration, chosen] of [[undefined, undefined], ['{ nope', undefined], [undefined, '[1,2'], ['{ nope', '"x"']] as const) {
-    w.files.delete(`${FP}/features/${KEY}.json`)
+  for (const chosen of [undefined, '[1,2', '"x"']) {
     w.files.delete(`${FP}/choices/${KEY}.json`)
-    if (declaration !== undefined) feature(w, declaration)
     if (chosen !== undefined) choice(w, chosen)
     const ui = await band($)
-    expect(await bandCells(ui)).toEqual(['local', 'focus', 'lead', 'lanes', 'work'])
+    expect(await bandCells(ui)).toEqual(['local', 'scope', 'lead', 'lanes', 'work'])
     await ui.unmount()
   }
 })
@@ -788,13 +788,13 @@ function snapshotOf() {
     machines: [machine('draco')],
     relay: { ok: true, redis: 'ok', watchers: [], warnings: 0, deadLetters: 0, inboxWaiting: 0, checks: [] },
     board: { teams: ['QSL'], agents: [{ team: 'QSL', agent: 'draco:QSL:code', status: 'working', machine: 'draco', paneId: 'p1', title: '', lastTurnAgeSecs: 3 }], error: null },
-    focuses: [focusView('draco:QSL:code', 'QSL layer 4')],
+    cards: [cardOf('draco:QSL:code', 'QSL layer 4')],
     escalations: [],
     hiddenEscalations: [],
     localMachine: 'draco',
     scope: scope(),
     teamViews: [],
-    focusesLoaded: true,
+    cardsLoaded: true,
     boardLoaded: true,
     prometheusError: null,
     relayAt: 1,
@@ -807,7 +807,7 @@ function snapshotOf() {
 
 // ---------------------------------------------------------------- review follow-ups
 
-test('a declaration that changes the focus scope re-reads the leads at the next refresh', async ($, on) => {
+test('a choice file that changes the teams re-reads the lanes at the next refresh', async ($, on) => {
   const w = world(on, true)
   w.leads.set('draco:QSL:code', report('draco:QSL:code', 'QSL layer 4'))
   w.leads.set('draco:ENG:code', report('draco:ENG:code', 'Payments v2'))
@@ -815,18 +815,18 @@ test('a declaration that changes the focus scope re-reads the leads at the next 
   await w.clock!.advance(1000)
   const band = await drawBand($, CLASSIC)
   await w.clock!.advance(1000)
-  const focusText = async () => (await band.find({ key: 'focus' }))?.text
-  expect(await focusText()).not.toMatch(/\+1$/)
-  feature(w, { teams: ['QSL', 'ENG'] })
+  const scopeText = async () => (await band.find({ key: 'scope' }))?.text
+  expect(await scopeText()).not.toMatch(/\+1$/)
+  choice(w, { teams: ['QSL', 'ENG'] })
   await w.clock!.advance(15_000)
   await w.clock!.advance(1000)
-  expect(await focusText()).toMatch(/\+1$/)
+  expect(await scopeText()).toMatch(/\+1$/)
 })
 
-test('a malformed declaration is noted on every draw of the first band until the next refresh, and not consumed by a layout without a band or by a command', async ($, on) => {
-  trace("FR-011-AC-7")
+test('a malformed choice file is noted on every draw of the first band until the next refresh, and not consumed by a layout without a band or by a command', async ($, on) => {
+  trace("FR-014-AC-24")
   const w = world(on, true)
-  feature(w, '{ not json')
+  choice(w, '{ not json')
   await startSession($)
   await w.clock!.advance(1000)
   const full = await drawBand($, FULLSCREEN)
@@ -844,26 +844,22 @@ test('a malformed declaration is noted on every draw of the first band until the
   await again.unmount()
 })
 
-test('a malformed key declaration or choice file is treated as if it did not exist, so default.json is read', async () => {
-  trace("FR-011-AC-6", "FR-014-AC-14")
+test('a malformed key choice file is treated as if it did not exist, so default.json is read', async () => {
+  trace("FR-014-AC-23", "FR-014-AC-14")
   const w = world(() => undefined as never)
-  feature(w, '{ not json')
-  feature(w, { modules: ['lanes'] }, 'default')
   choice(w, '[1,2')
   choice(w, { modules: ['queue'], teams: ['OPS'] }, 'default')
   const shown = await run(w, 'show')
   expect(getSelection().modules).toEqual({ value: ['queue'], source: 'user' })
   expect(getSelection().teams).toEqual({ value: ['OPS'], source: 'user' })
-  expect(shown).toMatch(/features\/draco_QSL_code\.json: ignored, not valid JSON/)
   expect(shown).toMatch(/choices\/draco_QSL_code\.json: ignored, not valid JSON/)
-  feature(w, '{ not json')
   w.files.delete(`${FP}/choices/${KEY}.json`)
   choice(w, '[1,2')
   const before = w.files.get(`${FP}/choices/default.json`)
   const reset = await run(w, 'reset')
   expect(written(w, 'choices')).toEqual({})
   expect(w.files.get(`${FP}/choices/default.json`)).toBe(before)
-  expect(w.writes).toEqual([`${FP}/choices/${KEY}.json`])
+  expect(w.writes.filter(p => !p.includes('/progress.json'))).toEqual([`${FP}/choices/${KEY}.json`])
   expect(reset).toMatch(/Your choices: none/)
-  expect(getSelection().modules).toEqual({ value: ['lanes'], source: 'declaration' })
+  expect(getSelection().modules).toEqual({ value: [...FALLBACK_MODULES], source: 'default' })
 })

@@ -23,9 +23,9 @@ export type Ix = { calls: string[]; live: { now: number; max: number } }
 
 export type Served = {
   roadmap?: RoadmapSpec[] | Answer | (() => Answer)
-  /** `focus status --project <ref> ...`: for each ref a project, or the text that fails the whole call, or a function */
+  /** `scope status --project <ref> ...`: for each ref a project, or the text that fails the whole call, or a function */
   projects?: Record<string, ProjectSpec | string | ((init: Init) => Answer)>
-  /** `focus status --initiative <ref>`: its projects, or the text it fails with */
+  /** `scope status --initiative <ref>`: its projects, or the text it fails with */
   initiatives?: Record<string, ProjectSpec[] | string | ((init: Init) => Answer)>
   /** `issues <ids>`, the read of single tickets; by default ix-board knows none of them */
   issues?: (ids: string[]) => Answer
@@ -54,7 +54,7 @@ export function ix(w: World, served: Served): Ix {
         if (Array.isArray(r)) return out(roadmapJson(r))
         return typeof r === 'function' ? r() : r
       }
-      if (args[0] === 'focus' && args[2] === '--project') {
+      if (args[0] === 'scope' && args[2] === '--project') {
         const one = (ref: string): Answer => {
           const p = served.projects?.[ref]
           return p === undefined ? out('', 4, `project ${ref} is not found`) : resolve(p, init)
@@ -62,7 +62,7 @@ export function ix(w: World, served: Served): Ix {
         const refs = projectRefs(args)
         return refs.length === 1 ? one(refs[0]!) : Promise.all(refs.map(one)).then(combine)
       }
-      if (args[0] === 'focus' && args[2] === '--initiative') {
+      if (args[0] === 'scope' && args[2] === '--initiative') {
         const p = served.initiatives?.[args[3]!]
         return p === undefined ? out('', 4, `initiative ${args[3]} is not found`) : resolve(p, init)
       }

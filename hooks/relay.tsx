@@ -95,7 +95,7 @@ async function readRelay($: EngineInterface): Promise<boolean> {
   }
   const [log, leads] = await Promise.all([
     readBroadcasts(),
-    // The lead list the Focus and Work views read too, shared for a minute.
+    // The lead list the Scope and Work views read too, shared for a minute.
     listLeads($).catch(error => {
       failed.push(`who: ${errorText(error)}`)
       return null

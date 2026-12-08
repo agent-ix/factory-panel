@@ -3,13 +3,13 @@ import { test } from './loud'
 import type { TestBody } from 'claude-code/testing'
 import { trace } from './trace'
 
-import { focusBanner } from '../hooks/band/modules'
-import { LEAD, board, choose, hides, lead, pageLines, pageOf, paneLines, shows, started, statusCalls } from './focus-kit'
-import { FP, out, pid, report, roadmapJson, world } from './world'
+import { scopeBanner } from '../hooks/band/modules'
+import { LEAD, board, choose, hides, lead, pageLines, pageOf, paneButtons, paneLines, shows, started, statusCalls } from './scope-kit'
+import { FP, out, pid, programJson, report, roadmapJson, world } from './world'
 import type { World } from './world'
 
-// Tests for the banner that says why these focuses are shown and for the focus choice: `all`, or one Linear initiative
-// or project that leads report, by its Linear ID, with Linear's name from ix-board.
+// Tests for the banner that says why these cards are shown (FR-019), for the program's scope (FR-011) and for the
+// user's scope choice (FR-020): `all`, or refs `ix-board scope resolve` gives, shown by their names.
 
 const P1 = pid(1)
 const P2 = pid(2)
@@ -18,43 +18,53 @@ const STABLE = `project:${P1}`
 const ALPHA = `initiative:${I1}`
 const STABLE_NAME = 'FSL stability: red main and blowups'
 
-/** The line `/factory show` prints for the banner, found by what it says. */
 const shown = async ($: Parameters<TestBody>[0]): Promise<string> => (await $.command.run({ command: 'factory', args: 'show' } as never)).text as string
 const run = async ($: Parameters<TestBody>[0], args: string): Promise<string> => ((await $.command.run({ command: 'factory', args } as never)) as { text: string }).text
-const stored = (w: World, key = 'draco_QSL_code') => JSON.parse(w.files.get(`${FP}/choices/${key}.json`) ?? 'null') as { focus?: string } | null
+const stored = (w: World, key = 'draco_QSL_code') => JSON.parse(w.files.get(`${FP}/choices/${key}.json`) ?? 'null') as { scope?: unknown } | null
 
 /**
- * A lead reporting the initiative FSL Alpha, whose one project is P2, and the project P1, which no initiative of the
- * roadmap holds, so that `project-chunk` names it.
+ * A lane whose scope is the initiative FSL Alpha, whose one project is P2, and the project P1, which no initiative of
+ * the roadmap holds, so that `project-chunk` names it.
  */
-function linear(w: World, over: { initiative?: string; roadmapOnly?: boolean; unnamed?: boolean } = {}): void {
-  if (over.roadmapOnly !== true) lead(w, { initiatives: [I1], projects: [P1] }, 'FSL alpha summary')
+function linear(w: World, over: { initiative?: string; laneless?: boolean; unnamed?: boolean } = {}): void {
+  if (over.laneless !== true) lead(w, { initiatives: [I1], projects: [P1] }, 'FSL alpha summary')
   board(w, { combined: args => pageOf(args[1] === P1 ? STABLE_NAME : 'Alpha work', 5, 10) })
   const prior = w.stub.value
   w.stub.value = (argv, init) => {
     const line = argv.join(' ')
     if (line === 'ix-board --json roadmap') return out(roadmapJson([{ id: I1, name: over.initiative ?? 'FSL Alpha', projects: [{ id: P2, name: 'Alpha work' }] }]))
     if (line === `ix-board --json project-chunk ${P1}`) return over.unnamed ? out('', 1, 'no such project') : out(JSON.stringify({ name: STABLE_NAME }))
-    if (over.unnamed && line.startsWith('ix-board --json focus status')) return out('', 1, 'no such project')
+    if (over.unnamed && line.startsWith('ix-board --json scope status')) return out('', 1, 'no such project')
     return prior?.(argv, init)
   }
 }
 
-/** Every text line and button label of the Work view, with the focus choice opened where asked. */
-async function workLines($: Parameters<TestBody>[0], open = false): Promise<string[]> {
+/** What `ix-board scope resolve` answers, by the inputs joined with `|`; anything else is unknown. */
+function resolves(w: World, answers: Record<string, { kind: string; id: string; label?: string }[] | { error: string; candidates: { kind: string; id: string; label?: string }[] }>): void {
+  const prior = w.stub.value
+  w.stub.value = (argv, init) => {
+    if (argv.slice(0, 4).join(' ') !== 'ix-board --json scope resolve') return prior?.(argv, init)
+    const inputs = argv.slice(4)
+    const answer = answers[inputs.join('|')]
+    if (answer === undefined) return out(JSON.stringify({ error: 'unknown', input: inputs.join(' '), candidates: [] }), 3)
+    if (!Array.isArray(answer)) return out(JSON.stringify({ error: answer.error, input: inputs.join(' '), candidates: answer.candidates }), 3)
+    return out(JSON.stringify({ refs: answer }))
+  }
+}
+
+/** Every text line and button label of the Work view. */
+async function workLines($: Parameters<TestBody>[0]): Promise<string[]> {
   const ui = await $.ui.mount({ plugin: 'factory-panel', surface: 'terminal', component: 'Pane', requestId: 'work', props: { title: 'Work', isFocused: false, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} } } as never)
-  if (open) await ui.press({ key: 'focus-choice' })
   const lines = (await ui.findAll({ type: 'Text' })).map(t => t.text ?? '')
   const buttons = (await ui.findAll({ type: 'Button' })).map(b => String((b.props as { label?: string }).label ?? ''))
-  if (open) await ui.press({ key: 'focus-choice' })
   await ui.unmount()
   return [...lines, ...buttons]
 }
 
 // ---------------------------------------------------------------- FR-019 the banner
 
-test('the name of the chosen focus is the line of the pane and of /factory show', async ($, on) => {
-  trace("FR-019-AC-1", "FR-019-AC-6")
+test('the name of the chosen scope is the line of the pane and of /factory show', async ($, on) => {
+  trace("FR-019-AC-1")
   const w = world(on, true)
   linear(w)
   choose(w, STABLE)
@@ -64,12 +74,12 @@ test('the name of the chosen focus is the line of the pane and of /factory show'
   hides(lines, /^your choice: project:/)
 })
 
-test('the default scope says the focuses of the session team', async ($, on) => {
+test('the default scope says the lane scopes of the session team', async ($, on) => {
   trace("FR-019-AC-2")
   const w = world(on, true)
   lead(w, null)
   await started($, w)
-  expect((await shown($)).split('\n')).toContain('focuses of QSL')
+  expect((await shown($)).split('\n')).toContain('lane scopes of QSL')
 })
 
 test('several chosen teams are named, and all teams says every team', async ($, on) => {
@@ -78,17 +88,17 @@ test('several chosen teams are named, and all teams says every team', async ($, 
   lead(w, null)
   w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ teams: ['QSL', 'ENG'] }))
   await started($, w)
-  expect((await shown($)).split('\n')).toContain('focuses of QSL, ENG')
+  expect((await shown($)).split('\n')).toContain('lane scopes of QSL, ENG')
   await $.command.run({ command: 'factory', args: 'teams all' } as never)
-  expect((await shown($)).split('\n')).toContain('focuses of every team')
+  expect((await shown($)).split('\n')).toContain('lane scopes of every team')
 })
 
-test('an identified session whose team has no focus entry says no focus reported by that team', async ($, on) => {
+test('an identified session whose team has no lane with a scope says no lane scope in that team', async ($, on) => {
   trace("FR-019-AC-4")
   const w = world(on, true)
   w.leads.set('draco:ENG:code', report('draco:ENG:code', 'Payments v2'))
   await started($, w)
-  expect((await shown($)).split('\n')).toContain('no focus reported by QSL')
+  expect((await shown($)).split('\n')).toContain('no lane scope in QSL')
 })
 
 test('whoami failing with no choice says it could not tell who the session is', async ($, on) => {
@@ -97,26 +107,67 @@ test('whoami failing with no choice says it could not tell who the session is', 
   w.whoami.value = undefined
   lead(w, null)
   await started($, w)
-  expect((await shown($)).split('\n')).toContain('could not tell who this session is, showing every focus')
+  expect((await shown($)).split('\n')).toContain('could not tell who this session is, showing the scope of every lane')
 })
 
-test('a stored ID nothing knows gives the banner of the teams and a line that says so', async ($, on) => {
-  trace("FR-019-AC-7", "FR-020-AC-10")
+test('the program scope names its card and its banner by its refs where it has no description', async ($, on) => {
+  trace("FR-019-AC-6", "FR-011-AC-1")
   const w = world(on, true)
   linear(w)
-  choose(w, `initiative:${pid(77)}`)
+  w.program.value = programJson('QSL', { initiatives: [I1] })
   await started($, w)
-  const lines = await pageLines($)
-  expect((await shown($)).split('\n')).toContain('focuses of QSL')
-  shows(lines, /^focus initiative 00000000 is not known: showing all$/)
-  // Everything of the selected teams is still drawn.
-  shows(lines, /FSL alpha summary/)
-  const work = await workLines($)
-  shows(work, /is not known: showing all/)
-  shows(work, /^Focus: all ▾$/)
+  const text = await shown($)
+  expect(text.split('\n')).toContain('program scope: FSL Alpha')
+  expect(text).toMatch(new RegExp(`^  scope +FSL Alpha \\(${ALPHA}\\) +\\[program\\]`, 'm'))
+  expect(text).toMatch(new RegExp(`^Program: QSL, scope ${ALPHA} set by draco:QSL:arch`, 'm'))
+  shows(await paneButtons($), /^▾ FSL Alpha$/)
+  // No lane report is read for a shown scope.
+  expect(w.ran.filter(l => l.startsWith('agent-msg work --lead'))).toEqual([])
 })
 
-test('whoami failing with a chosen focus says your choice', async ($, on) => {
+test('a program scope with a description is named by it', async ($, on) => {
+  trace("FR-011-AC-6")
+  const w = world(on, true)
+  linear(w)
+  w.program.value = programJson('QSL', { initiatives: [I1] }, 'finish the alpha')
+  await started($, w)
+  expect((await shown($)).split('\n')).toContain('program scope: finish the alpha')
+  shows(await paneButtons($), /^▾ finish the alpha$/)
+})
+
+test('a stored scope that is no scope names the file and the value, draws no card and is never all', async ($, on) => {
+  trace("FR-019-AC-7", "FR-014-AC-21", "FR-013-AC-6")
+  const w = world(on, true)
+  lead(w, null, 'Release train')
+  choose(w, 'FSL alpha')
+  await started($, w)
+  for (const bad of ['FSL alpha', [], 'release:1', [STABLE, 'nope']]) {
+    choose(w, bad)
+    await run($, 'show')
+    const lines = await pageLines($)
+    shows(lines, /~\/\.ix\/factory-panel\/choices\/draco_QSL_code\.json: scope .* is not all or a list of initiative:, project: or ticket: refs\. Type \/factory scope <name> or \/factory reset/)
+    hides(lines, /Release train/)
+    hides(lines, /lane scopes of/)
+    expect(await shown($)).toMatch(/^  scope +unusable: /m)
+    shows(await workLines($), /^Scope: unusable$/)
+  }
+})
+
+test('a choice file an earlier version wrote, with a focus key, shows no scope and says to type /factory reset', async ($, on) => {
+  trace("FR-014-AC-22")
+  const w = world(on, true)
+  lead(w, null, 'Release train')
+  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ focus: STABLE }))
+  await started($, w)
+  const lines = await pageLines($)
+  shows(lines, /choices\/draco_QSL_code\.json was written by an earlier factory-panel \(it has a focus key\)\. Type \/factory reset/)
+  hides(lines, /Release train/)
+  await run($, 'reset')
+  expect(stored(w)).toEqual({})
+  shows(await pageLines($), /Release train/)
+})
+
+test('whoami failing with a chosen scope says your choice', async ($, on) => {
   trace("FR-019-AC-8")
   const w = world(on, true)
   w.whoami.value = undefined
@@ -124,99 +175,134 @@ test('whoami failing with a chosen focus says your choice', async ($, on) => {
   choose(w, ALPHA, 'default')
   await started($, w)
   expect((await shown($)).split('\n')).toContain('your choice: FSL Alpha')
+  const detected = { hosts: 'local', teams: [], ownTeam: 'QSL', teamsSelected: false } as const
+  expect(scopeBanner({ ...detected, shown: STABLE, identity: 'unknown' }, [{ via: 'chosen', address: STABLE, title: 'Beta' } as never], 'user')).toBe('your choice: Beta')
+  expect(scopeBanner({ ...detected, shown: STABLE, identity: 'detected' }, [{ via: 'chosen', address: STABLE, title: 'Beta' } as never], 'program')).toBe('program scope: Beta')
+  expect(scopeBanner({ ...detected, shown: 'all', identity: 'unknown' }, [])).toBe('could not tell who this session is, showing the scope of every lane')
+  expect(scopeBanner({ ...detected, shown: 'all', identity: 'detected' }, [])).toBe('lane scopes of every team')
 })
 
-test('whoami failing with a stored team focus says it could not tell who the session is', async ($, on) => {
-  trace("FR-019-AC-9")
+// ---------------------------------------------------------------- FR-011 the program's scope
+
+test('a session in no program shows all and /factory show says why', async ($, on) => {
+  trace("FR-011-AC-3")
   const w = world(on, true)
-  w.whoami.value = undefined
-  choose(w, 'team', 'default')
   lead(w, null)
   await started($, w)
-  expect((await shown($)).split('\n')).toContain('could not tell who this session is, showing every focus')
-  const detected = { hosts: 'local', teams: [], ownTeam: 'QSL', teamsSelected: false } as const
-  expect(focusBanner({ ...detected, focus: STABLE, identity: 'unknown' }, [{ via: 'chosen', address: STABLE, title: 'Beta' } as never])).toBe('your choice: Beta')
-  expect(focusBanner({ ...detected, focus: 'all', identity: 'unknown' }, [])).toBe('could not tell who this session is, showing every focus')
-  expect(focusBanner({ ...detected, focus: 'all', identity: 'detected' }, [])).toBe('focuses of every team')
+  const text = await shown($)
+  expect(text).toContain('Program: none (error: this session is in no program)')
+  expect(text).toMatch(/^  scope +all +\[default\]/m)
 })
 
-// ---------------------------------------------------------------- FR-020 the focus choice
+test('a program with no scope shows all and says no scope is set', async ($, on) => {
+  trace("FR-011-AC-4")
+  const w = world(on, true)
+  lead(w, null)
+  w.program.value = programJson('QSL', null)
+  await started($, w)
+  const text = await shown($)
+  expect(text).toContain('Program: QSL, no scope set')
+  expect(text).toMatch(/^  scope +all +\[default\]/m)
+  expect(text.split('\n')).toContain('lane scopes of QSL')
+})
 
-test('a stored own means all', async ($, on) => {
-  trace("FR-020-AC-1")
+test('a changed program scope is shown within 30 seconds', async ($, on) => {
+  trace("FR-011-AC-2")
   const w = world(on, true)
   linear(w)
-  choose(w, 'own')
+  w.program.value = programJson('QSL', { projects: [P1] })
   await started($, w)
-  shows(await pageLines($), /^focuses of QSL$/)
-  shows(await workLines($), /^Focus: all ▾$/)
+  shows(await paneButtons($), new RegExp(`^▾ ${STABLE_NAME}$`))
+  w.program.value = programJson('QSL', { initiatives: [I1] }, 'the alpha')
+  await w.clock!.advance(31_000)
+  shows(await paneButtons($), /^▾ the alpha$/)
 })
 
-test('/factory focus with the Linear name or ID of a reported focus stores its ID and shows its name', async ($, on) => {
+test('a file in features/ is not read and changes nothing', async ($, on) => {
+  trace("FR-011-AC-5")
+  const w = world(on, true)
+  lead(w, null)
+  w.files.set(`${FP}/features/draco_QSL_code.json`, JSON.stringify({ modules: ['work'], scope: STABLE }))
+  await started($, w)
+  await shown($)
+  expect(w.reads.filter(p => p.includes('/features/'))).toEqual([])
+  expect((await shown($)).split('\n')).toContain('lane scopes of QSL')
+})
+
+test('progress.json names the scope each session shows, its source and its program', async ($, on) => {
+  trace("FR-011-AC-7")
+  const w = world(on, true)
+  linear(w)
+  w.program.value = programJson('QSL', { initiatives: [I1] })
+  await started($, w)
+  const file = () => (JSON.parse(w.files.get(`${FP}/progress.json`) ?? '{}') as { scopes?: Record<string, { value: string; source: string; program: string | null }> }).scopes?.draco_QSL_code
+  expect(file()).toMatchObject({ value: ALPHA, source: 'program', program: 'QSL' })
+  choose(w, 'all')
+  await run($, 'show')
+  expect(file()).toMatchObject({ value: 'all', source: 'user', program: 'QSL' })
+})
+
+// ---------------------------------------------------------------- FR-020 the scope choice
+
+test('/factory scope with a name stores the ref ix-board resolves and shows its name', async ($, on) => {
   trace("FR-020-AC-2", "FR-014-AC-3")
   const w = world(on, true)
   linear(w)
+  resolves(w, { [STABLE_NAME]: [{ kind: 'project', id: P1, label: STABLE_NAME }] })
   await started($, w)
-  for (const reference of [STABLE_NAME, P1, STABLE.toUpperCase()]) {
-    await run($, 'focus all')
-    const said = await run($, `focus ${reference}`)
-    expect(said).toMatch(new RegExp(`^Focus: ${STABLE_NAME}\\.$`, 'm'))
-    expect(said).toContain(`${STABLE_NAME} (${STABLE})`)
-    expect(stored(w)).toEqual({ focus: STABLE })
-  }
+  const said = await run($, `scope ${STABLE_NAME}`)
+  expect(said).toMatch(new RegExp(`^Scope: ${STABLE_NAME} \\(${STABLE}\\), for this pane\\.$`, 'm'))
+  expect(said).toContain(`${STABLE_NAME} (${STABLE})`)
+  expect(stored(w)).toEqual({ scope: STABLE })
   await w.clock!.advance(1000)
   shows(await pageLines($), new RegExp(`^your choice: ${STABLE_NAME}$`))
-  shows(await workLines($), /^Focus: FSL stability.*▾$/)
+  shows(await workLines($), /^Scope: FSL stability.*$/)
 })
 
-test('a name that an initiative and a project share is refused with both listed, and the choice is unchanged', async ($, on) => {
+test('an ambiguous name is refused with the candidates listed, and the choice is unchanged', async ($, on) => {
   trace("FR-020-AC-3")
   const w = world(on, true)
-  linear(w, { initiative: STABLE_NAME })
+  linear(w)
+  resolves(w, { [STABLE_NAME]: { error: 'ambiguous', candidates: [{ kind: 'project', id: P1, label: STABLE_NAME }, { kind: 'initiative', id: I1, label: STABLE_NAME }] } })
   await started($, w)
-  const said = await run($, `focus ${STABLE_NAME}`)
-  expect(said).toContain('names several focuses; use the ID. The focus is unchanged.')
-  expect(said).toContain(`  ${STABLE_NAME}  ${STABLE}`)
-  expect(said).toContain(`  ${STABLE_NAME}  ${ALPHA}`)
+  const said = await run($, `scope ${STABLE_NAME}`)
+  expect(said).toContain(`"${STABLE_NAME}" names more than one thing; use one of these refs. The scope is unchanged.`)
+  expect(said).toContain(`  ${STABLE}  ${STABLE_NAME}`)
+  expect(said).toContain(`  ${ALPHA}  ${STABLE_NAME}`)
   expect(stored(w)).toBeNull()
-  const picker = await workLines($, true)
-  shows(picker, /\(initiative\)$/)
-  shows(picker, /\(project\)$/)
 })
 
-test('a lead address, a lead summary, a part of a name and a name in another case name no focus', async ($, on) => {
+test('an unknown name is refused, and nothing is matched against the lanes', async ($, on) => {
   trace("FR-020-AC-4")
   const w = world(on, true)
   linear(w)
+  resolves(w, {})
   await started($, w)
-  for (const name of [LEAD, 'FSL alpha summary', 'FSL', 'fsl alpha']) {
-    const said = await run($, `focus ${name}`)
-    expect(said).toContain(`No lead reports a focus "${name}". The focus is unchanged.`)
-    expect(said).toContain(`  FSL Alpha  ${ALPHA}`)
+  for (const name of [LEAD, 'FSL alpha summary', 'FSL']) {
+    const said = await run($, `scope ${name}`)
+    expect(said).toContain(`ix-board knows nothing named "${name}". The scope is unchanged.`)
   }
   expect(stored(w)).toBeNull()
 })
 
-test('the choices are exactly the initiatives and projects the leads of the selected teams report, by Linear name', async ($, on) => {
-  trace("FR-020-AC-5", "FR-028-AC-38")
+test('/factory scope with two inputs resolves both in one call and stores both refs in order', async ($, on) => {
+  trace("FR-020-AC-5")
   const w = world(on, true)
   linear(w)
-  w.leads.set('draco:ENG:code', report('draco:ENG:code', 'Payments v2', ['running'], { projects: [pid(55)] }))
-  // A scope entry that is no Linear ID is not offered.
-  w.leads.set('draco:QSL:plan', report('draco:QSL:plan', 'Plan', ['running'], { projects: ['Some name'] }))
+  resolves(w, { 'FSL Alpha|QSL-12': [{ kind: 'initiative', id: I1, label: 'FSL Alpha' }, { kind: 'ticket', id: 'QSL-12', label: 'a ticket' }] })
   await started($, w)
-  const picker = await workLines($, true)
-  const offered = picker.slice(picker.indexOf('✓ all'))
-  expect(offered.slice(0, 3)).toEqual(['✓ all', '  FSL Alpha', `  ${STABLE_NAME}`])
-  hides(picker, /Some name|FSL alpha summary|project 00000000/)
+  await run($, 'scope FSL Alpha, QSL-12')
+  expect(w.ran.filter(l => l.startsWith('ix-board --json scope resolve'))).toEqual(['ix-board --json scope resolve FSL Alpha QSL-12'])
+  expect(stored(w)).toEqual({ scope: [ALPHA, 'ticket:QSL-12'] })
 })
 
-test('a project nothing names is listed by its kind and the start of its ID', async ($, on) => {
+test('a shown project nothing names is drawn by its kind and the start of its ID', async ($, on) => {
   trace("FR-020-AC-6")
   const w = world(on, true)
   linear(w, { unnamed: true })
+  choose(w, STABLE)
   await started($, w)
-  shows(await workLines($, true), /^  project 00000000$/)
+  shows(await paneButtons($), /^▾ project 00000000$/)
 })
 
 test('a chosen project shows ix-board’s progress over that project alone', async ($, on) => {
@@ -241,41 +327,18 @@ test('a chosen initiative is expanded to its projects by ix-board', async ($, on
   shows(await paneLines($), /Alpha work/)
 })
 
-test('a chosen focus that no lead reports and Linear names stays applied', async ($, on) => {
-  trace("FR-020-AC-9")
+test('a chosen ref that no lane reports stays applied, and no lane is read for it', async ($, on) => {
+  trace("FR-020-AC-9", "FR-020-AC-11")
   const w = world(on, true)
-  linear(w, { roadmapOnly: true })
+  linear(w, { laneless: true })
   lead(w, null, 'Release train')
   choose(w, ALPHA)
   await started($, w)
   expect((await shown($)).split('\n')).toContain('your choice: FSL Alpha')
-  shows(await workLines($, true), /^✓ FSL Alpha$/)
+  expect(w.ran.filter(l => l.startsWith('agent-msg focuses') || l.startsWith('agent-msg work --lead'))).toEqual([])
 })
 
-test('a stored value that is no focus is all, said, and blanks nothing', async ($, on) => {
-  trace("FR-020-AC-10", "FR-013-AC-6")
-  const w = world(on, true)
-  lead(w, null, 'Release train')
-  choose(w, 'FSL alpha')
-  await started($, w)
-  const lines = await pageLines($)
-  shows(lines, /focus "FSL alpha" is not a Linear initiative or project focus, showing all/)
-  shows(lines, /Release train/)
-  shows(lines, /^focuses of QSL$/)
-  shows(await workLines($), /focus "FSL alpha" is not a Linear initiative or project focus, showing all/)
-})
-
-test('no relay focus definition is asked for', async ($, on) => {
-  trace("FR-020-AC-11")
-  const w = world(on, true)
-  linear(w)
-  await started($, w)
-  await run($, 'focus FSL Alpha')
-  await workLines($, true)
-  expect(w.ran.filter(l => l.startsWith('agent-msg focuses'))).toEqual([])
-})
-
-// ---------------------------------------------------------------- the work reports of the leads
+// ---------------------------------------------------------------- the work reports of the lanes
 
 test('a lead with no report is silent in own mode, and a lead whose work show fails is named with its error', async ($, on) => {
   trace("FR-018-AC-2")
@@ -297,10 +360,10 @@ test('a lead with no report at all draws no error', async ($, on) => {
   hides(await pageLines($), /^agent-msg work: /)
 })
 
-test('the banner says no focus is reported only where no lead of the teams has one', async () => {
+test('the banner says no lane has a scope only where no lane of the teams has one', async () => {
   trace("FR-019-AC-2", "FR-019-AC-4")
   const entry = (address: string) => ({ address, via: null }) as never
-  const scope = { hosts: 'local', teams: ['QSL'], ownTeam: 'QSL', teamsSelected: false, focus: 'all', identity: 'detected' } as const
-  expect(focusBanner(scope, [entry('draco:ENG:code')])).toBe('no focus reported by QSL')
-  expect(focusBanner(scope, [entry('draco:ENG:code'), entry('DRACO:qsl:code')])).toBe('focuses of QSL')
+  const scope = { hosts: 'local', teams: ['QSL'], ownTeam: 'QSL', teamsSelected: false, shown: 'all', identity: 'detected' } as const
+  expect(scopeBanner(scope, [entry('draco:ENG:code')])).toBe('no lane scope in QSL')
+  expect(scopeBanner(scope, [entry('draco:ENG:code'), entry('DRACO:qsl:code')])).toBe('lane scopes of QSL')
 })

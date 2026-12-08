@@ -2,10 +2,10 @@ import { expect } from 'claude-code/testing'
 import { test } from './loud'
 import { trace } from './trace'
 
-import { compose, limited, selectorArgs, selectorsOfScope } from '../hooks/board'
+import { compose, limited, selectorArgs, selectorsOfRefs } from '../hooks/board'
 import type { Refresh, Selector } from '../hooks/board'
 import { PRUNE_MS, STALE_MS, ageOf, mergeInitiatives, mergeRecords, parseFile, parseRecords, prune, readFile, saveFile, saveRecords } from '../hooks/progress'
-import { FP, BAD_MILESTONE, fake$, out, pid, roadmapJson, statusJson, world } from './world'
+import { FP, BAD_MILESTONE, fake$, out, pid, refsOf, roadmapJson, statusJson, world } from './world'
 import { gatedBoard } from '../hooks/linear'
 import { MIN, PROGRESS, T0, initiative, ix, names, proj, progress, project, record, saved, seed } from './board-kit'
 
@@ -41,7 +41,7 @@ test('a roadmap whose initiatives and projects carry ids matches an initiative s
   const specs = many(3)
   const b = ix(w, { roadmap: [{ name: 'FSL Hardening', id: FSL, projects: ids(specs) }], projects: byId(specs) })
   const shown = await progress(w, [initiative(FSL)])
-  expect(b.calls.filter(c => c.startsWith('focus status'))).toEqual([together(specs.map(p => pid(p.name)))])
+  expect(b.calls.filter(c => c.startsWith('scope status'))).toEqual([together(specs.map(p => pid(p.name)))])
   expect(shown.progress!.initiatives[0]!.name).toBe('FSL Hardening')
   expect(shown.progress!.initiatives[0]!.counted).toBe(3)
 })
@@ -52,7 +52,7 @@ test('an initiative selected by UUID with no roadmap match makes one initiative 
   const specs = [project('FSL architecture and design holding', 0, 6), project('FSL single analysis route', 3, 26), project('FSL held features', 0, 5)]
   const b = ix(w, { roadmap: [{ name: 'Elsewhere', projects: [{ name: 'Other' }] }], initiatives: { [FSL]: specs } })
   const shown = await progress(w, [initiative(FSL)])
-  expect(b.calls).toEqual(['roadmap', `focus status --initiative ${FSL}`])
+  expect(b.calls).toEqual(['roadmap', `scope status --initiative ${FSL}`])
   const i = shown.progress!.initiatives[0]!
   expect(names(shown)).toEqual(specs.map(p => p.name))
   expect(i).toMatchObject({ counted: 3, enumerated: 3, done: 3, total: 37, failed: null })
@@ -63,7 +63,7 @@ test('an initiative selected by identifier that the roadmap does not list is res
   const w = world(on, true)
   const b = ix(w, { roadmap: [{ name: 'Elsewhere', projects: [{ name: 'Other' }] }], initiatives: { 'I-10': [project('Alpha', 1, 2)] } })
   const shown = await progress(w, [initiative('I-10')])
-  expect(b.calls).toEqual(['roadmap', 'focus status --initiative I-10'])
+  expect(b.calls).toEqual(['roadmap', 'scope status --initiative I-10'])
   expect(names(shown)).toEqual(['Alpha'])
 })
 
@@ -79,7 +79,7 @@ test('a failing initiative call with a cached membership expands from the cache,
   const b = ix(w, { roadmap: [{ name: 'Elsewhere', projects: [{ name: 'Other' }] }], initiatives: { [HARD]: BAD_MILESTONE }, projects: { [a]: specs[0]!, [b2]: 'Proj 2 is broken' } })
   const shown = await progress(w, [initiative(HARD)])
   expect(b.calls.filter(c => c.includes('--initiative'))).toHaveLength(1)
-  expect(b.calls.filter(c => c.startsWith('focus status --project'))).toEqual([together([a, b2]), together([a]), together([b2])])
+  expect(b.calls.filter(c => c.startsWith('scope status --project'))).toEqual([together([a, b2]), together([a]), together([b2])])
   const i = shown.progress!.initiatives[0]!
   expect(i.projects.map(p => [p.name, p.old])).toEqual([['Proj 1', false], ['Proj 2', true]])
   expect(i).toMatchObject({ counted: 2, enumerated: 2, partial: false })
@@ -117,7 +117,7 @@ test('a failing roadmap draws each initiative from its cache or as projects unkn
   const shown = await progress(w, [initiative(HARD), initiative(FSL)])
   expect(b.calls.filter(c => c.includes('--initiative'))).toHaveLength(0)
   expect(shown.progress!.initiatives.map(i => i.failed)).toEqual([null, 'projects unknown'])
-  expect(b.calls.filter(c => c.startsWith('focus status --project'))).toEqual([`focus status --project ${a}`])
+  expect(b.calls.filter(c => c.startsWith('scope status --project'))).toEqual([`scope status --project ${a}`])
   // A source error of the roadmap call stops everything.
   const w2 = world(on, true)
   seed(w2, { initiatives: { [HARD]: { at_ms: T0 - 7 * 60 * MIN, seen_ms: T0 - MIN, projects: [{ id: a, name: 'Proj 1' }] } } })
@@ -132,7 +132,7 @@ test('an initiative failed as projects unknown and two projects listed directly 
   const w = world(on, true)
   const b = ix(w, { roadmap: [{ name: 'Elsewhere', projects: [{ name: 'Other' }] }], initiatives: { [HARD]: BAD_MILESTONE }, projects: { One: project('One', 1, 2), Two: project('Two', 2, 4) } })
   const shown = await progress(w, [initiative(HARD), proj('One'), proj('Two')])
-  expect(b.calls.filter(c => c.startsWith('focus status --project'))).toEqual([together(['One', 'Two'])])
+  expect(b.calls.filter(c => c.startsWith('scope status --project'))).toEqual([together(['One', 'Two'])])
   expect(shown.progress!.loose.map(p => [p.name, p.done, p.total])).toEqual([['One', 1, 2], ['Two', 2, 4]])
   expect(shown.progress!.header).toMatchObject({ done: 3, total: 6, notExpanded: 1 })
 })
@@ -465,9 +465,9 @@ test('an initiatives entry unseen for 24 hours 1 minute is removed at the next w
 
 // ---------------------------------------------------------------- FR-026 the combined progress call
 
-/** The one `focus status` call these project refs make together, as ix-board is given it. */
-const together = (refs: readonly string[]) => `focus status ${refs.map(r => `--project ${r}`).join(' ')}`
-const status = (b: { calls: string[] }) => b.calls.filter(c => c.startsWith('focus status'))
+/** The one `scope status` call these project refs make together, as ix-board is given it. */
+const together = (refs: readonly string[]) => `scope status ${refs.map(r => `--project ${r}`).join(' ')}`
+const status = (b: { calls: string[] }) => b.calls.filter(c => c.startsWith('scope status'))
 const dangling = (id: string) => `issue QSL-3236 references unavailable milestone m1 in project ${id}`
 const KNOWN_BAD = `${FP}/known-bad.json`
 const knownBad = (w: ReturnType<typeof world>): Record<string, any> => JSON.parse(w.files.get(KNOWN_BAD) ?? '{}') as Record<string, any>
@@ -479,12 +479,12 @@ test('one call names every project of the scope verbatim and once, a milestone i
   expect(selectorArgs({ kind: 'project', ref: pid('P') })).toEqual(['--project', pid('P')])
   expect(selectorArgs({ kind: 'milestone', ref: 'm1', project: 'p1' })).toEqual(['--milestone', 'm1'])
   expect(selectorArgs({ kind: 'ticket', ref: 't' })).toEqual(['--issue', 't'])
-  expect(selectorsOfScope({ initiatives: ['i'], projects: ['p'], tickets: ['t'] }).map(s => `${s.kind}:${s.ref}`)).toEqual(['initiative:i', 'project:p', 'ticket:t'])
+  expect(selectorsOfRefs(refsOf({ initiatives: ['i'], projects: ['p'], tickets: ['t'] }) as never).map(s => `${s.kind}:${s.ref}`)).toEqual(['initiative:i', 'project:p', 'ticket:t'])
   const w = world(on, true)
   const b = ix(w, { projects: { [pid('P')]: project('By id', 1, 2), 'QSL-7': project('By identifier', 1, 2, { id: 'QSL-7' }), 'By name': project('By name', 1, 2) }, other: () => out(statusJson([project('Touched', 1, 4)])) })
   const sels: Selector[] = [proj(pid('P')), proj('QSL-7'), proj('By name'), proj(pid('P')), { kind: 'milestone', ref: 'm1', project: 'p1' }, { kind: 'ticket', ref: 'QSL-9' }]
   const shown = await progress(w, sels)
-  expect([...b.calls].sort()).toEqual([together([pid('P'), 'QSL-7', 'By name']), 'focus status --milestone m1', 'focus status --issue QSL-9'].sort())
+  expect([...b.calls].sort()).toEqual([together([pid('P'), 'QSL-7', 'By name']), 'scope status --milestone m1', 'scope status --issue QSL-9'].sort())
   expect(shown.progress!.warnings).toEqual([])
   expect(shown.progress!.header).toMatchObject({ counted: 3, enumerated: 3 })
 })
@@ -673,7 +673,7 @@ test('initiatives cost the roadmap, one call each that the roadmap cannot place,
   expect(b.calls).toHaveLength(4)
 })
 
-test('no more than 4 ix-board processes run at once across two focuses', async ($, on) => {
+test('no more than 4 ix-board processes run at once across two cards', async ($, on) => {
   trace("FR-026-AC-9", "NFR-004-M-6")
   const w = world(on, true)
   const tickets = (from: string): Selector[] => Array.from({ length: 6 }, (_, i) => ({ kind: 'ticket', ref: `${from}-${i}` }))
@@ -922,7 +922,7 @@ test('a remembered membership is used with no roadmap or initiative call for six
   expect(b.calls.slice(5)).toEqual(['roadmap', together(['Proj 1', 'Proj 2'])])
 })
 
-test('two focuses that need the roadmap within 30 minutes read it once', async ($, on) => {
+test('two cards that need the roadmap within 30 minutes read it once', async ($, on) => {
   trace("FR-021-AC-14")
   const w = world(on, true)
   const b = ix(w, { roadmap: [{ name: 'A', projects: [{ name: 'P' }] }, { name: 'B', projects: [{ name: 'Q' }] }], projects: byName([project('P', 1, 2), project('Q', 1, 2)]) })
@@ -1042,11 +1042,11 @@ test('the lead scope of two initiatives and two projects counts every project in
   const b = realWorld(w)
   // The records an older build wrote carry no name.
   seed(w, { [`project:${REAL_SCOPE.projects[0]}`]: record({ at_ms: T0 - 13 * MIN }), [`project:${REAL_SCOPE.projects[1]}`]: record({ at_ms: T0 - 13 * MIN }) })
-  const shown = await progress(w, selectorsOfScope(REAL_SCOPE))
+  const shown = await progress(w, selectorsOfRefs(refsOf(REAL_SCOPE) as never))
   const p = shown.progress!
-  // One call, `ix-board --json focus status --project <uuid> --project <uuid>`, for the direct projects.
+  // One call, `ix-board --json scope status --project <uuid> --project <uuid>`, for the direct projects.
   expect(w.ran).toContain(`ix-board --json ${together(REAL_SCOPE.projects)}`)
-  expect(b.calls.filter(c => c.startsWith('focus status --project'))).toHaveLength(1)
+  expect(b.calls.filter(c => c.startsWith('scope status --project'))).toHaveLength(1)
   expect(p.initiatives.map(i => [i.name, i.failed])).toEqual([['initiative 674ffba8', 'projects unknown'], ['initiative efb47f87', null]])
   expect(p.loose.map(x => [x.name, x.done, x.total, x.old])).toEqual([['FSL alpha release', 37, 43, false], ['QSL Production Hardening', 20, 28, false]])
   expect(p.header).toMatchObject({ done: 37 + 20 + 3, total: 43 + 28 + 37, counted: 5, enumerated: 5, notExpanded: 1, partial: true })
@@ -1059,11 +1059,11 @@ test('a project whose live call fails later is drawn by the name its record keep
   trace("FR-025-AC-2")
   const w = world(on, true)
   realWorld(w)
-  await progress(w, selectorsOfScope(REAL_SCOPE))
+  await progress(w, selectorsOfRefs(refsOf(REAL_SCOPE) as never))
   const w2 = world(on, true)
   w2.files.set(PROGRESS, w.files.get(PROGRESS)!)
   ix(w2, { roadmap: [{ name: 'Elsewhere', projects: [{ name: 'X' }] }], initiatives: { [FSL]: BAD_MILESTONE, [HARD]: BAD_MILESTONE }, projects: { [REAL_SCOPE.projects[0]!]: 'timed out', [REAL_SCOPE.projects[1]!]: 'timed out' } })
-  const p = (await progress(w2, selectorsOfScope(REAL_SCOPE))).progress!
+  const p = (await progress(w2, selectorsOfRefs(refsOf(REAL_SCOPE) as never))).progress!
   expect(p.loose.map(x => [x.name, x.old, x.done])).toEqual([['FSL alpha release', true, 37], ['QSL Production Hardening', true, 20]])
   // The failed initiatives have a name only where one is known: the cached membership has none for them here.
   expect(p.initiatives.map(i => i.failed)).toEqual(['projects unknown', null])
@@ -1143,7 +1143,7 @@ test('a failing initiative call that names a project, with no cache, takes the o
   expect(i).toMatchObject({ name: 'FSL Hardening', failed: null, enumerated: 18, counted: 17, partial: true })
   expect(i.projects.find(p => p.failed)!.name).toBe(STABILITY)
   const rest = HARDENING_PROJECTS.filter(n => n !== STABILITY)
-  expect(b.calls).toEqual(['roadmap', `focus status --initiative ${HARD}`, `project-chunk ${BAD}`, together(HARDENING_PROJECTS), together(rest)])
+  expect(b.calls).toEqual(['roadmap', `scope status --initiative ${HARD}`, `project-chunk ${BAD}`, together(HARDENING_PROJECTS), together(rest)])
   expect(shown.progress!.warnings.map(x => x.name)).toEqual([STABILITY])
   // The identity is a guess: it is not stored as membership. It is kept with the known-bad initiative for an hour.
   expect(saved(w).initiatives?.[HARD]).toBeUndefined()
@@ -1155,7 +1155,7 @@ test('a failing initiative call that names a project, with no cache, takes the o
   expect(saved(w).initiatives?.[HARD]).toBeUndefined()
   await w.clock!.advance(31 * MIN)
   await progress(w, [initiative(HARD)])
-  expect(b.calls.slice(6)).toContain(`focus status --initiative ${HARD}`)
+  expect(b.calls.slice(6)).toContain(`scope status --initiative ${HARD}`)
   expect(b.calls.slice(6)).toContain(together([STABILITY]))
 })
 
@@ -1184,7 +1184,7 @@ test('a ticket identifier such as QSL-403 in an error is no source error, and a 
   const p = shown.progress!
   expect(p.warnings.every(x => x.kind === 'project')).toBe(true)
   expect(p.warnings.map(x => x.text).sort()).toEqual([text, 'stdout says why', 'ix-board exited 3'].sort())
-  expect(b.calls.filter(c => c.startsWith('focus status')).length).toBeLessThanOrEqual(1 + 12)
+  expect(b.calls.filter(c => c.startsWith('scope status')).length).toBeLessThanOrEqual(1 + 12)
   expect(p.loose.filter(x => !x.failed).map(x => x.name)).toEqual(['B', 'E'])
 })
 

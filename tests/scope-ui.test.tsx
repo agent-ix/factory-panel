@@ -8,15 +8,15 @@ import type { World } from './world'
 import { ix, project } from './board-kit'
 import type { Served } from './board-kit'
 
-// Tests for how the Focus pane draws initiatives with their projects (FR-022 display, FR-023) and the footer warning (FR-024).
+// Tests for how the Scope pane draws initiatives with their projects (FR-022 display, FR-023) and the footer warning (FR-024).
 
 const LEAD = 'draco:QSL:code'
-const PANE = { plugin: 'factory-panel', component: 'Pane', requestId: 'focus', props: { title: 'Focus', isFocused: false, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 80 }, view: {} } } as const
+const PANE = { plugin: 'factory-panel', component: 'Pane', requestId: 'scope', props: { title: 'Focus', isFocused: false, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 80 }, view: {} } } as const
 type $t = Parameters<TestBody>[0]
 
 const MILESTONE = 'issue QSL-3215 references unavailable milestone 871dbc77 in project a31003a8'
 
-/** Puts the Focus pane on screen long enough for its first read, then takes it away: nothing is read off screen (FR-027). */
+/** Puts the Scope pane on screen long enough for its first read, then takes it away: nothing is read off screen (FR-027). */
 async function firstRead($: $t, w: World): Promise<void> {
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)
   await w.clock!.advance(1000)
@@ -126,7 +126,7 @@ test('collapsing an initiative hides its projects, expanding restores them, and 
   await d.unmount()
 })
 
-test('a completed project is hidden unless focusShowDone is set', async ($, on) => {
+test('a completed project is hidden unless scopeShowDone is set', async ($, on) => {
   trace("FR-023-AC-5")
   await setup($, on, { initiatives: ['A'] }, {
     roadmap: [{ name: 'A', projects: [{ name: 'P1' }, { name: 'P2' }] }],
@@ -197,7 +197,7 @@ test('the inline popup and the widget draw the nested rows and the footer icon',
   expect(inline.buttons.some(b => b.key === 'warnings-toggle' && b.label === '1')).toBe(true)
   await inline.unmount()
   const widget = await draw($, 'terminal', 'widget')
-  expect(widget.text).toMatch(/1 focus/)
+  expect(widget.text).toMatch(/1 scope/)
   await widget.unmount()
 })
 

@@ -160,7 +160,7 @@ test('a team with every figure has no ○, and one with none is its name and the
   const names = ['wip_active', 'blocked_issues', 'stage_oldest_age_seconds', 'ready_issues', 'new_pr_first_review_median_seconds_24h', 'pr_cycle_median_seconds_24h', 'scope_leaf_remaining', 'prs_ready_unmerged', 'review_findings_confirmed_high_24h', 'review_findings_confirmed_medium_24h', 'review_findings_confirmed_low_24h', 'pr_changes_requested_share']
   const full = { id: 'full', key: 'QSL' }
   const none = { id: 'none', key: 'SWM' }
-  const w = await setup($, on, { arrange: declaring({ focus: 'team', teams: ['QSL', 'SWM'] }), published: [
+  const w = await setup($, on, { arrange: declaring({ teams: ['QSL', 'SWM'] }), published: [
     ...names.map(n => series(n, [259200], full)),
     ...daily('closures_day', { 0: 1 }, full),
     ...daily('merged_prs_day', { 0: 2 }, full),
@@ -302,7 +302,7 @@ test('a changed teams choice reads the new team’s retro delta at once', async 
   const w = await setup($, on)
   const d = await draw($, w)
   expect(retroCalls(w)).toHaveLength(1)
-  w.files.set(`${FP}/features/draco_QSL_code.json`, JSON.stringify({ focus: 'team', teams: ['ENG'] }))
+  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify({ teams: ['ENG'] }))
   await w.clock!.advance(MIN)
   expect(retroCalls(w).at(-1)).toBe(`ix-board --json retro delta --config ${CONFIG.replace('/QSL/', '/ENG/')}`)
   await d.ui.unmount()
@@ -319,7 +319,7 @@ test('a session with no team to ask for says so and asks for no delta', async ($
   await d.ui.unmount()
 })
 
-test('the retro delta is asked for the focus teams with their config path, and at most once in five minutes', async ($, on) => {
+test('the retro delta is asked for the selected teams with their config path, and at most once in five minutes', async ($, on) => {
   trace("FR-029-AC-7")
   const w = await setup($, on)
   const d = await draw($, w, 1000)
@@ -333,9 +333,9 @@ test('the retro delta is asked for the focus teams with their config path, and a
 
 // ---------------------------------------------------------------- the selected teams
 
-/** A session whose declaration selects `picked`. */
+/** A session whose choice file selects `picked`. */
 const declaring = (picked: Record<string, unknown>) => (w: World) => {
-  w.files.set(`${FP}/features/draco_QSL_code.json`, JSON.stringify(picked))
+  w.files.set(`${FP}/choices/draco_QSL_code.json`, JSON.stringify(picked))
 }
 const THREE = [series('ready_issues', [4], { key: 'QSL' }), series('ready_issues', [9], { id: 'swm', key: 'SWM' }), series('ready_issues', [2], { id: 'aaa', key: 'AAA' })]
 const count = (lines: string[], text: string) => lines.filter(l => l === text).length
@@ -355,7 +355,7 @@ test('only the selected team keys have rows', async ($, on) => {
 
 test('the selected teams are drawn in the order of the selection', async ($, on) => {
   trace("FR-029-AC-31")
-  const w = await setup($, on, { published: THREE, arrange: declaring({ focus: 'Alpha', teams: ['SWM', 'QSL'] }) })
+  const w = await setup($, on, { published: THREE, arrange: declaring({ teams: ['SWM', 'QSL'] }) })
   const d = await draw($, w)
   expect(headings(d.lines, ['QSL', 'SWM', 'AAA'])).toEqual(['SWM', 'QSL'])
   await d.ui.unmount()
@@ -410,9 +410,9 @@ test('a selected team with no series beside keyed ones of others is only named',
 })
 
 for (const [title, picked] of [
-  ['a teams choice with the default own focus', { teams: ['SWM'] }],
-  ['a teams choice with focus team', { focus: 'team', teams: ['SWM'] }],
-  ['a teams choice with a named focus', { focus: 'Alpha', teams: ['SWM'] }],
+  ['a teams choice', { teams: ['SWM'] }],
+  ['a teams choice with all as the scope', { scope: 'all', teams: ['SWM'] }],
+  ['a teams choice with a scope chosen', { scope: 'project:00000000-0000-4000-8000-00000000a1fa', teams: ['SWM'] }],
 ] as [string, Record<string, unknown>][])
   test(`${title} is the Team view’s selection, in place of the session’s own team`, async ($, on) => {
     trace("FR-029-AC-36")
@@ -423,10 +423,10 @@ for (const [title, picked] of [
     await d.ui.unmount()
   })
 
-for (const focus of ['own', 'team', 'Alpha'])
-  test(`with no teams chosen the focus ${focus} selects the session’s own team`, async ($, on) => {
+for (const scope of ['all', 'project:00000000-0000-4000-8000-00000000a1fa'])
+  test(`with no teams chosen the scope ${scope} selects the session’s own team`, async ($, on) => {
     trace("FR-029-AC-36")
-    const w = await setup($, on, { published: THREE, arrange: declaring({ focus }) })
+    const w = await setup($, on, { published: THREE, arrange: declaring({ scope }) })
     const d = await draw($, w)
     expect(headings(d.lines, ['QSL', 'SWM', 'AAA'])).toEqual(['QSL'])
     await d.ui.unmount()
@@ -442,7 +442,7 @@ const WIDGET: [string, Series[], string[], string][] = [
 for (const [name, published, teams, text] of WIDGET)
   test(`the widget reads ${name} of the selection`, async ($, on) => {
     trace("FR-029-AC-34")
-    const w = await setup($, on, { published, arrange: declaring({ focus: 'team', teams }) })
+    const w = await setup($, on, { published, arrange: declaring({ teams }) })
     const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, placement: 'widget' }, surface: 'terminal' } as never)
     await w.clock!.advance(1000)
     expect(await textsOf(ui)).toContain(text)
@@ -568,7 +568,7 @@ test('a day with no sample at all says why, and a day count with none today draw
 
 test('a team with two scopes shows today as at least the larger count', async ($, on) => {
   trace("FR-029-AC-27")
-  const w = await setup($, on, { arrange: declaring({ focus: 'team', teams: ['QSL', 'SWM'] }), published: [
+  const w = await setup($, on, { arrange: declaring({ teams: ['QSL', 'SWM'] }), published: [
     ...daily('closures_day', { 2: 4, 1: 9 }, { key: 'QSL', scope: 'release' }),
     ...daily('closures_day', { 2: 6, 1: 2, 0: 1 }, { key: 'QSL', scope: 'completion' }),
     ...daily('closures_day', { 2: 1, 0: 5 }, { id: 'swm', key: 'SWM' }),
@@ -587,7 +587,7 @@ test('a team with two scopes shows its 24 hour counts as at least the larger, an
   trace("FR-029-AC-28")
   // One scope's latest sample is a step older than the other's: both are current.
   const both = (name: string, release: number, completion: number) => [series(name, [release], { key: 'QSL', scope: 'release' }), series(name, [completion], { key: 'QSL', scope: 'completion', ago: name.endsWith('high_24h') ? 300 : 0 })]
-  const w = await setup($, on, { arrange: declaring({ focus: 'team', teams: ['QSL', 'SWM'] }), published: [
+  const w = await setup($, on, { arrange: declaring({ teams: ['QSL', 'SWM'] }), published: [
     ...both('review_findings_confirmed_high_24h', 1, 3),
     ...both('review_findings_confirmed_medium_24h', 2, 0),
     ...both('review_findings_confirmed_low_24h', 0, 0),
@@ -609,7 +609,7 @@ const CURRENT_COUNTS: [string, string][] = [
 
 test('a team with two scopes shows its current counts as at least the larger, never their sum, and one scope shows them exactly', async ($, on) => {
   trace("FR-029-AC-30")
-  const w = await setup($, on, { arrange: declaring({ focus: 'team', teams: ['QSL', 'SWM', 'TWO'] }), published: [
+  const w = await setup($, on, { arrange: declaring({ teams: ['QSL', 'SWM', 'TWO'] }), published: [
     ...CURRENT_COUNTS.flatMap(([, name], i) => [series(name, [i + 1], { key: 'QSL', scope: 'release' }), series(name, [10 + i], { key: 'QSL', scope: 'completion', ago: i % 2 === 0 ? 300 : 0 })]),
     ...CURRENT_COUNTS.map(([, name], i) => series(name, [i + 20], { id: 'swm', key: 'SWM' })),
     // Only one of this team's two scopes reports a count: the other still makes it a bound.
@@ -684,7 +684,7 @@ for (const [name, published, text] of [
 /** The cell each figure's sparkline starts at, by line of the drawn pane. */
 async function sparkColumns($: $t, on: Parameters<TestBody>[1], bodyColumns: number) {
   const zero = Array<number>(72).fill(0)
-  const w = await setup($, on, { arrange: declaring({ focus: 'team', teams: ['QSL'] }), published: [
+  const w = await setup($, on, { arrange: declaring({ teams: ['QSL'] }), published: [
     ...['wip_active', 'blocked_issues', 'stage_oldest_age_seconds', 'ready_issues', 'new_pr_first_review_median_seconds_24h', 'pr_cycle_median_seconds_24h', 'scope_leaf_remaining', 'prs_ready_unmerged', 'review_findings_confirmed_high_24h', 'review_findings_confirmed_medium_24h', 'review_findings_confirmed_low_24h', 'pr_changes_requested_share'].map((n, i) => series(n, i % 2 === 0 ? zero : [0.2, 0.4, 0.9], { id: 'full', key: 'QSL' })),
     ...daily('closures_day', { 1: 0, 0: 0 }, { id: 'full', key: 'QSL' }),
     ...daily('merged_prs_day', { 1: 3, 0: 124 }, { id: 'full', key: 'QSL' }),
