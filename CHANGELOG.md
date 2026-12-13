@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0
+
+### Added
+
+- Expand a lead in Work to see its turn state, relay queue, messages in flight, local commit age and recommended duty. The panel uses local ix-board fleet samples up to five minutes old. A scope change hides the previous recommendation.
+
+### Fixed
+
+- Work and Team no longer count a queued question alone as a stalled lead.
+
 ## 0.11.0
 
 The Focus view is the Scope view. A program owns its scope, set by an agent through ix-board; the pane's own choice still outranks it.
