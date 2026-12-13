@@ -380,15 +380,15 @@ test('an ix-board without activity and PRs shows the tickets without a PR badge 
 })
 
 test('the stale result wrapper is read as the object inside, and ix-board is asked once for the reported tickets', async ($, on) => {
-  trace("FR-028-AC-7")
+  trace("FR-028-AC-7", "FR-028-AC-51")
   const wrapped = JSON.stringify({ result: JSON.parse(rich()) })
   const w = await setup($, on, wrapped)
   const d = await draw($)
   expect(ticketRow(d, 'QSL-1240')).toMatch(/\[pr\]/)
   expect(d.lines.some(l => /filament-mltl#412/.test(l))).toBe(true)
   await d.unmount()
-  // The program's scope is looked up once as well (the session is in none).
-  expect(w.ran.filter(l => l.startsWith('ix-board'))).toEqual(['ix-board --json issues QSL-1238 QSL-1240 QSL-1251 QSL-2 QSL-3 QSL-4', 'ix-board --json program list --mine', 'ix-board --json scope status --project Alpha'])
+  // The program is looked up once and all expanded leads share one local ledger read.
+  expect(w.ran.filter(l => l.startsWith('ix-board'))).toEqual(['ix-board --json issues QSL-1238 QSL-1240 QSL-1251 QSL-2 QSL-3 QSL-4', 'ix-board --json program list --mine', 'ix-board --json scope status --project Alpha', 'ix-board --json fleet ledger query lane_tick_rows --since 5m'])
 })
 
 test('where the events cannot be read the tickets show with the age of the latest report and the footer warns once', async ($, on) => {

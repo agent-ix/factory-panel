@@ -137,6 +137,7 @@ function doneOf(rows: readonly LedgerRow[], host: string, now: number): { done: 
   return { done, best: number(row.recorded_output_per_hour), why: null }
 }
 
+// Implements: FR-032-AC-4
 /** Reads every host's lanes, CPU, finished work and shortfall; false when a source failed. */
 export function pollCapacity($: EngineInterface, options: Options): Promise<boolean> {
   return track($, 'capacity', async () => {
@@ -170,6 +171,7 @@ export function pollCapacity($: EngineInterface, options: Options): Promise<bool
         const state = l.labels.state
         if (state !== 'blocked' && state !== 'stuck') return []
         const reason = blocked.get(`${host}\u0000${l.lane}`)?.labels.reason
+        if (state === 'blocked' && reason === 'queued_question') return []
         if (state === 'blocked' && reason === WAIT_LOOP) return [{ lane: l.lane, kind: 'waiting', reason: 'repeats a sleep or poll line' }]
         return [{ lane: l.lane, kind: 'stuck', reason: reason ?? (state === 'stuck' ? 'a tool call ran past its limit' : 'reason not published') }]
       })

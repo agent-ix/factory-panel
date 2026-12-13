@@ -44,7 +44,7 @@ The mod SHALL draw a Work view that shows where each code lead's tickets stand a
 - A bar SHALL be one cell for each ticket up to 20 cells; above 20 the cells SHALL be shared in proportion, each state with a ticket keeping at least one, and no state SHALL have fewer cells than a state with fewer tickets. The count SHALL follow the bar.
 - Where tickets may be missing from a count (a lead's report never read, or tickets whose place under the scope shown is unknown) it SHALL read `≥N`, and `—` where none is known. A count that is not known SHALL NOT read 0.
 - A lead line's alert SHALL be the first that applies of: `▲ <age>` where its last read failed, with the age of the report drawn, or `▲` where none ever was; `⚠ <duration>` where it is stuck; `⏱ <age>` where its report is more than 2 hours old; `⏱ <duration>` where it is churning. A row with an old report SHALL be dimmed. An alert SHALL be a mark and a number, with no words.
-- A lead is stuck where its lane ([FR-032](./FR-032-fleet-capacity.md) series) is `stuck`, or `blocked` with the reason `permission`, `dialog`, `question`, `queued_question`, `login` or `usage_limit`; `wait_loop` is not stuck. The duration SHALL run from the last sample of the past 24 hours at which the lane was neither blocked nor stuck, else from its first sample of those hours.
+- A lead is stuck where its lane ([FR-032](./FR-032-fleet-capacity.md) series) is `stuck`, or `blocked` with the reason `permission`, `dialog`, `question`, `login` or `usage_limit`. Neither `wait_loop` nor `queued_question` alone counts as stuck. The duration SHALL run from the last sample of the past 24 hours at which the lane was neither blocked nor stuck, else from its first sample of those hours.
 - A lead is churning where its lane is `working` and for 2 hours no agent of it has changed role, status or ticket in `agent-msg work events`, Linear has updated none of its tickets and no PR of them was opened or merged. A repeated report is no change. Linear's update time stands for the ticket's last state change, so a ticket updated in any way within 2 hours is no churn.
 - A lead SHALL be said to be churning only where its report's last read succeeded, the tickets answer is at most 10 minutes old and its read succeeded, and the events were last read at most 5 minutes ago, without error and to the end of the stream.
 - A project name read that fails SHALL NOT be kept as an answer: a Linear rate limit SHALL hold every gated read, any other failure SHALL be held 5 minutes, and the failure SHALL be among the footer's warnings while a lead is open.
@@ -162,7 +162,7 @@ The mod SHALL draw a Work view that shows where each code lead's tickets stand a
 | FR-028-AC-38 | The header's teams choice lists the teams, saves what is pressed and shows it, and the header names the scope shown as `Scope: <name>`, which opens no list. | Test |
 | FR-028-AC-39 | A ticket is done, in review, being worked on or not started by its Linear state type, state name, PRs and running agents; canceled is not drawn; with no state it is unread. | Test |
 | FR-028-AC-40 | A bar has one cell a ticket up to 20, above that 20 shared in proportion with at least one for each state present. | Test |
-| FR-028-AC-41 | A lead is stuck for a stuck lane or a blocked one waiting on a person or its usage limit, not for `wait_loop`; churning for a working lane with no role, ticket or PR change for 2 hours; neither without the data. | Test |
+| FR-028-AC-41 | A lead is stuck for a stuck lane or a blocked one waiting on a person or its usage limit. Neither a wait loop nor queued input alone counts as stuck. A working lane with no role, ticket or PR change for 2 hours counts as churning. Missing evidence supports neither finding. | Test |
 | FR-028-AC-42 | Host and lead lines show bar, count and alerts in one column each; a ticket of two leads counts once on its host, and the alerts count stuck leads and time warnings. | Test |
 | FR-028-AC-43 | With every line closed one tickets read is made and no scope status, roadmap, project or name is read. | Test |
 | FR-028-AC-44 | An opened lead lists its tickets under their projects with a state mark each. | Test |
@@ -172,6 +172,8 @@ The mod SHALL draw a Work view that shows where each code lead's tickets stand a
 | FR-028-AC-48 | A lead is not said to be churning once its tickets or the events are old, failed to be read or are still being caught up. | Test |
 | FR-028-AC-49 | A count with nothing known reads `—` and one that may be short `≥N`, in the pane and the widget, and never 0. | Test |
 | FR-028-AC-50 | A failed project name read is not cached as no name: a rate limit holds every gated read, another failure is held 5 minutes, and either is a warning while a lead is open. | Test |
+| FR-028-AC-51 | Read one local fleet ledger view for all expanded leads on the existing on-screen refresh schedule. Closed leads, widgets and hidden views require no ledger read for Work. | Test |
+| FR-028-AC-52 | Show the newest matching sample up to five minutes old. Separate native turn, relay backlog, branch commit age and the shared duty. Hide stale, malformed, superseded or out-of-scope duties. Missing observations leave tickets and watcher alerts usable. | Test |
 
 ## Dependencies
 

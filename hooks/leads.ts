@@ -42,7 +42,7 @@ const TRANSIENT = /Resource temporarily unavailable|herdr call timed out|Connect
 export type WorkReport = {
   binding?: { machine?: string; kind?: string; address?: string }
   agents?: { name?: string; ticket?: string; role?: string; status?: string; reported_at_ms?: number }[]
-  /** The lane's scope (work snapshot v3): its refs in order, the first ticket ref being its current ticket. */
+  /** Ordered assignment refs. Only explicit observations identify current work. */
   scope?: { refs?: { kind?: string; id?: string; label?: string }[]; description?: string; set_by?: string; set_at_ms?: number } | null
 }
 

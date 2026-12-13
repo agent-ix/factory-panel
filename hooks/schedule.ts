@@ -24,6 +24,7 @@ export type SourceId =
   | 'events'
   | 'tickets'
   | 'workLanes'
+  | 'workSignals'
   | 'projects'
   | 'membership'
   | 'program'

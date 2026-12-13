@@ -282,6 +282,20 @@ export type WorkIssue = {
 /** The lanes by lead address: `since` is the time a stuck lane has been so for at least. */
 export type WorkLanes = { at: number; lanes: Record<string, { state: string; reason: string | null; isStuck: boolean; since: number | null }> }
 
+export type WorkSignal = {
+  address: string
+  at: number
+  scopeAt: number | null
+  turn: boolean | null
+  queued: number | null
+  inFlight: number | null
+  commitAge: number | null
+  quiet: boolean
+  status: string | null
+  ticket: string | null
+  action: string | null
+}
+
 /** One entry of ix-board's `activity[]`: `at` in ms since the epoch. */
 export type WorkActivity = { at: number; kind: 'merged' | 'closed' | 'opened'; identifier: string; title: string; project: string; repo: string | null; number: number | null }
 
@@ -372,6 +386,7 @@ declare module 'claude-code' {
       workPicker: Shaped<WorkPicker>
       workFeed: Shaped<WorkFeed>
       workLanes: Shaped<WorkLanes | null>
+      workSignals: Shaped<WorkSignal[] | null>
       workProjects: Record<string, string | null>
       workNameError: string | null
       workBoards: Shaped<Record<string, WorkBoard>>
