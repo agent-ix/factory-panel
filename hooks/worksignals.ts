@@ -15,6 +15,7 @@ const count = (n: unknown): number | null => typeof n === 'number' && Number.isS
 const token = (v: unknown): string | null => typeof v === 'string' && /^[A-Z_]{1,40}$/.test(v) ? v : null
 
 /** An absent worker list means zero only with explicit coverage and matching occupancy. */
+// Implements: FR-028-AC-53
 function nativeOf(duty: Record<string, unknown> | undefined): WorkSignal['native'] {
   if (duty?.native_complete !== true) return null
   const occupied = count(duty.occupied)
@@ -37,6 +38,7 @@ function nativeOf(duty: Record<string, unknown> | undefined): WorkSignal['native
 /** Decode only the newest observation per lane. Older entries must not resurrect a withdrawn duty.
  */
 // Implements: FR-028-AC-52
+// Implements: FR-028-AC-53
 export function observations(rows: unknown[], now: number): WorkSignal[] {
   const latest = new Map<string, { at: number; evidence: unknown }>()
   for (const item of rows) {
@@ -100,12 +102,15 @@ export function pollSignals($: EngineInterface): Promise<boolean> {
   })
 }
 
+// Implements: FR-028-AC-52
+// Implements: FR-028-AC-53
 function matches(s: WorkSignal, lead: WorkLead): boolean {
   return lead.error === null && lead.readAt !== null && s.scopeAt === (lead.scope?.at ?? null)
     && (lead.reportedAt ?? 0) <= s.at && (s.session === null || s.session === lead.session)
 }
 
 /** Replace the display projection only. Preserve the cached report for older producers. */
+// Implements: FR-028-AC-53
 export function observedLead(signals: WorkSignal[] | null, lead: WorkLead, now: number): WorkLead {
   const s = signals?.find(item => item.address === lead.address.toLowerCase())
   if (!s?.native || !s.session || !s.scopeAt || s.at > now || now - s.at > WINDOW_MS || !matches(s, lead)) return lead
@@ -120,6 +125,7 @@ export function observedLead(signals: WorkSignal[] | null, lead: WorkLead, now: 
 /** Only show a duty for the current assignment and the selected tickets.
  */
 // Implements: FR-028-AC-52
+// Implements: FR-028-AC-53
 export function signalLine(signals: WorkSignal[] | null, lead: WorkLead | undefined, visible: readonly string[], now: number): string {
   const s = signals?.find(item => item.address === lead?.address.toLowerCase())
   if (s === undefined || lead === undefined || s.at > now || now - s.at > WINDOW_MS) return signals === null ? 'Fleet ledger unavailable' : 'No recent fleet sample'

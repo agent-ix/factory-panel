@@ -59,6 +59,7 @@ export const bandPlan = (options: Options): ModuleState => ({
 const list = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : [])
 const EMPTY_RELAY = { ok: true, redis: '', watchers: [], warnings: 0, deadLetters: 0, inboxWaiting: 0, checks: [] }
 
+// Implements: FR-028-AC-53
 async function snapshot($: EngineInterface, options: Options): Promise<Snapshot> {
   const [fresh, rel, brd, mach, foc, esc, hid, tms, fmeta, wleads, wmeta, wboards, wtickets, now] = await Promise.all([
 

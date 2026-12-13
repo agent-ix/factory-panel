@@ -67,6 +67,7 @@ const workNameError = atom({ plugin: 'factory-panel', key: 'workNameError' } as 
 const agentsOf = (report: WorkReport): WorkAgent[] =>
   (report.agents ?? []).map(a => ({ name: a.name ?? '', ticket: a.ticket ?? '', role: a.role ?? '', status: a.status ?? '', reportedAt: typeof a.reported_at_ms === 'number' ? a.reported_at_ms : null }))
 
+// Implements: FR-028-AC-53
 const leadOf = (address: string, report: WorkReport): Omit<WorkLead, 'error' | 'readAt'> => {
   const agents = agentsOf(report)
   const times = [...agents.map(a => a.reportedAt), report.scope?.set_at_ms].filter((t): t is number => typeof t === 'number')
@@ -188,6 +189,7 @@ const isOldLead = (l: { readAt: number | null; reportedAt: number | null }, now:
 /** What the Work pane reads for what is now open and chosen in it (hooks/visible.ts).
  */
 // Implements: FR-028-AC-51
+// Implements: FR-028-AC-54
 export async function workSources($: EngineInterface, isWidget: boolean): Promise<SourceId[]> {
   // A chosen scope needs its tickets' membership for every count.
   const sel = getSelection()
@@ -444,6 +446,8 @@ async function refresh($: EngineInterface, options: Options): Promise<void> {
 }
 
 // Implements: FR-028-AC-52
+// Implements: FR-028-AC-53
+// Implements: FR-028-AC-54
 export function registerWork(on: On, config: Options): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const els = $.ui.resolve(e)

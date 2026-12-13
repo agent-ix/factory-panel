@@ -108,6 +108,7 @@ export const keyOf = (identity: Identity): string =>
   identity.status === 'detected' ? identity.address.replace(/:/g, '_').replace(/[^A-Za-z0-9_.-]/g, '_') : 'default'
 
 /** The policy lists approvals, including spent tickets. Only the watcher proves readiness. */
+// Implements: FR-028-AC-54
 function queuesOf(value: unknown): ApprovedQueue[] {
   if (typeof value !== 'object' || !value || !('queues' in value) || !Array.isArray(value.queues)) return []
   const result: ApprovedQueue[] = []
@@ -122,6 +123,7 @@ function queuesOf(value: unknown): ApprovedQueue[] {
   return result
 }
 
+// Implements: FR-028-AC-54
 export function queueLine(program: Program, address: string): string | null {
   if (program.status !== 'found' || program.unreadable.length) return null
   const matches = program.programs.flatMap(p => p.queues ?? []).filter(q => q.lanes.some(l => l.toLowerCase() === address.toLowerCase()))
@@ -130,6 +132,7 @@ export function queueLine(program: Program, address: string): string | null {
 }
 
 /** One program object of `ix-board program list --mine --json`; null where it names no program. */
+// Implements: FR-028-AC-54
 function programOf(v: unknown): ProgramInfo | null {
   if (typeof v !== 'object' || v === null || typeof (v as { program?: unknown }).program !== 'string') return null
   const o = v as { program: string; scope?: unknown; automation?: unknown }
@@ -372,6 +375,7 @@ async function lookupIdentity($: EngineInterface): Promise<boolean> {
  * Asks ix-board for the session's programs and their scopes. An empty list is an answer; a call that cannot run keeps
  * the programs last read. False only for a call that could not run.
  */
+// Implements: FR-028-AC-54
 async function lookupProgram($: EngineInterface): Promise<boolean> {
   const started = generation
   try {
