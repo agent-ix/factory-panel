@@ -187,11 +187,11 @@ test('a lane counts in the state of its newest current series, and an ended lane
   await d.ui.unmount()
 })
 
-test('blocked and stuck lanes are stuck, listed with their reason by a press, and a wait loop is waiting', async ($, on) => {
+test('Hosts lists stuck lanes and wait loops separately and excludes queued input from both', async ($, on) => {
   trace("FR-032-AC-4")
   const w = await setup($, on, {
-    lanes: [['draco', 'hub:A:ask', 'blocked'], ['draco', 'hub:A:tool', 'stuck'], ['draco', 'hub:A:build', 'blocked'], ['draco', 'hub:A:mute', 'blocked'], ['draco', 'hub:A:ok', 'working']],
-    reasons: [['draco', 'hub:A:ask', 'permission'], ['draco', 'hub:A:build', 'wait_loop'], ['draco', 'hub:A:mute', 'dialog', 600]],
+    lanes: [['draco', 'hub:A:ask', 'blocked'], ['draco', 'hub:A:tool', 'stuck'], ['draco', 'hub:A:build', 'blocked'], ['draco', 'hub:A:mute', 'blocked'], ['draco', 'hub:A:ok', 'working'], ['draco', 'hub:A:queued', 'blocked']],
+    reasons: [['draco', 'hub:A:ask', 'permission'], ['draco', 'hub:A:build', 'wait_loop'], ['draco', 'hub:A:mute', 'dialog', 600], ['draco', 'hub:A:queued', 'queued_question']],
   }, rowsOf([]))
   const d = await draw($, w)
   expect(await d.labels()).toContain('▸ draco')
