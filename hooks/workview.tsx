@@ -11,6 +11,7 @@ import type { LeadRead, WorkReport } from './leads'
 import { scopeTeams, statusOf, teamOf } from './band/modules'
 import { labelOf, namesOf, parseRefs, scopeRefs } from './scopechoice'
 import { lanesHeld, pollLanes } from './worklane'
+import { pollSignals, signalLine, signalsHeld } from './worksignals'
 import { markStale, track } from './schedule'
 import type { SourceId } from './schedule'
 import { ALL, getSelection, scopeKeyOf, scopeOf, selectionReady, writeChoice } from './selection'
@@ -184,7 +185,9 @@ const openLeads = (leads: readonly WorkLead[], opened: readonly string[], now: n
 /** A lead whose report is old: it is folded under its host. */
 const isOldLead = (l: { readAt: number | null; reportedAt: number | null }, now: number): boolean => l.readAt !== null && isOldReport(l.reportedAt, now)
 
-/** What the Work pane reads for what is now open and chosen in it (hooks/visible.ts). */
+/** What the Work pane reads for what is now open and chosen in it (hooks/visible.ts).
+ */
+// Implements: FR-028-AC-51
 export async function workSources($: EngineInterface, isWidget: boolean): Promise<SourceId[]> {
   // A chosen scope needs its tickets' membership for every count.
   const sel = getSelection()
@@ -200,7 +203,7 @@ export async function workSources($: EngineInterface, isWidget: boolean): Promis
     'workLanes',
     'events',
     ...(isFiltered ? (['membership'] as const) : []),
-    ...(isLeadOpen ? (['projects'] as const) : []),
+    ...(isLeadOpen ? (['projects', 'workSignals'] as const) : []),
     ...(opened.includes('recent') ? (['scope'] as const) : []),
   ]
 }
@@ -422,7 +425,9 @@ async function toggle($: EngineInterface, key: string): Promise<void> {
   if (openLeads(await read($, workLeads), await read($, workOpen), await $.clock.now()).length === 0) await update($, workNameError, () => null)
 }
 
-/** The `r` key: the leads, then what is open, whatever was last read. */
+/** The `r` key: the leads, then what is open, whatever was last read.
+ */
+// Implements: FR-028-AC-51
 async function refresh($: EngineInterface, options: Options): Promise<void> {
   await pollWork($, true)
   const sources = await workSources($, false)
@@ -431,18 +436,21 @@ async function refresh($: EngineInterface, options: Options): Promise<void> {
       if (s === 'events') await pollEvents($)
       if (s === 'tickets') await pollTickets($)
       if (s === 'workLanes') await pollLanes($, options)
+      if (s === 'workSignals') await pollSignals($)
       if (s === 'membership') await pollScope($, true, true, true)
       if (s === 'scope') await pollScope($, true)
     }),
   )
 }
 
+// Implements: FR-028-AC-52
 export function registerWork(on: On, config: Options): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const els = $.ui.resolve(e)
     const { Box, Text, Button } = els
     const [leads, last, meta, feed, boards, opened, all, warnOpen, isScopeRead] = await Promise.all([read($, workLeads), read($, workLast), read($, workMeta), read($, workFeed), readBoards($), read($, workOpen), read($, workAll), read($, workWarnings), scopeWasRead($)])
     const [picker, heldNow, lanes, projects, nameError] = await Promise.all([read($, workPicker), scopeHeld($), lanesHeld($), read($, workProjects), read($, workNameError)])
+    const signals = await signalsHeld($)
     const ticketsError = boards.find(b => b.ticketsOnly === true)?.error ?? null
     const sel = getSelection()
     const scope = scopeOf(sel)
@@ -559,6 +567,7 @@ export function registerWork(on: On, config: Options): void {
             {row !== undefined && <Text color={row.color} dimColor={row.color === undefined}>{row.text}</Text>}
           </Box>
           {isShown && said.map((a, i) => <Text key={`said-${l.address}-${i}`} color={a.color} dimColor={a.color === undefined} wrap="wrap">{`    ${a.words}`}</Text>)}
+          {isShown && <Text dimColor wrap="wrap">{`    ${signalLine(signals, leads.find(r => r.address === l.address), l.tickets.map(t => t.id), now)}`}</Text>}
           {isShown && groups.map(id => (
             <Box key={`group-${l.address}-${id}`} flexDirection="column">
               <Box flexDirection="row" paddingLeft={3}>

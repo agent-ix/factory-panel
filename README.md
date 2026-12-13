@@ -56,6 +56,10 @@ Your choices are kept in `~/.ix/factory-panel/choices/<key>.json`. The key is th
 
 The header of the Scope pane says where its scope comes from: `program <P>`, `your choice for this pane`, or `all lanes`. Its warning, and a line of `/factory show`, says why these cards are shown: `program scope: <name>`, `your choice: <name>`, `lane scopes of <teams>`, `lane scopes of every team`, `no lane scope in <teams>` or `could not tell who this session is, showing the scope of every lane`. `/factory show` and a choice command read the scope themselves when no view has, through the same gates, and wait up to 5 seconds. Until a read has ended they say `scope data: not read yet` and do not claim that no lane has a scope; afterwards they say how old the data is.
 
+Open a lead on **Work** to see the latest local fleet sample. The line shows the parent turn, relay messages queued and in flight, the age of the last local branch commit and the duty ix-board recommends for a visible ticket. A quiet branch can have an open turn. A queued message alone does not mark a lead stuck.
+
+The panel reads the local ledger written by `ix-board fleet status` or `ix-board fleet tick` when the installed build includes fleet signals. It never starts a live fleet probe. Samples expire after five minutes. A changed assignment hides the old recommendation.
+
 ### Scope
 
 A scope is `all`, or an ordered list of refs: `initiative:<Linear ID>`, `project:<Linear ID>` or `ticket:<identifier>`, with an optional description. `/factory scope` passes its names or refs to `ix-board scope resolve` and stores the refs it prints. A name that ix-board finds ambiguous or unknown is refused, with the candidates and their refs listed. The Scope pane and the Work tab show each ref by its Linear name, else by its kind and the first 8 characters of its ID. An initiative's projects and their progress come from ix-board.

@@ -162,7 +162,7 @@ The mod SHALL draw a Work view that shows where each code lead's tickets stand a
 | FR-028-AC-38 | The header's teams choice lists the teams, saves what is pressed and shows it, and the header names the scope shown as `Scope: <name>`, which opens no list. | Test |
 | FR-028-AC-39 | A ticket is done, in review, being worked on or not started by its Linear state type, state name, PRs and running agents; canceled is not drawn; with no state it is unread. | Test |
 | FR-028-AC-40 | A bar has one cell a ticket up to 20, above that 20 shared in proportion with at least one for each state present. | Test |
-| FR-028-AC-41 | A lead is stuck for a stuck lane or a blocked one waiting on a person or its usage limit, not for `wait_loop`; churning for a working lane with no role, ticket or PR change for 2 hours; neither without the data. | Test |
+| FR-028-AC-41 | A lead is stuck for a stuck lane or a blocked one waiting on a person or its usage limit. Neither a wait loop nor queued input alone counts as stuck. A working lane with no role, ticket or PR change for 2 hours counts as churning. Missing evidence supports neither finding. | Test |
 | FR-028-AC-42 | Host and lead lines show bar, count and alerts in one column each; a ticket of two leads counts once on its host, and the alerts count stuck leads and time warnings. | Test |
 | FR-028-AC-43 | With every line closed one tickets read is made and no scope status, roadmap, project or name is read. | Test |
 | FR-028-AC-44 | An opened lead lists its tickets under their projects with a state mark each. | Test |
@@ -172,6 +172,8 @@ The mod SHALL draw a Work view that shows where each code lead's tickets stand a
 | FR-028-AC-48 | A lead is not said to be churning once its tickets or the events are old, failed to be read or are still being caught up. | Test |
 | FR-028-AC-49 | A count with nothing known reads `—` and one that may be short `≥N`, in the pane and the widget, and never 0. | Test |
 | FR-028-AC-50 | A failed project name read is not cached as no name: a rate limit holds every gated read, another failure is held 5 minutes, and either is a warning while a lead is open. | Test |
+| FR-028-AC-51 | Read one local fleet ledger view for all expanded leads on the existing on-screen refresh schedule. Closed leads, widgets and hidden views require no ledger read for Work. | Test |
+| FR-028-AC-52 | Show the newest matching sample up to five minutes old. Separate native turn, relay backlog, branch commit age and the shared duty. Hide stale, malformed, superseded or out-of-scope duties. Missing observations leave tickets and watcher alerts usable. | Test |
 
 ## Dependencies
 

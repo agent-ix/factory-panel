@@ -16,6 +16,7 @@ import type { Options } from './shared'
 import { pollRetro, pollTeam } from './team'
 import { pollLanes } from './worklane'
 import { pollEvents, pollProjects, pollTickets, pollWork } from './workview'
+import { pollSignals } from './worksignals'
 import { pollScope } from './scope'
 import { VIEW_SPECS } from './views'
 import type { ViewId } from './views'
@@ -100,6 +101,7 @@ export function refreshScope($: EngineInterface): Promise<boolean> {
   return track($, 'selection', () => readScope($))
 }
 
+// Implements: FR-028-AC-51
 function readSource($: EngineInterface, options: Options, id: SourceId): Promise<unknown> {
   switch (id) {
     case 'selection':
@@ -130,6 +132,8 @@ function readSource($: EngineInterface, options: Options, id: SourceId): Promise
       return pollTickets($)
     case 'workLanes':
       return pollLanes($, options)
+    case 'workSignals':
+      return pollSignals($)
     case 'projects':
       return pollProjects($)
     case 'membership':

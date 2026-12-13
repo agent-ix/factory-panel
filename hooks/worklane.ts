@@ -15,7 +15,7 @@ import { sourceFailed, sourceOk } from './sources'
 export const workLanes = atom({ plugin: 'factory-panel', key: 'workLanes' } as const, null as WorkLanes | null, { shape: 'workLanes-1' })
 
 /** The blocked reasons of a lane that cannot work: it waits on a person, or on its usage limit. `wait_loop` is none. */
-const ASKS = new Set(['permission', 'dialog', 'question', 'queued_question', 'login', 'usage_limit'])
+const ASKS = new Set(['permission', 'dialog', 'question', 'login', 'usage_limit'])
 
 const QUERIES = {
   states: `timestamp(${STATE})`,
@@ -38,6 +38,7 @@ function timesByLane(samples: readonly Sample[], pick: (...n: number[]) => numbe
 }
 
 /** Reads every lane's state, and since when a lane waiting on a person or a tool has; false when Prometheus failed. */
+// Implements: FR-028-AC-41
 export function pollLanes($: EngineInterface, options: Options): Promise<boolean> {
   // Nothing is asked of an address that is not known, by the refresh key either.
   if (originOf(options.prometheusUrl) === undefined) return Promise.resolve(true)

@@ -2,6 +2,7 @@ import { expect } from 'claude-code/testing'
 import { test } from './loud'
 import type { TestBody } from 'claude-code/testing'
 import { trace } from './trace'
+import { observations, signalLine } from '../hooks/worksignals'
 
 import { BAR_CELLS, barCells, flagOf, foldTurns, issuesOf, readsCurrent, stateOf } from '../hooks/work'
 import type { TicketState } from '../hooks/work'
@@ -61,6 +62,7 @@ test('a lead is stuck where its lane waits on a person or a tool, and churning w
   expect(flag(lanes('blocked', 'usage_limit', true, NOW - HOUR))?.why).toBe('usage limit')
   // A repeated sleep or poll line is no wait on a person.
   expect(flag(lanes('blocked', 'wait_loop'))).toBeNull()
+  expect(flag(lanes('blocked', 'queued_question', true))).toBeNull()
   expect(flag(lanes('working'))).toEqual({ kind: 'churning', since: NOW - 3 * HOUR, why: 'the lane is working, and no ticket, role or PR of it has changed' })
   // Any change inside two hours: a role, a ticket as Linear has it, a PR.
   expect(flag(lanes('working'), NOW - 119 * MIN)).toBeNull()
@@ -410,3 +412,50 @@ for (const [what, key] of [['the lead', `lead:${A}`], ['its host', 'host:draco']
     await ui.unmount()
   })
 }
+
+const sample = (lane: string, at: number) => ({
+  lane, observed_ms: at,
+  evidence: JSON.stringify([{ source: 'fleet.signals', ts_ms: at, item: JSON.stringify({
+    turn_open: true, relay_input: { queued: 1, in_flight: 0 },
+    progress: { commit_age_secs: 9000, quiet: true }, scope_set_at_ms: NOW - HOUR,
+    continuation: { status: 'CONTINUE', action: 'RESOLVE_FINDINGS', ticket: 'QSL-4462' },
+  }) }]),
+})
+
+test('only an expanded lead asks for local activity and a queued question alone is not stuck', async ($, on) => {
+  trace("FR-028-AC-41", "FR-028-AC-51", "FR-028-AC-52")
+  const w = await fleet($, on, 'queued_question')
+  const before = w.stub.value
+  const command = 'ix-board --json fleet ledger query lane_tick_rows --since 5m'
+  w.stub.value = (argv, init) => argv.join(' ') === command
+    ? out(JSON.stringify({ rows: [sample(A, w.clock!.now())] })) : before?.(argv, init)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)
+  await w.clock!.advance(MIN)
+  expect(w.ran.filter(c => c === command)).toEqual([])
+  await openWork(ui, () => w.clock!.advance(MIN), /^host:/)
+  await ui.press({ key: 'lead:' + A })
+  await w.clock!.advance(MIN)
+  expect(w.ran.includes(command)).toBe(true)
+  const text = (await texts(ui)).join('\n')
+  expect(text).not.toContain('blocked on a queued question')
+  expect(text).toContain('Fleet sample predates')
+  expect(text).not.toContain('QSL-4462')
+  expect(w.ran.some(c => /fleet (status|tick)/.test(c))).toBe(false)
+  await ui.unmount()
+})
+
+test('a busy lane can have a quiet branch and a queued message, and only current visible work gets a duty', () => {
+  trace("FR-028-AC-52")
+  const assigned = { ...lead('QSL-4462'), scope: { at: NOW - HOUR, tickets: ['QSL-4462'], description: '' } }
+  const row = sample(LEAD, NOW)
+  const signals = observations([row], NOW)
+  const line = signalLine(signals, assigned, ['QSL-4462'], NOW)
+  expect(line).toContain('turn open · relay 1 queued, 0 in flight · branch commit 3h ago (quiet)')
+  expect(line).toContain('QSL-4462 resolve findings')
+  expect(signalLine(signals, assigned, [], NOW)).not.toContain('QSL-4462')
+  expect(signalLine(signals, assigned, ['QSL-4462'], NOW + 6 * MIN)).not.toContain('QSL-4462')
+  expect(signalLine(null, assigned, [], NOW)).toContain('unavailable')
+  expect(observations([row, { ...row, observed_ms: NOW + 1, evidence: 'bad' }], NOW + 1)).toEqual([])
+  expect(observations([row, row], NOW)).toEqual([])
+  expect(observations([row], NOW - 1)).toEqual([])
+})

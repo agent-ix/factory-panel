@@ -439,7 +439,7 @@ export function readsCurrent(tickets: WorkBoard | undefined, feed: Pick<WorkFeed
   return feed.at !== undefined && feed.error === null && now - feed.at <= EVENTS_CURRENT_MS
 }
 
-const REASONS: Record<string, string> = { permission: 'blocked on a permission request', dialog: 'blocked on a dialog', question: 'blocked on a question', queued_question: 'blocked on a queued question', login: 'blocked on a login', usage_limit: 'usage limit' }
+const REASONS: Record<string, string> = { permission: 'blocked on a permission request', dialog: 'blocked on a dialog', question: 'blocked on a question', login: 'blocked on a login', usage_limit: 'usage limit' }
 
 /**
  * What is wrong with a lead, where the data says. Stuck: its lane waits on a question, a login or a permission, or a tool
@@ -447,9 +447,10 @@ const REASONS: Record<string, string> = { permission: 'blocked on a permission r
  * (`turnAt`, from the events), Linear updated none of its tickets and no PR of them was opened or merged. With any of
  * those unknown, or not current (`isCurrent`, of `readsCurrent`, and the lead's own report), nothing is said.
  */
+// Implements: FR-028-AC-41
 export function flagOf(lead: WorkLead, lanes: WorkLanes | null, singles: ReadonlyMap<string, WorkIssue>, turnAt: number | undefined, now: number, isCurrent: boolean): Flag | null {
   const lane = lanes === null || now - lanes.at > LANES_OLD_MS ? undefined : lanes.lanes[lead.address]
-  if (lane === undefined) return null
+  if (lane === undefined || lane.reason === 'queued_question') return null
   if (lane.isStuck) return { kind: 'stuck', since: lane.since, why: lane.reason === null ? 'a tool call ran past its limit' : (REASONS[lane.reason] ?? lane.reason) }
   if (lane.state !== 'working' || turnAt === undefined || !isCurrent || lead.error !== null) return null
   const issues = ticketsOf(lead).filter(id => TICKET_ID.test(id)).map(id => singles.get(id))
