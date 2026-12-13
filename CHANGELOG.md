@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0
+
+### Added
+
+- Expand a lead in Work to see native worker occupancy, ticket attribution and evidence gaps from the local fleet ledger. A complete sample matching the session and assignment supersedes old worker reports, including when every worker has finished.
+- Work shows the fixed queue's approved total and per-lane target from the session's program list. The panel never runs recovery or assigns tickets.
+
 ## 0.12.0
 
 ### Added

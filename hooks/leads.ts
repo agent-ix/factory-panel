@@ -40,7 +40,7 @@ const SHARED_UNUSED_MS = 24 * 60 * 60 * 1000
 const TRANSIENT = /Resource temporarily unavailable|herdr call timed out|ConnectionAborted|Connection closed by/i
 
 export type WorkReport = {
-  binding?: { machine?: string; kind?: string; address?: string }
+  binding?: { machine?: string; kind?: string; address?: string; session?: string }
   agents?: { name?: string; ticket?: string; role?: string; status?: string; reported_at_ms?: number }[]
   /** Ordered assignment refs. Only explicit observations identify current work. */
   scope?: { refs?: { kind?: string; id?: string; label?: string }[]; description?: string; set_by?: string; set_at_ms?: number } | null
