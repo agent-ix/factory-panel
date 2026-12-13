@@ -34,7 +34,8 @@ export type Identity =
   | { status: 'detected'; address: string; host: string; team: string; segment: string }
 
 /** One program the session belongs to, with its scope. */
-export type ProgramInfo = { name: string; refs: ScopeRef[]; description: string | null; setBy: string | null; setAt: number | null }
+type ApprovedQueue = { name: string; lanes: string[]; approved: number; target: number }
+export type ProgramInfo = { name: string; refs: ScopeRef[]; description: string | null; setBy: string | null; setAt: number | null; queues?: ApprovedQueue[] }
 
 /**
  * The session's programs as `ix-board program list --mine` gave them: none, one, or several where one coordinator runs
@@ -106,13 +107,37 @@ export const parseIdentity = (text: string): Identity => {
 export const keyOf = (identity: Identity): string =>
   identity.status === 'detected' ? identity.address.replace(/:/g, '_').replace(/[^A-Za-z0-9_.-]/g, '_') : 'default'
 
+/** The policy lists approvals, including spent tickets. Only the watcher proves readiness. */
+function queuesOf(value: unknown): ApprovedQueue[] {
+  if (typeof value !== 'object' || !value || !('queues' in value) || !Array.isArray(value.queues)) return []
+  const result: ApprovedQueue[] = []
+  for (const q of value.queues) {
+    if (typeof q?.name !== 'string' || !/^[A-Za-z0-9_.-]{1,64}$/.test(q.name) ||
+        !Number.isSafeInteger(q.target_inventory) || q.target_inventory < 1 ||
+        !Array.isArray(q.lanes) || !q.lanes.every((l: unknown) => typeof l === 'string' && /^[^:]+:[^:]+:[^:]+$/.test(l)) ||
+        !Array.isArray(q.tickets) || !q.tickets.length || new Set(q.tickets).size !== q.tickets.length ||
+        !q.tickets.every((t: unknown) => typeof t === 'string' && /^[A-Z][A-Z0-9]*-\d+$/.test(t))) return []
+    result.push({ name: q.name, lanes: q.lanes, approved: q.tickets.length, target: q.target_inventory })
+  }
+  return result
+}
+
+export function queueLine(program: Program, address: string): string | null {
+  if (program.status !== 'found' || program.unreadable.length) return null
+  const matches = program.programs.flatMap(p => p.queues ?? []).filter(q => q.lanes.some(l => l.toLowerCase() === address.toLowerCase()))
+  const queue = matches.length === 1 ? matches[0] : undefined
+  return queue ? `Queue ${queue.name} · ${queue.approved} approved in total · target ${queue.target} per lane` : null
+}
+
 /** One program object of `ix-board program list --mine --json`; null where it names no program. */
 function programOf(v: unknown): ProgramInfo | null {
   if (typeof v !== 'object' || v === null || typeof (v as { program?: unknown }).program !== 'string') return null
-  const o = v as { program: string; scope?: unknown }
+  const o = v as { program: string; scope?: unknown; automation?: unknown }
+  const queues = queuesOf(o.automation)
   const scope = typeof o.scope === 'object' && o.scope !== null ? (o.scope as Record<string, unknown>) : null
   return {
     name: o.program,
+    ...(queues.length ? { queues } : {}),
     refs: scope === null ? [] : scopeRefs(scope.refs),
     description: scope !== null && typeof scope.description === 'string' && scope.description.trim() !== '' ? scope.description : null,
     setBy: scope !== null && typeof scope.set_by === 'string' ? scope.set_by : null,
@@ -356,6 +381,9 @@ async function lookupProgram($: EngineInterface): Promise<boolean> {
     return true
   } catch (error) {
     if (started === generation && program.status === 'pending') program = { status: 'failed', why: errorText(error) }
+    if (started === generation && program.status === 'found') {
+      program = { ...program, programs: program.programs.map(({ queues: _queues, ...rest }) => rest) }
+    }
     return false
   }
 }

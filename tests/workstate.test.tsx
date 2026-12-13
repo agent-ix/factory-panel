@@ -2,7 +2,8 @@ import { expect } from 'claude-code/testing'
 import { test } from './loud'
 import type { TestBody } from 'claude-code/testing'
 import { trace } from './trace'
-import { observations, signalLine } from '../hooks/worksignals'
+import { observations, observedLead, signalLine } from '../hooks/worksignals'
+import { parsePrograms, queueLine } from '../hooks/selection'
 
 import { BAR_CELLS, barCells, flagOf, foldTurns, issuesOf, readsCurrent, stateOf } from '../hooks/work'
 import type { TicketState } from '../hooks/work'
@@ -116,7 +117,7 @@ const STATES: Record<string, [string, string, string | null]> = {
   'QSL-5': ['started', 'Coding', P1],
 }
 
-async function fleet($: $t, on: Parameters<TestBody>[1], reason = 'permission'): Promise<World & { board: { calls: string[] } }> {
+async function fleet($: $t, on: Parameters<TestBody>[1], reason = 'permission', setup?: (w: World) => void): Promise<World & { board: { calls: string[] } }> {
   const w = world(on, true)
   w.leads.set(A, working(A, ['QSL-1', 'QSL-2', 'QSL-3']))
   // QSL-3 is held by two leads of the host, and counts once there.
@@ -148,6 +149,7 @@ async function fleet($: $t, on: Parameters<TestBody>[1], reason = 'permission'):
     roadmap: () => out(JSON.stringify({ projects: [] })),
     other: args => (args[0] === 'project-chunk' ? out(JSON.stringify({ name: args[1] === P1 ? 'Ledger' : 'Payments' })) : out('', 1, 'not stubbed')),
   })
+  setup?.(w)
   await startSession($)
   return Object.assign(w, { board })
 }
@@ -420,6 +422,85 @@ const sample = (lane: string, at: number) => ({
     progress: { commit_age_secs: 9000, quiet: true }, scope_set_at_ms: NOW - HOUR,
     continuation: { status: 'CONTINUE', action: 'RESOLVE_FINDINGS', ticket: 'QSL-4462' },
   }) }]),
+})
+
+const nativeSample = (fields: object) => observations([{
+  lane: LEAD, observed_ms: NOW,
+  evidence: JSON.stringify([{ source: 'fleet.signals', ts_ms: NOW, item: JSON.stringify({
+    scope_set_at_ms: NOW - HOUR,
+    continuation: { status: 'IN_FLIGHT', session: 'private-session', native_complete: true, occupied: 0, slots: 3, ...fields },
+  }) }]),
+}], NOW)
+
+test('a complete native sample replaces historical reports and counts unattributed workers without showing another ticket', () => {
+  trace("FR-028-AC-53")
+  const assigned = { ...lead('QSL-999'), session: 'private-session', scope: { at: NOW - HOUR, tickets: ['QSL-1'], description: '' } }
+  const workers = [
+    { worker: 'aaaabbbbcccc0001', ticket: 'QSL-1', outcome: 'running' },
+    { worker: 'aaaabbbbcccc0002', ticket: '', outcome: 'waiting' },
+    { worker: 'aaaabbbbcccc0003', ticket: 'QSL-2', outcome: 'running' },
+    { worker: 'aaaabbbbcccc0004', ticket: 'QSL-999', outcome: 'retired' },
+  ]
+  const signals = nativeSample({ occupied: 3, worker_reconciliation: workers, gaps: ['private note'] })
+  const shown = observedLead(signals, assigned, NOW)
+  expect(shown.agents.map(a => a.ticket)).toEqual(['QSL-1', '', ''])
+  const line = signalLine(signals, shown, ['QSL-1'], NOW)
+  expect(line).toContain('workers 3/3 · 1 attributed · 2 unattributed · 1 evidence gap')
+  expect(line).not.toContain('QSL-2')
+  expect(line).not.toContain('private')
+  expect(observedLead(nativeSample({}), assigned, NOW).agents).toEqual([])
+  expect(assigned.agents.length).toBe(1)
+  for (const fields of [{ session: 'another' }, { session: '' }, { native_complete: false }, { occupied: 1 }, { slots: null },
+    { occupied: 2, worker_reconciliation: [workers[0], workers[0]] }, { worker_reconciliation: [{ outcome: 'unknown' }] }]) {
+    expect(observedLead(nativeSample(fields), assigned, NOW)).toBe(assigned)
+  }
+  expect(observedLead(signals, assigned, NOW + 6 * MIN)).toBe(assigned)
+  expect(observedLead(signals, { ...assigned, scope: null }, NOW).agents).toEqual(assigned.agents)
+  expect(signalLine(signals, { ...assigned, session: 'replacement' }, ['QSL-1'], NOW)).not.toContain('workers')
+})
+
+test('queue totals describe fixed approvals without claiming eligibility or exposing ticket names', () => {
+  trace("FR-028-AC-54")
+  const queue = { name: 'replay', lanes: [LEAD.toUpperCase()], target_inventory: 2, tickets: ['QSL-1', 'QSL-2', 'QSL-3'] }
+  const display = (queues: object[]) => queueLine(parsePrograms(JSON.stringify({
+    programs: [{ program: 'QSL', automation: { queues } }], unreadable: [],
+  })), LEAD)
+  expect(display([queue])).toBe('Queue replay · 3 approved in total · target 2 per lane')
+  expect(display([])).toBeNull()
+  expect(display([queue, queue])).toBeNull()
+  expect(display([{ ...queue, target_inventory: -1 }])).toBeNull()
+  expect(display([{ ...queue, tickets: ['QSL-1', 'QSL-1'] }])).toBeNull()
+  expect(display([{ ...queue, lanes: ['draco:QSL:other'] }])).toBeNull()
+})
+
+test('the expanded lead shows approved inventory and current native occupancy without a recovery or live status call', async ($, on) => {
+  trace("FR-028-AC-51", "FR-028-AC-53", "FR-028-AC-54")
+  const w = await fleet($, on, 'queued_question', w => {
+    w.program.value = { program: 'QSL', automation: { queues: [{ name: 'replay', lanes: [A], tickets: ['QSL-1', 'QSL-2'], target_inventory: 1 }] } }
+    w.leads.set(A, { ...working(A, ['QSL-3']), binding: { address: A, session: 'private-session' },
+      scope: { set_at_ms: NOW - HOUR, refs: [{ kind: 'ticket', id: 'QSL-1' }] } })
+    const before = w.stub.value
+    w.stub.value = (argv, init) => {
+      if (argv.join(' ') !== 'ix-board --json fleet ledger query lane_tick_rows --since 5m') return before?.(argv, init)
+      const at = w.clock!.now()
+      return out(JSON.stringify({ rows: [{ lane: A, observed_ms: at, evidence: JSON.stringify([{
+        source: 'fleet.signals', ts_ms: at, item: JSON.stringify({ scope_set_at_ms: NOW - HOUR,
+          continuation: { native_complete: true, occupied: 0, slots: 2, session: 'private-session', status: 'COMPLETE' } }),
+      }]) }] }))
+    }
+  })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' } as never)
+  await w.clock!.advance(MIN)
+  await openWork(ui, () => w.clock!.advance(MIN), /^host:/)
+  await ui.press({ key: 'lead:' + A })
+  await w.clock!.advance(MIN)
+  const text = (await texts(ui)).join('\n')
+  expect(text).toContain('workers 0/2')
+  expect(text).toContain('Queue replay · 2 approved in total · target 1 per lane')
+  expect(text).not.toContain('private-session')
+  expect(text).not.toContain('title QSL-3')
+  expect(w.ran.some(c => /fleet (status|tick)|lead recover/.test(c))).toBe(false)
+  await ui.unmount()
 })
 
 test('only an expanded lead asks for local activity and a queued question alone is not stuck', async ($, on) => {

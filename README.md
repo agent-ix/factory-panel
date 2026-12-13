@@ -60,6 +60,10 @@ Open a lead on **Work** to see the latest local fleet sample. The line shows the
 
 The panel reads the local ledger written by `ix-board fleet status` or `ix-board fleet tick` when the installed build includes fleet signals. It never starts a live fleet probe. Samples expire after five minutes. A changed assignment hides the old recommendation.
 
+With a complete sample for the same session and assignment, Work uses the workers observed by the harness. `workers 2/3 · 1 attributed · 1 unattributed` means two of three slots are in use and one worker has a verified ticket in the assignment. Missing coverage leaves the relay report in place.
+
+For a lead with a fixed queue, Work shows the total tickets the planner approved and the target inventory per lane. The total includes approvals already used. A dependency can still prevent an approved ticket from starting.
+
 ### Scope
 
 A scope is `all`, or an ordered list of refs: `initiative:<Linear ID>`, `project:<Linear ID>` or `ticket:<identifier>`, with an optional description. `/factory scope` passes its names or refs to `ix-board scope resolve` and stores the refs it prints. A name that ix-board finds ambiguous or unknown is refused, with the candidates and their refs listed. The Scope pane and the Work tab show each ref by its Linear name, else by its kind and the first 8 characters of its ID. An initiative's projects and their progress come from ix-board.

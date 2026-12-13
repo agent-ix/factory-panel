@@ -11,10 +11,10 @@ import type { LeadRead, WorkReport } from './leads'
 import { scopeTeams, statusOf, teamOf } from './band/modules'
 import { labelOf, namesOf, parseRefs, scopeRefs } from './scopechoice'
 import { lanesHeld, pollLanes } from './worklane'
-import { pollSignals, signalLine, signalsHeld } from './worksignals'
+import { observedLead, pollSignals, signalLine, signalsHeld } from './worksignals'
 import { markStale, track } from './schedule'
 import type { SourceId } from './schedule'
-import { ALL, getSelection, scopeKeyOf, scopeOf, selectionReady, writeChoice } from './selection'
+import { ALL, getSelection, queueLine, scopeKeyOf, scopeOf, selectionReady, writeChoice } from './selection'
 import type { Picked } from './selection'
 import { sourceClear, sourceFailed, sourceOk } from './sources'
 import { TICKET_ID, activeIds, boardNotes, composeWork, scopeCounts, scopeEvents, scopeFilter, foldFeed, foldTurns, flagOf, readsCurrent, barCells, BAR_CELLS, singlesOf, holdTickets, isOldReport, issuesOf, lastOfEvents, readBoards, recentOf, recentRows, ticketIds, unknownOf } from './work'
@@ -43,7 +43,7 @@ const TICKETS_AGAIN_MS = 5 * 60 * 1000
 const TICKETS_PER_CALL = 100
 const TICKET_CALLS = 10
 
-const workLeads = atom({ plugin: 'factory-panel', key: 'workLeads' } as const, [] as WorkLead[], { shape: 'workLeads-3' })
+const workLeads = atom({ plugin: 'factory-panel', key: 'workLeads' } as const, [] as WorkLead[], { shape: 'workLeads-4' })
 const workLast = atom({ plugin: 'factory-panel', key: 'workLast' } as const, {} as Record<string, number>, { shape: 'workLast-2' })
 const workMeta = atom({ plugin: 'factory-panel', key: 'workMeta' } as const, { at: null, busy: false, error: null, relayError: null, listed: 0, silent: [], pending: 0, teams: [] } as WorkMeta, { shape: 'workMeta-6' })
 const EMPTY_FEED: WorkFeed = { events: [], phase: {}, error: null }
@@ -70,7 +70,7 @@ const agentsOf = (report: WorkReport): WorkAgent[] =>
 const leadOf = (address: string, report: WorkReport): Omit<WorkLead, 'error' | 'readAt'> => {
   const agents = agentsOf(report)
   const times = [...agents.map(a => a.reportedAt), report.scope?.set_at_ms].filter((t): t is number => typeof t === 'number')
-  return { address: report.binding?.address ?? address, status: statusOf(report.agents), reportedAt: times.length === 0 ? null : Math.max(...times), agents, scope: laneScopeOf(report) }
+  return { address: report.binding?.address ?? address, session: report.binding?.session, status: statusOf(report.agents), reportedAt: times.length === 0 ? null : Math.max(...times), agents, scope: laneScopeOf(report) }
 }
 
 /** The lane's scope: its description, its ticket refs in order and when it was set. */
@@ -203,7 +203,7 @@ export async function workSources($: EngineInterface, isWidget: boolean): Promis
     'workLanes',
     'events',
     ...(isFiltered ? (['membership'] as const) : []),
-    ...(isLeadOpen ? (['projects', 'workSignals'] as const) : []),
+    ...(isLeadOpen ? (['projects', 'program', 'workSignals'] as const) : []),
     ...(opened.includes('recent') ? (['scope'] as const) : []),
   ]
 }
@@ -448,7 +448,7 @@ export function registerWork(on: On, config: Options): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const els = $.ui.resolve(e)
     const { Box, Text, Button } = els
-    const [leads, last, meta, feed, boards, opened, all, warnOpen, isScopeRead] = await Promise.all([read($, workLeads), read($, workLast), read($, workMeta), read($, workFeed), readBoards($), read($, workOpen), read($, workAll), read($, workWarnings), scopeWasRead($)])
+    const [reports, last, meta, feed, boards, opened, all, warnOpen, isScopeRead] = await Promise.all([read($, workLeads), read($, workLast), read($, workMeta), read($, workFeed), readBoards($), read($, workOpen), read($, workAll), read($, workWarnings), scopeWasRead($)])
     const [picker, heldNow, lanes, projects, nameError] = await Promise.all([read($, workPicker), scopeHeld($), lanesHeld($), read($, workProjects), read($, workNameError)])
     const signals = await signalsHeld($)
     const ticketsError = boards.find(b => b.ticketsOnly === true)?.error ?? null
@@ -457,6 +457,7 @@ export function registerWork(on: On, config: Options): void {
     const filter = scopeFilter(scope, scopeKeyOf(scope), heldNow.meta, heldNow.cards, boards)
     const now = await $.clock.now()
     const width = Math.max(30, e.props.bodyColumns ?? 60)
+    const leads = reports.map(lead => observedLead(signals, lead, now))
     const view = composeWork(leads, last, boards, filter)
     const counts = scopeCounts(leads, boards, now, true, meta.listed, filter)
     const singles = singlesOf(boards)
@@ -540,6 +541,7 @@ export function registerWork(on: On, config: Options): void {
     const leadBlock = (l: (typeof view.leads)[number]) => {
       const key = `lead:${l.address}`
       const isShown = isOpen(key)
+      const queue = isShown ? queueLine(sel.program, l.address) : null
       const isOld = isOldReport(l.at, now)
       const said = alertsOf(l)
       const row = said[0]
@@ -568,6 +570,7 @@ export function registerWork(on: On, config: Options): void {
           </Box>
           {isShown && said.map((a, i) => <Text key={`said-${l.address}-${i}`} color={a.color} dimColor={a.color === undefined} wrap="wrap">{`    ${a.words}`}</Text>)}
           {isShown && <Text dimColor wrap="wrap">{`    ${signalLine(signals, leads.find(r => r.address === l.address), l.tickets.map(t => t.id), now)}`}</Text>}
+          {queue !== null && <Text dimColor wrap="wrap">{`    ${queue}`}</Text>}
           {isShown && groups.map(id => (
             <Box key={`group-${l.address}-${id}`} flexDirection="column">
               <Box flexDirection="row" paddingLeft={3}>

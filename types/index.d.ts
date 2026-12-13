@@ -284,6 +284,9 @@ export type WorkLanes = { at: number; lanes: Record<string, { state: string; rea
 
 export type WorkSignal = {
   address: string
+  session: string | null
+  native: { occupied: number; slots: number; active: { ticket: string; status: string }[] } | null
+  gaps: number | null
   at: number
   scopeAt: number | null
   turn: boolean | null
@@ -316,7 +319,7 @@ export type WorkAgent = { name: string; ticket: string; role: string; status: st
  * A lead of `agent-msg who` with the agents of its work report. `error` is why the latest read failed, and `readAt`
  * when the report drawn was read: null where none ever was, so that nothing is known of the lead.
  */
-export type WorkLead = { address: string; status: string; reportedAt: number | null; agents: WorkAgent[]; scope: WorkLeadScope | null; error: string | null; readAt: number | null }
+export type WorkLead = { address: string; session?: string; status: string; reportedAt: number | null; agents: WorkAgent[]; scope: WorkLeadScope | null; error: string | null; readAt: number | null }
 
 /** A lane's scope: its description, its ticket refs, and when it was set. */
 export type WorkLeadScope = { description: string; tickets: string[]; at: number | null }

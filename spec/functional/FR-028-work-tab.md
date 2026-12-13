@@ -174,6 +174,8 @@ The mod SHALL draw a Work view that shows where each code lead's tickets stand a
 | FR-028-AC-50 | A failed project name read is not cached as no name: a rate limit holds every gated read, another failure is held 5 minutes, and either is a warning while a lead is open. | Test |
 | FR-028-AC-51 | Read one local fleet ledger view for all expanded leads on the existing on-screen refresh schedule. Closed leads, widgets and hidden views require no ledger read for Work. | Test |
 | FR-028-AC-52 | Show the newest matching sample up to five minutes old. Separate native turn, relay backlog, branch commit age and the shared duty. Hide stale, malformed, superseded or out-of-scope duties. Missing observations leave tickets and watcher alerts usable. | Test |
+| FR-028-AC-53 | Use a complete, fresh native sample matching the lead session and scope to replace reported workers, including when none remain. Show occupied slots, workers with and without an assigned ticket and the count of evidence gaps. Keep ticket names within scope and preserve reports when coverage cannot be verified. | Test |
+| FR-028-AC-54 | Show the approved total and per-lane target from a unique fixed queue in the existing program read. Hide malformed or ambiguous approval data. The total includes spent approvals and says nothing about readiness. | Test |
 
 ## Dependencies
 

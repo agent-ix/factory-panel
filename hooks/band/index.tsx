@@ -1,4 +1,5 @@
 import { atom, read } from 'claude-code'
+import { observedLead, signalsHeld } from '../worksignals'
 import type { EngineInterface, On, RenderElement, RenderInput } from 'claude-code'
 
 import type { BoardView, Escalation, Freshness, ScopeMeta, ScopeCard, Machine, RelayView, TeamView, WorkBoard, WorkLead, WorkMeta } from '../../types'
@@ -26,7 +27,7 @@ const scopeMeta = atom({ plugin: 'factory-panel', key: 'scopeMeta' } as const, {
 const escalations = atom({ plugin: 'factory-panel', key: 'escalations' } as const, [] as Escalation[], { shape: 'escalations-1' })
 const escalationHidden = atom({ plugin: 'factory-panel', key: 'escalationHidden' } as const, [] as string[])
 const teamViews = atom({ plugin: 'factory-panel', key: 'teams' } as const, [] as TeamView[], { shape: 'teams-7' })
-const workLeads = atom({ plugin: 'factory-panel', key: 'workLeads' } as const, [] as WorkLead[], { shape: 'workLeads-3' })
+const workLeads = atom({ plugin: 'factory-panel', key: 'workLeads' } as const, [] as WorkLead[], { shape: 'workLeads-4' })
 const workMeta = atom({ plugin: 'factory-panel', key: 'workMeta' } as const, { at: null, busy: false, error: null, relayError: null, listed: 0, silent: [], pending: 0, teams: [] } as WorkMeta, { shape: 'workMeta-6' })
 const workBoards = atom({ plugin: 'factory-panel', key: 'workBoards' } as const, {} as Record<string, WorkBoard>, { shape: 'workBoards-2' })
 const workTickets = atom({ plugin: 'factory-panel', key: 'workTickets' } as const, null as WorkBoard | null, { shape: 'workTickets-1' })
@@ -78,6 +79,8 @@ async function snapshot($: EngineInterface, options: Options): Promise<Snapshot>
   ])
   const scope = scopeOf(getSelection())
   const boards = [...Object.values(wboards ?? {}), ...(wtickets ? [wtickets] : [])]
+  const signals = await signalsHeld($)
+  const leads = list<WorkLead>(wleads).map(lead => observedLead(signals, lead, now))
   return {
     machines: list(mach),
     relay: { ...EMPTY_RELAY, ...(rel ?? {}) },
@@ -95,7 +98,7 @@ async function snapshot($: EngineInterface, options: Options): Promise<Snapshot>
     relayError: fresh?.relayError ?? null,
     boardError: brd?.error ?? null,
     now,
-    work: { leads: list(wleads), at: wmeta?.at ?? null, relayError: wmeta?.relayError ?? null, listed: wmeta?.listed ?? 0, boards, filter: scopeFilter(scope, scopeKeyOf(scope), fmeta ?? {}, list(foc), boards) },
+    work: { leads, at: wmeta?.at ?? null, relayError: wmeta?.relayError ?? null, listed: wmeta?.listed ?? 0, boards, filter: scopeFilter(scope, scopeKeyOf(scope), fmeta ?? {}, list(foc), boards) },
   }
 }
 
