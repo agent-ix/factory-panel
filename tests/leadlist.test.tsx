@@ -48,6 +48,25 @@ test('host groups retain capacity and seat counts under the attention filter', (
   expect([titan.count, titan.alerts, titan.capacity, titan.shown.length]).toEqual([2, 1, '0/6', 1])
 })
 
+test('Leads leaves one blank line only between visible hosts', async ($, on) => {
+  trace("FR-033-AC-2")
+  const w = world(on, true)
+  w.program.value = programJson('QSL', null)
+  const roster = { ...sample, leads: [...sample.leads, { ...available, host: 'luna', lane: 'luna:QSL:x' }] }
+  w.stub.value = argv => argv.join(' ') === 'ix-board --json lead list --program QSL' ? out(JSON.stringify(roster)) : undefined
+  await startSession($)
+  const ui = await $.ui.mount(pane as never)
+  await w.clock!.advance(1000)
+  const margins = async () => (await ui.findAll({ type: 'Box' }))
+    .filter(box => box.key?.startsWith('host-QSL-')).map(box => box.props.marginTop)
+  expect(await margins()).toEqual([0, 1])
+  await ui.press({ key: 'host-QSL-luna-toggle' })
+  expect(await margins()).toEqual([0, 1])
+  await ui.press({ key: 'attention' })
+  expect(await margins()).toEqual([0])
+  await ui.unmount()
+})
+
 test('the compact counter counts only completed tickets and leaves empty seats unnumbered', () => {
   trace("FR-033-AC-3")
   expect(counter(row.tickets)).toBe('1/3')
