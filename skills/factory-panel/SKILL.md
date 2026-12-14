@@ -13,7 +13,7 @@ factory-panel is a Claude Code mod. It draws panes beside the chat and a band ab
 | --- | --- | --- |
 | Scope pane and the band's scope cell | One card for the scope shown, with progress over its refs (one card per program where the session has several); under `all`, one card per lane of the selected teams | The pane's own choice (`/factory scope`), else the programs' scopes (`ix-board --json program list --mine`), else `all` where that list is empty with each lane's scope (`agent-msg work --lead <address> show`) |
 | Progress on a card | Done, in progress, ready and the rest, per initiative and project | `ix-board scope status` |
-| Leads pane | Program leads by host, session, responsibility, ordered tickets and evidence. Use `a` to filter for attention or `o` in Scope to show owners. | `ix-board --json lead list --program <name>` with ix-board 0.22.0 or later |
+| Leads pane | Each lead has one row with a session icon, done/total and time in state. Open a lead for tickets and PRs, then diagnostics for evidence. Use `a` to filter for attention or `o` in Scope to show owners. | `ix-board --json lead list --program <name>` with ix-board 0.22.0 or later |
 | Work pane | The lanes' tickets, narrowed to the scope shown | `agent-msg work`, `ix-board issues` |
 | Factory pane, band cells local and health | Machines, panes, spend | Prometheus, herdr, ix-relay |
 | Escalations, Relay and Team panes | The inbox, announcements, team metrics | `agent-msg escalations`, the relay, `ix-board retro` |

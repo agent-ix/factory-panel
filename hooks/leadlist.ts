@@ -76,7 +76,8 @@ export async function heldLeads($: EngineInterface, now: number) {
   const localOnly = hosts.source === 'user' && hosts.value === 'local'
   const held = await read($, reports)
   const notes: string[] = []
-  const lists: LeadList[] = []
+  const freshness: string[] = []
+  const lists: (LeadList & { stale: boolean })[] = []
   if (program.status === 'failed') notes.push(program.why)
   else if (program.status === 'pending') notes.push('Reading program…')
   else {
@@ -88,15 +89,17 @@ export async function heldLeads($: EngineInterface, now: number) {
       if (result?.error) notes.push(name + ' · ' + result.error)
       if (!result?.list) continue
       const { list } = result
-      if (!list.complete) notes.push(name + ' · incomplete evidence')
-      if (now - list.observed_ms > 120_000 || result.error) notes.push(name + ' · last known data ' + age(list.observed_ms, now))
+      const stale = now - list.observed_ms > 120_000 || !!result.error
+      if (!list.complete) freshness.push(name + ' · incomplete evidence')
+      if (stale) freshness.push(name + ' · last known data ' + age(list.observed_ms, now))
       const leads = list.leads.filter(row => !localOnly ||
         (identity.status === 'detected' && row.host.toLowerCase() === identity.host.toLowerCase()))
-      lists.push({ ...list, leads })
+      lists.push({ ...list, leads, stale })
     }
   }
   if (localOnly && identity.status !== 'detected') notes.push('Local host unknown')
-  return { lists, notes }
+  // Leads renders freshness in the program heading. Scope needs the full text.
+  return { lists, alerts: notes, notes: [...notes, ...freshness] }
 }
 
 // Implements: FR-033-AC-2
@@ -132,19 +135,8 @@ export function groups(leads: LeadRow[], alertsOnly: boolean) {
 }
 
 // Implements: FR-033-AC-3
-const marks: Record<string, string> = { DONE: '✓', CANCELED: '×', BLOCKED: '!', READY: '○', PENDING: '·', ACTIVE: '▶' }
-export function strip(tickets: LeadTicket[], width: number) {
-  let value = tickets.filter(t => t.status === 'DONE').length + '/' + tickets.length + ' done'
-  const prefix = tickets[0]?.id.split('-')[0]
-  const sameTeam = tickets.every(t => t.id.split('-')[0] === prefix)
-  for (const [i, t] of tickets.entries()) {
-    const more = ' +' + (tickets.length - i)
-    const id = sameTeam && i > 0 ? t.id.split('-')[1]! : t.id
-    const next = value + '  ' + id + (marks[t.status] ?? '?')
-    if (next.length + (i === tickets.length - 1 ? 0 : more.length) > width) return value + more
-    value = next
-  }
-  return value
+export function counter(tickets: LeadTicket[]) {
+  return tickets.length ? tickets.filter(t => t.status === 'DONE').length + '/' + tickets.length : '—'
 }
 
 // Programs with identical scopes share one card. Match the full ordered refs, never a display name.

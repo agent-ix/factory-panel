@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1
+
+### Changed
+
+- Leads now uses one line per lead with a status icon and a done/total count. Open a lead for its tickets and PRs. Additional diagnostics stay folded until requested.
+
 ## 0.14.0
 
 ### Added

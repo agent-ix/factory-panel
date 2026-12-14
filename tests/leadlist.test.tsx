@@ -3,10 +3,12 @@ import { test } from './loud'
 import { trace } from './trace'
 import { out, programJson, startSession, world } from './world'
 import { decide } from '../hooks/selection'
-import { assignedTo, cardRosters, groups, strip, validReport } from '../hooks/leadlist'
+import { assignedTo, cardRosters, counter, groups, validReport } from '../hooks/leadlist'
 import type { LeadList, LeadRow, LeadTicket, ScopeProject } from '../types'
 
 const NOW = Date.UTC(2026, 10, 24, 12, 0)
+const lines = async (ui: { findAll: (query: { type: string }) => Promise<{ text?: string }[]> }) =>
+  (await ui.findAll({ type: 'Text' })).map(t => t.text).join(' ')
 const ticket = (id: string, status: string): LeadTicket => ({
   id, status, title: 'Package checks', project_id: 'abc', state: 'In Progress', responsibility: 'RESOLVE_FINDINGS',
   prs: [{ number: 5769, url: 'https://github.com/agent-ix/fsl/pull/5769', state: 'DRAFT' }], review: 'FAIL',
@@ -16,7 +18,8 @@ const row: LeadRow = {
   responsibility: 'RESOLVE_FINDINGS', attention: 'ACTIONABLE', role: 'code-lead', occupied: 0, slots: 3,
   progress_at_ms: NOW - 600_000, state_since_ms: NOW - 120_000,
   tickets: [ticket('QSL-4471', 'DONE'), ticket('QSL-4473', 'ACTIVE'), ticket('QSL-4474', 'READY')],
-  primary: 'QSL-4473', next: 'QSL-4473', gaps: ['panel gap'], workers: ['tester completed'], history: ['RETURNED'],
+  primary: 'QSL-4473', next: 'QSL-4473', reason: 'panel gap', gaps: ['panel gap', 'another gap'],
+  workers: ['tester completed'], history: ['RETURNED'],
 }
 const available: LeadRow = { ...row, lane: 'titan:QSL:review-2', attention: 'HEALTHY', responsibility: 'AVAILABLE', assignment: 'UNASSIGNED', tickets: [] }
 const sample: LeadList = { program: 'QSL', observed_ms: NOW, complete: true, leads: [available, row] }
@@ -45,11 +48,11 @@ test('host groups retain capacity and seat counts under the attention filter', (
   expect([titan.count, titan.alerts, titan.capacity, titan.shown.length]).toEqual([2, 1, '0/6', 1])
 })
 
-test('ticket strips preserve scope order, count done only and bound narrow rows', () => {
+test('the compact counter counts only completed tickets and leaves empty seats unnumbered', () => {
   trace("FR-033-AC-3")
-  expect(strip(row.tickets, 52)).toBe('1/3 done  QSL-4471✓  4473▶  4474○')
-  expect(strip(row.tickets, 24)).toBe('1/3 done  QSL-4471✓ +2')
-  expect(strip([ticket('A-1', 'CANCELED'), ticket('B-2', 'UNKNOWN')], 60)).toBe('0/2 done  A-1×  B-2?')
+  expect(counter(row.tickets)).toBe('1/3')
+  expect(counter([ticket('A-1', 'CANCELED'), ticket('B-2', 'UNKNOWN')])).toBe('0/2')
+  expect(counter([])).toBe('—')
 })
 
 test('Leads reads one program on demand and allows inspection without per-lead commands', async ($, on) => {
@@ -63,16 +66,31 @@ test('Leads reads one program on demand and allows inspection without per-lead c
   expect(w.ran.includes(command)).toBe(false)
   const ui = await $.ui.mount(pane as never)
   await w.clock!.advance(1000)
-  const lines = async () => (await ui.findAll({ type: 'Text' })).map(t => t.text).join(' ')
-  expect(await lines()).toContain('resolve findings')
-  expect(await lines()).toContain('available')
+  const summary = await lines(ui)
+  expect(summary).toContain('resolve findings')
+  expect(summary).toContain('available')
+  expect(summary).toContain('1/3')
+  expect(summary).toContain('○')
+  expect(summary).toContain('!')
+  expect(summary.match(/\bQSL\b/g)).toHaveLength(1)
+  expect(summary).not.toMatch(/\d+ leads|\b(IDLE|ACTIVE)\b|447[134]|5769|panel gap|Package checks/)
   await ui.press({ key: 'attention' })
-  expect(await lines()).not.toContain('available')
+  expect(await lines(ui)).not.toContain('available')
   await ui.press({ key: 'lane-QSL-titan:QSL:core-toggle' })
-  const details = await lines()
-  for (const expected of ['QSL-4474', '#5769', 'FAIL', 'tester completed', 'RETURNED', 'last commit', 'panel gap', 'Primary · QSL-4473', 'Next · QSL-4473']) expect(details).toContain(expected)
+  const details = await lines(ui)
+  expect(details.match(/QSL-\d+/g)).toEqual(row.tickets.map(t => t.id))
+  for (const expected of ['#5769', 'draft', 'FAIL', 'next']) expect(details).toContain(expected)
+  expect(details.match(/panel gap/g)).toHaveLength(1)
+  expect(details).not.toMatch(/https?:|tester completed|RETURNED|titan:QSL:core/)
+  await ui.press({ key: 'lane-QSL-titan:QSL:core-diagnostics' })
+  const diagnostics = await lines(ui)
+  for (const expected of [row.lane, 'tester completed', 'RETURNED', 'another gap']) expect(diagnostics).toContain(expected)
+  expect(diagnostics.match(/panel gap/g)).toHaveLength(1)
+  expect((await ui.find({ type: 'Text', text: /panel gap/ }))?.props.wrap).not.toBe('truncate-end')
+  await ui.press({ key: 'lane-QSL-titan:QSL:core-toggle' })
+  expect(await lines(ui)).not.toMatch(/447[134]|5769|RETURNED/)
   await ui.press({ key: 'host-QSL-titan-toggle' })
-  expect(await lines()).not.toContain('resolve findings')
+  expect(await lines(ui)).not.toContain('resolve findings')
   await ui.unmount()
   await w.clock!.advance(180_000)
   expect(w.ran.filter(line => line === command)).toHaveLength(1)
@@ -95,39 +113,72 @@ test('Scope asks for the same roster only when owners are shown and marks partia
   const ui = await $.ui.mount({ ...pane, requestId: 'scope', props: { ...pane.props, title: 'Scope' } } as never)
   await w.clock!.advance(1000)
   expect(w.ran.includes(command)).toBe(false)
-  const lines = async () => (await ui.findAll({ type: 'Text' })).map(t => t.text).join(' ')
   await ui.press({ key: 'owners' })
   await w.clock!.advance(1000)
-  expect(await lines()).toContain('incomplete evidence')
-  expect(await lines()).toContain('QSL-4473 · titan:QSL:core · resolve findings')
+  expect(await lines(ui)).toContain('incomplete evidence')
+  expect(await lines(ui)).toContain('QSL-4473 · titan:QSL:core · resolve findings')
   await ui.press({ key: 'owners' })
-  expect(await lines()).not.toContain('resolve findings')
+  expect(await lines(ui)).not.toContain('resolve findings')
   await ui.unmount()
   expect(w.ran.filter(line => line === command)).toHaveLength(1)
 })
 
 test('narrow panes distinguish build and child work and retain stale evidence after a failed read', async ($, on) => {
-  trace("FR-033-AC-1", "FR-033-AC-4")
+  trace("FR-033-AC-1", "FR-033-AC-3", "FR-033-AC-4")
   const w = world(on, true)
   const command = 'ix-board --json lead list --program QSL'
   w.program.value = programJson('QSL', null)
-  const roster = { ...sample, leads: [{ ...row, execution: 'BUILD', progress_source: 'PR merged' }, { ...available, execution: 'CHILD' }] }
+  const roster = { ...sample, complete: false, leads: [
+    { ...row, execution: 'BUILD', progress_source: 'PR merged' },
+    { ...available, session: 'ACTIVE', execution: 'CHILD' },
+  ] }
   w.stub.value = argv => argv.join(' ') === command ? out(JSON.stringify(roster)) : undefined
   await startSession($)
   const ui = await $.ui.mount({ ...pane, props: { ...pane.props, bodyColumns: 35 } } as never)
   await w.clock!.advance(1000)
-  const lines = async () => (await ui.findAll({ type: 'Text' })).map(t => t.text).join(' ')
-  expect(await lines()).toContain('build · resolve findings')
-  expect(await lines()).toContain('child · available')
-  expect(await lines()).toContain(' +1')
+  const summary = await lines(ui)
+  expect(summary).toContain('build · resolve findings')
+  expect(summary).toContain('child · available')
+  expect(summary).toContain('1/3')
+  expect(summary).toContain('partial')
+  expect(summary.match(/\bQSL\b/g)).toHaveLength(1)
+  expect(summary).not.toMatch(/\d+ leads|\b(IDLE|ACTIVE)\b|447[134]|5769/)
+  expect((await ui.find({ type: 'Text', text: /●/ }))?.props.color).toBe('success')
   await ui.press({ key: 'lane-QSL-titan:QSL:core-toggle' })
-  expect(await lines()).toContain('last PR merged 10m')
+  expect(await lines(ui)).toContain('last PR merged 10m')
   w.stub.value = argv => argv.join(' ') === command ? out('', 1, 'board unavailable') : undefined
   await w.clock!.advance(125_000)
   await ui.press({ key: 'refresh' })
   await w.clock!.advance(1000)
-  expect(await lines()).toContain('last known data')
-  expect(await lines()).toContain('build · resolve findings')
+  expect(await lines(ui)).toContain('stale')
+  expect(await lines(ui)).toContain('build · resolve findings')
+  await ui.unmount()
+})
+
+test('a very narrow roster keeps a count and age visible for an offline lead with missing evidence', async ($, on) => {
+  trace("FR-033-AC-2", "FR-033-AC-3", "FR-033-AC-4")
+  const w = world(on, true)
+  w.program.value = programJson('QSL', null)
+  const ticketName = 'Qualified name resolution across verification steps and project boundaries'
+  const lead = {
+    ...row, lane: 'titan:QSL:long-example-lead', session: 'OFFLINE', attention: 'UNKNOWN', next: null,
+    tickets: [{ ...ticket('QSL-4473', 'ACTIVE'), title: ticketName }],
+  }
+  const command = 'ix-board --json lead list --program QSL'
+  w.stub.value = argv => argv.join(' ') === command ? out(JSON.stringify({ ...sample, leads: [lead] })) : undefined
+  await startSession($)
+  const ui = await $.ui.mount({ ...pane, props: { ...pane.props, bodyColumns: 24 } } as never)
+  await w.clock!.advance(1000)
+  await ui.press({ key: 'attention' })
+  const summary = await lines(ui)
+  for (const expected of ['×', '?', '0/1', '2m']) expect(summary).toContain(expected)
+  expect(summary).not.toMatch(/OFFLINE|4473|Qualified/)
+  await ui.press({ key: 'lane-QSL-' + lead.lane + '-toggle' })
+  const details = await lines(ui)
+  expect(details).toContain('QSL-4473')
+  expect(details).toContain('primary')
+  await ui.press({ key: 'lane-QSL-' + lead.lane + '-diagnostics' })
+  expect(await lines(ui)).toContain(ticketName)
   await ui.unmount()
 })
 
