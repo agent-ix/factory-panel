@@ -27,7 +27,7 @@ factory-panel is a Claude Code mod that keeps the state of an Agent IX factory i
 ### 2.1 In Scope
 
 - The ambient view: a one-row band above the prompt in the classic terminal layout and docked panes in the fullscreen layout.
-- The detail views (Factory, Scope, Work, Escalations, Message, Team) and how a person opens, switches and closes them.
+- The detail views (Factory, Scope, Work, Leads, Escalations, Message, Team) and how a person opens, switches and closes them.
 - Features and scopes the ambient view can show, how a program scope or the user selects them, and the automatic defaults taken from the relay.
 - The files under `~/.ix/factory-panel/` that hold a user's choices.
 - How the mod finds the factory's metrics endpoints.
@@ -132,6 +132,7 @@ Two engine facts shape the design. The arrow keys at an empty prompt open the en
 | FR-029 | Team metrics and retro health | [FR-029](functional/FR-029-team-metrics.md) |
 | FR-030 | Lead report reads | [FR-030](functional/FR-030-lead-report-reads.md) |
 | FR-032 | Fleet hosts | [FR-032](functional/FR-032-fleet-capacity.md) |
+| FR-033 | Program leads | [FR-033](functional/FR-033-leads.md) |
 
 ### 4.3 Non-Functional Requirements
 

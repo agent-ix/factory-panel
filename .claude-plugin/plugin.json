@@ -1,7 +1,7 @@
 {
   "name": "factory-panel",
-  "version": "0.13.0",
-  "description": "Panes beside the chat for running an Agent IX factory: machines, the program's scope, an escalations inbox, ix-relay announcements, and team health.",
+  "version": "0.14.0",
+  "description": "Panes beside the chat for running an Agent IX factory: machines, host-grouped leads, the program's scope, an escalations inbox, ix-relay announcements, and team health.",
   "author": {
     "name": "Agent IX"
   },

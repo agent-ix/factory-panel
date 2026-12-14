@@ -17,6 +17,7 @@ import { setSelectorErrors, sourceClear, sourceFailed, sourceOk } from './source
 import { scopeDetail } from './showscope'
 import { isDue, markStale, track } from './schedule'
 import { NO_SCOPE_IN, scopeBanner, scopeTeams, shownCards, statusOf, teamOf } from './band/modules'
+import { assignedTo, cardRosters, heldLeads, ownersShown, pollLeadList, toggleOwners } from './leadlist'
 import { getSelection, programRead, refreshProgram, refreshSelection, scopeKeyOf, scopeOf, selectionReady } from './selection'
 import type { Selection } from './selection'
 import type { Options } from './shared'
@@ -487,11 +488,21 @@ export function registerScope(on: On, _options: Options): void {
     }
 
     const INDENT = 2
+    // Implements: FR-033-AC-5
+    const ownership = await ownersShown($) ? await heldLeads($, now) : null
     const projectLabel = (p: ScopeProject) => shortId(p.name)
-    const projectRow = (p: ScopeProject, prefix: string, indent: number) => {
+    const projectRow = (p: ScopeProject, prefix: string, indent: number, address: string) => {
       const label = clip(projectLabel(p), cols.name)
       const dim = p.failed || isDone(p) || p.old
-      return row(`${prefix}-${p.key}`, <Text dimColor={dim} wrap="truncate-end">{label}</Text>, { ...p, ageText: !p.failed && p.old && p.at !== null ? age(p.at) : '', stale: p.at !== null && now - p.at > STALE_MS }, indent, isDone(p) && !p.old)
+      const summary = row(`${prefix}-${p.key}`, <Text dimColor={dim} wrap="truncate-end">{label}</Text>, { ...p, ageText: !p.failed && p.old && p.at !== null ? age(p.at) : '', stale: p.at !== null && now - p.at > STALE_MS }, indent, isDone(p) && !p.old)
+      if (!ownership) return summary
+      const assignments = assignedTo(p, cardRosters(sel, address, ownership.lists))
+      return (
+        <Box key={`${prefix}-${p.key}-owners`} flexDirection="column">
+          {summary}
+          {assignments.map((line, i) => <Text key={'owner-' + i} size="caption" dimColor>{'  ' + line}</Text>)}
+        </Box>
+      )
     }
 
     const plural = (n: number) => (n === 1 ? '1 initiative not expanded' : `${n} initiatives not expanded`)
@@ -544,7 +555,7 @@ export function registerScope(on: On, _options: Options): void {
         return (
           <Box key={`init-${f.address}-${i.key}`} flexDirection="column">
             {row(`irow-${f.address}-${i.key}`, name, { done, total: i.total, inProgress: i.inProgress, failed: i.failed !== null || i.counted === 0 }, 0, !iu && i.total > 0 && i.done >= i.total)}
-            {!shut && i.failed === null && visible(i.projects).map(p => projectRow(p, `${f.address}-${i.key}`, INDENT))}
+            {!shut && i.failed === null && visible(i.projects).map(p => projectRow(p, `${f.address}-${i.key}`, INDENT, f.address))}
           </Box>
         )
       }
@@ -575,7 +586,7 @@ export function registerScope(on: On, _options: Options): void {
           {isOpen && (f.initiatives.length > 0 || f.loose.length > 0) && (
             <Box flexDirection="column">
               {f.initiatives.map(initiativeBlock)}
-              {visible(f.loose).map(p => projectRow(p, `${f.address}-loose`, 0))}
+              {visible(f.loose).map(p => projectRow(p, `${f.address}-loose`, 0, f.address))}
             </Box>
           )}
 
@@ -617,9 +628,11 @@ export function registerScope(on: On, _options: Options): void {
             <Text weight="semibold" size="heading">Scope</Text>
             <Text dimColor size="caption">{sourceText(sel)}</Text>
           </Box>
-          <Button key="refresh" plain label="↻" hotkey="r" onPress={() => void pollScope($, true)} />
+          <Button key="owners" plain label={ownership ? "o hide owners" : "o owners"} hotkey="o" onPress={() => void toggleOwners($)} />
+          <Button key="refresh" plain label="↻" hotkey="r" onPress={() => { void pollScope($, true); if (ownership) void pollLeadList($, true) }} />
         </Box>
 
+        {ownership?.notes.map((note, i) => <Text key={'owner-note-' + i} color="warning">{note}</Text>)}
         {notice !== null && <Text color="warning">{notice}</Text>}
         {notice === null && sel.scope.warning !== null && <Text color="warning">{sel.scope.warning}</Text>}
 

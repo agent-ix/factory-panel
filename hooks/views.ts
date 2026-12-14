@@ -6,19 +6,21 @@ import { PANE_SPEC as SCOPE_PANE } from './scope'
 import { PANE_SPEC as RELAY_PANE } from './relay'
 import { PANE_SPEC as TEAM_PANE } from './team'
 import { PANE_SPEC as WORK_PANE } from './workview'
+import { PANE_SPEC as LEADS_PANE } from './leadview'
 import type { Options } from './shared'
 
-// The six detail views. Each is a pane; a band cell, `/factory <view>` and the old per-pane
+// The seven detail views. Each is a pane; a band cell, `/factory <view>` and the old per-pane
 // commands all open one through showView, so they behave the same way.
 
-export type ViewId = 'factory' | 'scope' | 'work' | 'escalations' | 'relay' | 'team'
+export type ViewId = 'factory' | 'scope' | 'work' | 'leads' | 'escalations' | 'relay' | 'team'
 
-export const VIEW_IDS: readonly ViewId[] = ['factory', 'scope', 'work', 'escalations', 'relay', 'team']
+export const VIEW_IDS: readonly ViewId[] = ['factory', 'scope', 'work', 'leads', 'escalations', 'relay', 'team']
 
 export const VIEW_SPECS: Record<ViewId, { id: string; title: string }> = {
   factory: FACTORY_PANE,
   scope: SCOPE_PANE,
   work: WORK_PANE,
+  leads: LEADS_PANE,
   escalations: ESCALATIONS_PANE,
   relay: RELAY_PANE,
   team: TEAM_PANE,

@@ -7,6 +7,8 @@ import { PANE_SPEC as RELAY_PANE, registerRelay, resetRelay, startRelay } from '
 import { PANE_SPEC as TEAM_PANE, registerTeam, startTeam } from './team'
 import { PANE_SPEC as WORK_PANE, registerWork, resetWork, workSources } from './workview'
 import { resolveEndpoints } from './endpoints'
+import { ownersShown } from './leadlist'
+import { PANE_SPEC as LEADS_PANE, registerLeadView } from './leadview'
 import { resetLeads } from './leads'
 import { bandPlan, renderBand, startBand, syncStatus } from './band'
 import { resetLinearSample } from './linear'
@@ -19,7 +21,7 @@ import { isViewId } from './views'
 import { HEARTBEAT_MS, bandSources, drawn, paneSources, refreshScope, resetVisible } from './visible'
 
 // Each pane lives in its own file; open panes show as tabs beside the chat.
-const PANES = [FACTORY_PANE, SCOPE_PANE, WORK_PANE, ESCALATIONS_PANE, RELAY_PANE, TEAM_PANE]
+const PANES = [FACTORY_PANE, SCOPE_PANE, WORK_PANE, LEADS_PANE, ESCALATIONS_PANE, RELAY_PANE, TEAM_PANE]
 const SETTLE_MS = 15_000
 // Ids this session has opened at least once; one the person closed afterwards is not reopened.
 const everOpened = new Set<string>()
@@ -60,13 +62,15 @@ export const register: Register = (on, rawOptions) => {
     if (isViewId(e.requestId)) {
       const isWidget = e.props.placement === 'widget'
       const sources = e.requestId === 'work' ? await workSources($, isWidget) : e.requestId === 'factory' ? await factorySources($, isWidget) : paneSources(e.requestId, isWidget)
-      await drawn($, options, e.requestId, sources, { client: e.surface, placement: e.props.placement })
+      const showOwners = e.requestId === 'scope' && !isWidget && await ownersShown($)
+      await drawn($, options, e.requestId, showOwners ? [...sources, 'leadList'] : sources, { client: e.surface, placement: e.props.placement })
     }
     return next(e)
   })
   registerFactory(on, options)
   registerScope(on, options)
   registerWork(on, options)
+  registerLeadView(on)
   registerEscalations(on, options)
   registerRelay(on, options)
   registerTeam(on, options)
