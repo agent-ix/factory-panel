@@ -131,11 +131,11 @@ export function registerLeadView(on: On): void {
                 {index === 0 && controls}
               </Box>
               {!hosts.length && <Text dimColor>{only ? 'No attention flags in this sample' : 'No matching leads'}</Text>}
-              {hosts.map(group => {
+              {hosts.map((group, hostIndex) => {
                 const key = 'host-' + list.program + '-' + group.host
                 const closed = folded.includes(key)
                 return (
-                  <Box key={key} flexDirection="column" paddingX={1} backgroundColor={CARD_BG}>
+                  <Box key={key} flexDirection="column" marginTop={hostIndex === 0 ? 0 : 1} paddingX={1} backgroundColor={CARD_BG}>
                     <Box flexDirection="row" justifyContent="space-between">
                       <Button key={key + '-toggle'} plain label={(closed ? '▸ ' : '▾ ') + group.host.toUpperCase() + ' · ' + group.count} onPress={() => flip(key)} />
                       <Text size="caption" color={group.alerts ? 'warning' : 'subtle'}>{group.capacity}{!narrow && ' slots'}{group.alerts > 0 && (narrow ? ' !' + group.alerts : ' · ' + group.alerts + ' to check')}</Text>

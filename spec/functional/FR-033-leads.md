@@ -27,7 +27,7 @@ The Leads pane SHALL show the roster for each program the session belongs to. A 
 | ID | Criteria | Verification |
 | --- | --- | --- |
 | FR-033-AC-1 | A visible view reads the roster on demand. Reports with a wrong program, mismatched host, duplicate lane or invalid time are rejected. Partial reports and old data are marked. | Test |
-| FR-033-AC-2 | A host folds and shows lead count, attention count and occupied/total slots. Missing capacity stays unknown. The attention filter includes unknowns and preserves totals. | Test |
+| FR-033-AC-2 | One blank line separates adjacent visible hosts. A host folds and shows lead count, attention count and occupied/total slots. Missing capacity stays unknown. The attention filter includes unknowns and preserves totals. | Test |
 | FR-033-AC-3 | A compact header identifies the program once without a roster count. Each collapsed lead fits one line with a session icon, name, done/total counter and age. Show activity when space permits. Keep ticket identifiers and titles out of the summary. | Test |
 | FR-033-AC-4 | Opening a lead shows tickets in assignment order with PR numbers and status. Keep long URLs out of the summary and show each warning once. Further disclosure provides full titles, identity, execution, progress, reviews, workers and recovery history without another command. | Test |
 | FR-033-AC-5 | Scope's owners toggle shows each matching ticket's lead and responsibility using ticket identifiers or project IDs. Names alone never match. | Test |

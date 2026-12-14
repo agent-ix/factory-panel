@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.2
+
+### Changed
+
+- Leads separates host groups with one blank line.
+
 ## 0.14.1
 
 ### Changed
