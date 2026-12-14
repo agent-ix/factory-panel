@@ -33,7 +33,7 @@ const SHOW_HELP = ['In /factory show:', ...SHOW_LINES.map(line => `  ${line}`)].
 const CLASSIC_HELP = [
   "factory-panel shows the factory's health, your program's progress and what needs you.",
   '  See it:      the line above the prompt. Each cell starts with a number.',
-  '  Open more:   /factory, or /factory scope | work | escalations | relay | team | factory',
+  '  Open more:   /factory, or /factory scope | work | leads | escalations | relay | team | factory',
   "  Switch:      type a cell's number at an empty prompt. r refreshes, Esc closes.",
   CHOICE_HELP,
 ].join('\n')
@@ -41,7 +41,7 @@ const CLASSIC_HELP = [
 const QUIET_CLASSIC_HELP = [
   "factory-panel shows the factory's health, your program's progress and what needs you.",
   '  See it:      type /factory. The line above the prompt is off; set inlineView to band to show it.',
-  '  Open more:   /factory, or /factory scope | work | escalations | relay | team | factory',
+  '  Open more:   /factory, or /factory scope | work | leads | escalations | relay | team | factory',
   '  Switch:      r refreshes, Esc closes the view.',
   CHOICE_HELP,
 ].join('\n')
@@ -49,7 +49,7 @@ const QUIET_CLASSIC_HELP = [
 const FULLSCREEN_HELP = [
   "factory-panel shows the factory's health, your program's progress and what needs you.",
   '  See it:      the panel at the right of the chat, one tab for each view.',
-  '  Open more:   /factory (focuses the panel), or /factory scope | work | escalations | relay | team | factory',
+  '  Open more:   /factory (focuses the panel), or /factory scope | work | leads | escalations | relay | team | factory',
   '  Switch:      click a tab, or type /factory and the view name. r refreshes.',
   CHOICE_HELP,
 ].join('\n')

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0
+
+### Added
+
+- `/factory leads` groups program leads by host and shows session state, responsibility, attention and ordered tickets. Open a lead for PR, review, progress, worker and recovery evidence.
+- Press `o` in Scope for ticket owners and responsibilities. Leads and Scope owners share the same read and require ix-board 0.22.0 or later.
+
 ## 0.13.0
 
 ### Added

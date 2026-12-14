@@ -103,7 +103,7 @@ test('a plain /factory opens Scope when the scope module is shown and Factory wh
 test('/factory <view> opens exactly that view', async ($, on) => {
   trace("FR-003-AC-2")
   const w = world(on)
-  for (const view of ['factory', 'scope', 'work', 'escalations', 'relay', 'team']) {
+  for (const view of ['factory', 'scope', 'work', 'leads', 'escalations', 'relay', 'team']) {
     w.opens.length = 0
     await runFactory(fake$(w) as never, options(), view, false)
     expect(w.opens.map(x => x.id)).toEqual([view])
@@ -192,7 +192,7 @@ test('while the layout has not been reported the band is drawn and no pane is op
   await ui.unmount()
 })
 
-test('when the layout is first reported as fullscreen the six panes open once and no band is drawn', async ($, on) => {
+test('when the layout is first reported as fullscreen the seven panes open once and no band is drawn', async ($, on) => {
   trace("FR-001-AC-4")
   const w = world(on)
   await startSession($)
@@ -200,7 +200,7 @@ test('when the layout is first reported as fullscreen the six panes open once an
   const ui = await drawBand($, FULLSCREEN)
   await drawBand($, FULLSCREEN)
   await settle()
-  expect(w.opens.map(o => o.id)).toEqual(['factory', 'scope', 'work', 'escalations', 'relay', 'team'])
+  expect(w.opens.map(o => o.id)).toEqual(['factory', 'scope', 'work', 'leads', 'escalations', 'relay', 'team'])
   expect(await ui.find({ key: 'local' })).toBeUndefined()
   await ui.unmount()
 })
@@ -328,5 +328,3 @@ test('pressing the band button that carries a digit opens that cell\'s view and 
   expect(w.closes).toContain('scope')
   await ui.unmount()
 })
-
-

@@ -257,6 +257,43 @@ export type HostRow = { host: string; working: number | null; stuck: number | nu
 /** The fleet as read at `at`, with what is missing and why. */
 export type CapacityView = { hosts: HostRow[]; why: string[]; /** why a host has no done/h */ doneWhy: string[]; at: number }
 
+// ---------------------------------------------------------------- Leads pane
+
+export type LeadTicket = {
+  id: string
+  project_id?: string | null
+  title: string
+  state: string
+  status: string
+  responsibility: string
+  prs: { number: number; url: string; state: string }[]
+  review?: string | null
+}
+export type LeadRow = {
+  host: string
+  lane: string
+  role: string
+  session: string
+  execution: string
+  assignment: string
+  responsibility: string
+  attention: string
+  state_since_ms?: number | null
+  progress_at_ms?: number | null
+  progress_source?: string | null
+  occupied?: number | null
+  slots?: number | null
+  reason?: string | null
+  tickets: LeadTicket[]
+  workers: string[]
+  history: string[]
+  next?: string | null
+  primary?: string | null
+  gaps?: string[] | null
+}
+export type LeadList = { program: string; observed_ms: number; complete: boolean; leads: LeadRow[] }
+export type LeadResult = { name: string; list: LeadList | null; error: string | null }
+
 // ---------------------------------------------------------------- Work pane
 
 /** A pull request of a ticket, as ix-board's scope status lists it. */
@@ -397,6 +434,10 @@ declare module 'claude-code' {
       workOpen: string[]
       workAll: boolean
       workWarnings: boolean
+      leadAttention: boolean
+      leadFolds: string[]
+      leadList: Shaped<LeadResult[]>
+      showOwners: boolean
     }
   }
 }

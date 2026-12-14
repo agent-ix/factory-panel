@@ -53,7 +53,8 @@ The engine draws into a terminal whether or not it can be seen, so for a drawing
 |------|---------|
 | Factory pane | selection, Prometheus machines, `herdr api snapshot`, `agent-msg doctor`; `ix-board agents` while its ix-board chip is open |
 | Factory widget | Prometheus machines, `herdr api snapshot`, `agent-msg doctor` |
-| Scope pane | selection, scope |
+| Scope pane | selection, scope and the program lead list when owners are shown |
+| Leads pane and widget | selection, program and the program lead list ([FR-033](./FR-033-leads.md)) |
 | Work pane | selection, `agent-msg work` reports, `agent-msg work events`, lane states (Prometheus fleet series), `ix-board issues`; with refs shown their scope status; with a lead open the project names; with Recent open the scope ([FR-028](./FR-028-work-tab.md)) |
 | Work widget | selection, `agent-msg work` reports; with refs shown their scope status and `ix-board issues` |
 | Escalations pane | `agent-msg escalations`, and `escalation show` of the rows of the shown view, the open rows and the selected row, where their detail is not held |
@@ -141,7 +142,7 @@ The mod SHALL count what it reads, so that how much it reads can be stated and c
 |----|----------|--------------|
 | FR-027-AC-1 | With nothing drawn, no Prometheus, herdr, `ix-board` or `agent-msg` read other than the identity lookup runs, however long the session runs. | Test |
 | FR-027-AC-2 | A session that is not interactive runs no read and no identity lookup. | Test |
-| FR-027-AC-3 | With one pane on screen, the sources the table gives that view are read and no other, for each of the six panes and the Factory widget. | Test |
+| FR-027-AC-3 | With one pane on screen, the sources the table gives that view are read and no other, for each of the seven panes and the Factory widget. | Test |
 | FR-027-AC-4 | With the band on screen, the sources of the selected modules are read and no other, including a module that draws no cell. | Test |
 | FR-027-AC-5 | A pane drawn and then, 150 ms later, behind another tab, unplaced or closed is not read. | Test |
 | FR-027-AC-6 | After a view leaves the screen its sources are not read again. | Test |

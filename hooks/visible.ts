@@ -14,6 +14,7 @@ import { factoryDir, getSelection, refreshProgram, refreshSelection } from './se
 import { guarded, writeWhole } from './shared'
 import type { Options } from './shared'
 import { pollRetro, pollTeam } from './team'
+import { pollLeadList } from './leadlist'
 import { pollLanes } from './worklane'
 import { pollEvents, pollProjects, pollTickets, pollWork } from './workview'
 import { pollSignals } from './worksignals'
@@ -46,6 +47,7 @@ const PANE_SOURCES: Record<ViewId, readonly SourceId[]> = {
   factory: ['selection', 'prometheus', 'herdr', 'relay'],
   scope: ['selection', 'program', 'scope'],
   // What more the Work pane reads depends on what is open in it (workSources of hooks/workview.tsx).
+  leads: ['selection', 'program', 'leadList'],
   work: ['selection', 'program', 'work'],
   // The list, and the detail of the rows the pane draws; the band's cell counts the list alone.
   escalations: ['escalations', 'escalationDetail'],
@@ -124,6 +126,8 @@ function readSource($: EngineInterface, options: Options, id: SourceId): Promise
       return pollRelay($)
     case 'team':
       return pollTeam($, options)
+    case 'leadList':
+      return pollLeadList($)
     case 'work':
       return pollWork($)
     case 'events':

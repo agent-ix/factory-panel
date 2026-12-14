@@ -21,6 +21,7 @@ export type SourceId =
   | 'announcements'
   | 'team'
   | 'work'
+  | 'leadList'
   | 'events'
   | 'tickets'
   | 'workLanes'

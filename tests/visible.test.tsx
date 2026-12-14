@@ -16,7 +16,7 @@ const LEAD = 'draco:QSL:code'
 /** Every read the mod makes, by the source behind it. */
 type Reads = { prometheus: number; herdr: number; doctor: number; board: number; scope: number; escalations: number; announcements: number; team: number; events: number; retro: number; capacity: number; whoami: number; program: number; tickets: number }
 
-const VIEWS = ['factory', 'scope', 'work', 'escalations', 'relay', 'team'] as const
+const VIEWS = ['factory', 'scope', 'work', 'leads', 'escalations', 'relay', 'team'] as const
 type View = (typeof VIEWS)[number]
 
 /** A world with a clock, a lead to read and every fetch recorded by what asked for it. */
@@ -96,6 +96,7 @@ const DRAWS: Record<View, string[]> = {
   // Closed, the Work pane reads the leads' reports and events, their lanes' states (a fleet series, counted as
   // capacity) and the one read of the reported tickets.
   work: ['scope', 'events', 'capacity', 'tickets'],
+  leads: [], // No program in this fixture. The dedicated Leads tests cover an authorized roster.
   escalations: ['escalations'],
   relay: ['announcements'],
   team: ['team', 'retro', 'capacity'],

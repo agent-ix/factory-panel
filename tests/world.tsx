@@ -71,8 +71,8 @@ export type World = {
   unreadable: { value: unknown[] }
 }
 
-/** The six panes, each shown and placed. */
-export const SHOWN = ['factory', 'scope', 'work', 'escalations', 'relay', 'team'].map(id => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true }))
+/** The seven panes, each shown and placed. */
+export const SHOWN = ['factory', 'scope', 'work', 'leads', 'escalations', 'relay', 'team'].map(id => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true }))
 
 export function world(on: On, withClock = false): World {
   resetSelection()
