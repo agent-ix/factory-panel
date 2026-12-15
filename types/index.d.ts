@@ -291,7 +291,7 @@ export type LeadRow = {
   primary?: string | null
   gaps?: string[] | null
 }
-export type LeadList = { program: string; observed_ms: number; complete: boolean; leads: LeadRow[] }
+export type LeadList = { program: string; observed_ms: number; evidence_complete: boolean; leads: LeadRow[] }
 export type LeadResult = { name: string; list: LeadList | null; error: string | null }
 
 // ---------------------------------------------------------------- Work pane

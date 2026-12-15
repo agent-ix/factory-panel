@@ -29,7 +29,7 @@ const validTicket = (t: LeadTicket) => t && text(t.id) && TICKET_ID.test(t.id) &
 export function validReport(value: unknown, program: string, now: number): value is LeadList {
   const list = value as LeadList
   if (!list || list.program !== program || !count(list.observed_ms) || list.observed_ms > now + 1000 ||
-    typeof list.complete !== 'boolean' || !Array.isArray(list.leads)) return false
+    typeof list.evidence_complete !== 'boolean' || !Array.isArray(list.leads)) return false
   const seen = new Set<string>()
   return list.leads.every(r => {
     if (!r || !text(r.lane) || !text(r.host) || !/^[^:]+:[^:]+:[^:]+$/.test(r.lane) ||
@@ -90,7 +90,7 @@ export async function heldLeads($: EngineInterface, now: number) {
       if (!result?.list) continue
       const { list } = result
       const stale = now - list.observed_ms > 120_000 || !!result.error
-      if (!list.complete) freshness.push(name + ' · incomplete evidence')
+      if (!list.evidence_complete) freshness.push(name + ' · incomplete evidence')
       if (stale) freshness.push(name + ' · last known data ' + age(list.observed_ms, now))
       const leads = list.leads.filter(row => !localOnly ||
         (identity.status === 'detected' && row.host.toLowerCase() === identity.host.toLowerCase()))

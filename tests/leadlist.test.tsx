@@ -22,7 +22,7 @@ const row: LeadRow = {
   workers: ['tester completed'], history: ['RETURNED'],
 }
 const available: LeadRow = { ...row, lane: 'titan:QSL:review-2', attention: 'HEALTHY', responsibility: 'AVAILABLE', assignment: 'UNASSIGNED', tickets: [] }
-const sample: LeadList = { program: 'QSL', observed_ms: NOW, complete: true, leads: [available, row] }
+const sample: LeadList = { program: 'QSL', observed_ms: NOW, evidence_complete: true, leads: [available, row] }
 const pane = { plugin: 'factory-panel', surface: 'terminal', component: 'Pane', requestId: 'leads',
   props: { title: 'Leads', isFocused: true, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 70 }, view: {} } } as const
 
@@ -30,8 +30,10 @@ test('lead roster refuses wrong programs, duplicate lanes and contradictory host
   trace("FR-033-AC-1")
   expect(validReport(sample, 'QSL', NOW)).toBe(true)
   const project = { ...available, assignment: 'UNKNOWN', attention: 'UNKNOWN', responsibility: 'UNKNOWN', tickets: [] }
-  expect(validReport({ ...sample, complete: false, leads: [project, row] }, 'QSL', NOW)).toBe(true)
+  expect(validReport({ ...sample, evidence_complete: false, leads: [project, row] }, 'QSL', NOW)).toBe(true)
   expect(validReport(sample, 'ENG', NOW)).toBe(false)
+  const { evidence_complete: _, ...old } = sample
+  expect(validReport({ ...old, complete: true }, 'QSL', NOW)).toBe(false)
   expect(validReport({ ...sample, leads: [row, row] }, 'QSL', NOW)).toBe(false)
   expect(validReport({ ...sample, leads: [{ ...row, host: 'luna' }] }, 'QSL', NOW)).toBe(false)
   expect(validReport({ ...sample, observed_ms: NOW + 2000 }, 'QSL', NOW)).toBe(false)
@@ -127,7 +129,7 @@ test('Scope asks for the same roster only when owners are shown and marks partia
   const w = world(on, true)
   w.program.value = programJson('QSL', { tickets: ['QSL-4473'] })
   const command = 'ix-board --json lead list --program QSL'
-  w.stub.value = argv => argv.join(' ') === command ? out(JSON.stringify({ ...sample, complete: false })) : undefined
+  w.stub.value = argv => argv.join(' ') === command ? out(JSON.stringify({ ...sample, evidence_complete: false })) : undefined
   await startSession($)
   const ui = await $.ui.mount({ ...pane, requestId: 'scope', props: { ...pane.props, title: 'Scope' } } as never)
   await w.clock!.advance(1000)
@@ -147,7 +149,7 @@ test('narrow panes distinguish build and child work and retain stale evidence af
   const w = world(on, true)
   const command = 'ix-board --json lead list --program QSL'
   w.program.value = programJson('QSL', null)
-  const roster = { ...sample, complete: false, leads: [
+  const roster = { ...sample, evidence_complete: false, leads: [
     { ...row, execution: 'BUILD', progress_source: 'PR merged' },
     { ...available, session: 'ACTIVE', execution: 'CHILD' },
   ] }
