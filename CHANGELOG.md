@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+### Changed
+
+- Leads and Scope owners require ix-board 0.24.0 or later. They read `evidence_complete` from the lead list, so the Leads view loads again with current ix-board.
+
 ## 0.14.2
 
 ### Changed
