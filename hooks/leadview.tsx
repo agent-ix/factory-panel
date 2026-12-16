@@ -26,7 +26,7 @@ export function registerLeadView(on: On): void {
     const total = lists.flatMap(list => list.leads)
     const alerts = total.filter(attention).length
     if (e.props.placement === 'widget') return <Text>{lists.length
-      ? lists.map(l => l.program).join(', ') + ' · ' + alerts + ' to check' + (notes.length || lists.some(l => l.stale || !l.complete) ? ' · ⚠' : '')
+      ? lists.map(l => l.program).join(', ') + ' · ' + alerts + ' to check' + (notes.length || lists.some(l => l.stale || !l.evidence_complete) ? ' · ⚠' : '')
       : notes.join(' · ')}</Text>
     const flip = (key: string) => void update($, folds, keys => toggle(keys, key))
     const controls = (
@@ -126,7 +126,7 @@ export function registerLeadView(on: On): void {
             <Box key={list.program} flexDirection="column">
               <Box flexDirection="row" gap={1}>
                 <Text weight="semibold" color={ACCENT}>{list.program}</Text>
-                {(list.stale || !list.complete) && <Text color="warning">{list.stale ? 'stale' : 'partial'}</Text>}
+                {(list.stale || !list.evidence_complete) && <Text color="warning">{list.stale ? 'stale' : 'partial'}</Text>}
                 <Box flexGrow={1}><Text size="caption" dimColor>{age(list.observed_ms, now)}</Text></Box>
                 {index === 0 && controls}
               </Box>

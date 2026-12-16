@@ -34,4 +34,4 @@ The Leads pane SHALL show the roster for each program the session belongs to. A 
 
 ## Dependencies
 
-- ix-board 0.22.0 or later supplies the program lead list.
+- ix-board 0.24.0 or later supplies the program lead list.
