@@ -22,7 +22,7 @@ The mod SHALL show the ambient view without being asked: a one-row band above th
 - The mod SHALL NOT open a pane over the chat that the person did not ask for.
 - When the layout is first reported as fullscreen, the mod SHALL open the seven panes (Factory, Scope, Work, Leads, Escalations, Message, Team) once.
 - The mod SHALL NOT reopen a pane the person has closed.
-- In a non-interactive session the mod SHALL draw nothing and open nothing.
+- In a session with no surface attached (a `-p` run) the mod SHALL draw nothing and open nothing. A surface that attaches makes the session draw ([FR-034](./FR-034-watch-program.md)).
 
 ## Constraints
 
@@ -40,7 +40,7 @@ The mod SHALL show the ambient view without being asked: a one-row band above th
 | FR-001-AC-4 | When the layout is first reported as fullscreen, the seven panes open exactly once and no band is drawn. | Test |
 | FR-001-AC-5 | In the fullscreen layout the panes are docked at the right at session start with no command typed. | Demonstration |
 | FR-001-AC-6 | A pane the person closed is not reopened by a later redraw or surface attach. | Test |
-| FR-001-AC-7 | In a non-interactive session no band is drawn and no pane is opened. | Test |
+| FR-001-AC-7 | In a session with no surface attached no band is drawn and no pane is opened. | Test |
 | FR-001-AC-8 | While a source is failing, the band shows one line naming the problems below its single row of cells; with no failing source it shows only the row of cells. | Test |
 
 ## Dependencies
