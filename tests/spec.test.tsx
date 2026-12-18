@@ -218,11 +218,10 @@ test('a pane the person closed is not reopened by a later attach', async ($, on)
   expect(w.opens.length).toBe(before)
 })
 
-test('a non-interactive session opens no pane at start or at an attach', async ($, on) => {
+test('a session with no surface attached opens no pane', async ($, on) => {
   trace("FR-001-AC-7")
   const w = world(on)
   await startSession($, false)
-  await $.session.attach({ surface: 'terminal', clientId: 'terminal:default', viewport: FULLSCREEN })
   await settle()
   expect(w.opens).toEqual([])
 })

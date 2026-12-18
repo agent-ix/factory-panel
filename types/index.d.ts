@@ -64,6 +64,7 @@ export type Freshness = {
   nodeMetricsSeen: boolean
   herdrAt: number | null
   herdrError: string | null
+  herdrOutside: boolean
   relayAt: number | null
   relayError: string | null
   boardAt: number | null

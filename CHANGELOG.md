@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `/factory watch <program>` shows a program's scope, coordinator, lanes and teams from any session, including one outside herdr or in the desktop app. `/factory watch off` stops.
+
+### Changed
+
+- A surface that attaches (the desktop app) reads the selection and opens the panes, whether or not the host counts the session as interactive. A `-p` run with no surface still draws nothing.
+- Outside herdr the herdr chip reads `not in herdr` in a neutral color, not as an error.
+
 ## 0.15.0
 
 ### Changed

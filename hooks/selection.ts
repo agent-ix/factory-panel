@@ -19,6 +19,8 @@ export const FALLBACK_MODULES: readonly ModuleId[] = ['local', 'scope', 'lead', 
 
 export const FEATURES = ['modules', 'hosts', 'scope', 'teams'] as const
 export type Feature = (typeof FEATURES)[number]
+/** The choice-file key that names the program a session watches; it is a choice, not a displayed feature. */
+export const WATCH_KEY = 'program'
 /** The scope value, and the teams entry, that narrow nothing. */
 export const ALL = 'all'
 export type Source = 'user' | 'program' | 'default'
@@ -35,7 +37,7 @@ export type Identity =
 
 /** One program the session belongs to, with its scope. */
 type ApprovedQueue = { name: string; lanes: string[]; approved: number; target: number }
-export type ProgramInfo = { name: string; refs: ScopeRef[]; description: string | null; setBy: string | null; setAt: number | null; queues?: ApprovedQueue[] }
+export type ProgramInfo = { name: string; teams?: string[]; refs: ScopeRef[]; description: string | null; setBy: string | null; setAt: number | null; queues?: ApprovedQueue[] }
 
 /**
  * The session's programs as `ix-board program list --mine` gave them: none, one, or several where one coordinator runs
@@ -50,7 +52,7 @@ export type Unreadable = { name: string; why: string }
 export type ProgramPart = { name: string; value: string; description: string | null }
 
 /** The values the choice file selects; a feature it does not select is absent. `scopeError` is why its scope is unusable. */
-export type Picked = { modules?: ModuleId[]; hosts?: Hosts; scope?: string; teams?: string[]; scopeError?: string }
+export type Picked = { modules?: ModuleId[]; hosts?: Hosts; scope?: string; teams?: string[]; program?: string; scopeError?: string }
 
 export type ShownScope = {
   /** `all`, or the refs shown, joined by commas. */
@@ -78,6 +80,8 @@ export type Selection = {
   teams: { value: string[]; source: Source }
   /** Notes about files or values that were ignored, each naming the file and the reason. */
   notes: string[]
+  /** The program this session watches by its own choice, instead of the programs that list it; null where it watches none. */
+  watch: string | null
   /** True when the user has a choice file with at least one choice. */
   hasChoices: boolean
 }
@@ -131,15 +135,25 @@ export function queueLine(program: Program, address: string): string | null {
   return queue ? `Queue ${queue.name} · ${queue.approved} approved in total · target ${queue.target} per lane` : null
 }
 
+/** The teams (second address segment) of a program's coordinator and lanes, once each, in order. */
+// Implements: FR-034-AC-3
+function teamsOf(coordinator: unknown, lanes: unknown): string[] {
+  const addresses = [coordinator, ...(Array.isArray(lanes) ? lanes.map(l => (typeof l === 'object' && l !== null ? (l as { address?: unknown }).address : l)) : [])]
+  const teams = addresses.map(a => (typeof a === 'string' ? /^[^\s:]+:([^\s:]+):[^\s:]+$/.exec(a)?.[1] : undefined)).filter((t): t is string => t !== undefined)
+  return teams.filter((t, i) => teams.indexOf(t) === i)
+}
+
 /** One program object of `ix-board program list --mine --json`; null where it names no program. */
 // Implements: FR-028-AC-54
 function programOf(v: unknown): ProgramInfo | null {
   if (typeof v !== 'object' || v === null || typeof (v as { program?: unknown }).program !== 'string') return null
-  const o = v as { program: string; scope?: unknown; automation?: unknown }
+  const o = v as { program: string; scope?: unknown; automation?: unknown; coordinator?: unknown; lanes?: unknown }
   const queues = queuesOf(o.automation)
+  const teams = teamsOf(o.coordinator, o.lanes)
   const scope = typeof o.scope === 'object' && o.scope !== null ? (o.scope as Record<string, unknown>) : null
   return {
     name: o.program,
+    ...(teams.length ? { teams } : {}),
     ...(queues.length ? { queues } : {}),
     refs: scope === null ? [] : scopeRefs(scope.refs),
     description: scope !== null && typeof scope.description === 'string' && scope.description.trim() !== '' ? scope.description : null,
@@ -187,7 +201,7 @@ export function parseFile(text: string, file: string): Parsed {
   if (typeof json !== 'object' || json === null || Array.isArray(json)) return { picked, notes: [`${file}: ignored, not a JSON object`], ignored: true }
   const o = json as Record<string, unknown>
   for (const k of Object.keys(o)) {
-    if ((FEATURES as readonly string[]).includes(k)) continue
+    if ((FEATURES as readonly string[]).includes(k) || k === WATCH_KEY) continue
     if (k === 'focus') {
       // A file an earlier version wrote: its value is not read, and nothing is shown in its place.
       picked.scopeError = `${file} was written by an earlier factory-panel (it has a focus key). Type /factory reset, then /factory scope <name>`
@@ -217,6 +231,11 @@ export function parseFile(text: string, file: string): Parsed {
       picked.scopeError = badScope(file, v)
       notes.push(picked.scopeError)
     }
+  }
+  if (WATCH_KEY in o) {
+    const v = typeof o[WATCH_KEY] === 'string' ? (o[WATCH_KEY] as string).trim() : ''
+    if (v === '') notes.push(`${file}: program ignored, must be a program name`)
+    else picked.program = v
   }
   if ('teams' in o) {
     const list = strings(o.teams)?.map(t => t.trim()).filter(Boolean)
@@ -266,17 +285,20 @@ function shownScope(program: Program, choice: Picked): ShownScope {
 export function decide(identity: Identity, choice: Picked, notes: string[], hasChoices: boolean, program: Program = { status: 'pending' }): Selection {
   const unknown = identity.status === 'unknown'
   const pick = <T,>(c: T | undefined, dflt: T): { value: T; source: Source } => (c !== undefined ? { value: c, source: 'user' } : { value: dflt, source: 'default' })
-  const teams = pick<string[]>(choice.teams, identity.status === 'detected' ? [identity.team] : [])
+  // A watched program's own teams show where no teams are chosen, whoever the session is.
+  const watched = choice.program !== undefined && program.status === 'found' ? program.programs[0]?.teams : undefined
+  const teams = pick<string[]>(choice.teams, watched ?? (identity.status === 'detected' ? [identity.team] : []))
   return {
     identity,
     program,
     key: keyOf(identity),
     modules: pick<ModuleId[]>(choice.modules, [...FALLBACK_MODULES]),
     // With no way to tell who the session is, the automatic scope is the whole factory.
-    hosts: pick<Hosts>(choice.hosts, unknown ? 'all' : 'local'),
+    hosts: pick<Hosts>(choice.hosts, unknown || choice.program !== undefined ? 'all' : 'local'),
     scope: shownScope(program, choice),
     teams: { value: teamsValue(teams.value), source: teams.source },
     notes,
+    watch: choice.program ?? null,
     hasChoices,
   }
 }
@@ -315,6 +337,8 @@ let identity: Identity = { status: 'pending' }
 let lookup: Promise<void> | undefined
 let program: Program = { status: 'pending' }
 let programLookup: Promise<void> | undefined
+/** The program a read of `program` was made for: null for the session's own, else the watched name. */
+let programFor: string | null = null
 /** The scope last written to progress.json, so that an unchanged one is not written again. */
 let savedShown = ''
 /** Counts the resets, so that a lookup started before one does not set the program after it. */
@@ -345,6 +369,7 @@ export function resetSelection(): void {
   pendingNote = undefined
   lookup = undefined
   programLookup = undefined
+  programFor = null
   ready = Promise.resolve()
 }
 
@@ -376,12 +401,13 @@ async function lookupIdentity($: EngineInterface): Promise<boolean> {
  * the programs last read. False only for a call that could not run.
  */
 // Implements: FR-028-AC-54
-async function lookupProgram($: EngineInterface): Promise<boolean> {
+async function lookupProgram($: EngineInterface, watch: string | null): Promise<boolean> {
   const started = generation
   try {
-    const ran = await spawn($, ['ix-board', '--json', 'program', 'list', '--mine'], PROGRAM_TIMEOUT_MS, 'program')
+    const ran = await spawn($, ['ix-board', '--json', 'program', 'list', ...(watch === null ? ['--mine'] : [])], PROGRAM_TIMEOUT_MS, 'program')
     if (started !== generation) return false
-    program = ran.exitCode === 0 ? parsePrograms(ran.stdout) : { status: 'failed', why: ran.stderr.trim().split('\n').pop() || ran.stdout.trim().split('\n').pop() || `ix-board exited ${ran.exitCode}` }
+    programFor = watch
+    program = ran.exitCode === 0 ? watched(parsePrograms(ran.stdout), watch) : { status: 'failed', why: ran.stderr.trim().split('\n').pop() || ran.stdout.trim().split('\n').pop() || `ix-board exited ${ran.exitCode}` }
     return true
   } catch (error) {
     if (started === generation && program.status === 'pending') program = { status: 'failed', why: errorText(error) }
@@ -446,6 +472,31 @@ export function refreshProgram($: EngineInterface): Promise<Selection> {
   return readSelection($, true, true)
 }
 
+/** Where every program is listed, a watched one is the single program named; no program of that name is a failure. */
+// Implements: FR-034-AC-1
+export function watched(read: Program, watch: string | null): Program {
+  if (watch === null || read.status !== 'found') return read
+  const same = (name: string) => name.toLowerCase() === watch.toLowerCase()
+  const programs = read.programs.filter(p => same(p.name))
+  const unreadable = read.unreadable.filter(u => same(u.name))
+  if (programs.length === 0 && unreadable.length === 0) return { status: 'failed', why: `no program named ${watch}` }
+  return { status: 'found', programs, unreadable }
+}
+
+/** Every program's name as `ix-board program list` gives them, for `/factory watch`. */
+// Implements: FR-034-AC-2
+export async function listProgramNames($: EngineInterface): Promise<{ ok: true; names: string[] } | { ok: false; why: string }> {
+  try {
+    const ran = await spawn($, ['ix-board', '--json', 'program', 'list'], PROGRAM_TIMEOUT_MS, 'program')
+    if (ran.exitCode !== 0) return { ok: false, why: ran.stderr.trim().split('\n').pop() || `ix-board exited ${ran.exitCode}` }
+    const read = parsePrograms(ran.stdout)
+    if (read.status !== 'found') return { ok: false, why: read.status === 'failed' ? read.why : 'ix-board printed nothing' }
+    return { ok: true, names: [...read.programs.map(p => p.name), ...read.unreadable.map(u => u.name)] }
+  } catch (error) {
+    return { ok: false, why: errorText(error) }
+  }
+}
+
 /** Whether the program has been read once, well or not. */
 export const programRead = (): boolean => program.status !== 'pending'
 
@@ -459,17 +510,19 @@ async function readSelection($: EngineInterface, timed: boolean, withProgram: bo
         })
       await lookup
     }
-    if (withProgram && (programLookup !== undefined || !timed || program.status === 'pending' || isDue('program', await $.clock.now()))) {
-      programLookup ??= track($, 'program', () => lookupProgram($))
+    const base = await factoryDir($)
+    const key = keyOf(identity)
+    const choice = await readChoice($, base, key)
+    const watch = choice.parsed.picked.program ?? null
+    // A program named by a choice is asked for at once when the choice has changed since the last read.
+    if (withProgram && (programLookup !== undefined || !timed || watch !== programFor || program.status === 'pending' || isDue('program', await $.clock.now()))) {
+      programLookup ??= track($, 'program', () => lookupProgram($, watch))
         .then(() => undefined)
         .finally(() => {
           programLookup = undefined
         })
       await programLookup
     }
-    const base = await factoryDir($)
-    const key = keyOf(identity)
-    const choice = await readChoice($, base, key)
     const notes = [...choice.parsed.notes]
     // A note is kept for the next band that is drawn, unless that content has already been shown.
     const noteKey = notes.length === 0 ? '' : `${choice.raw}\u0000${notes.join('\n')}`

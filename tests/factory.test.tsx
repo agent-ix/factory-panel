@@ -1,8 +1,9 @@
-import { expect } from 'claude-code/testing'
+import { expect, mock } from 'claude-code/testing'
 import { test } from './loud'
 import type { TestBody } from 'claude-code/testing'
 import { shortError } from '../hooks/shared'
 import { trace } from './trace'
+import { settle } from './world'
 
 const PANE = {
   plugin: 'factory-panel',
@@ -247,6 +248,7 @@ test('the herdr and relay chips are inactive before the first read', async ($, o
 
 test('a failed herdr read and a relay that is not ok warn, with the error in the detail', async ($, on) => {
   engine(on)
+  mock.env(on, { HERDR_ENV: '1' })
   on('http.fetch', (_, e) => {
     const body = typeof e.init?.body === 'string' ? decodeURIComponent(e.init.body) : ''
     return { value: { status: 200, ok: true, headers: {}, text: prometheusAnswer(body) } }
@@ -361,4 +363,30 @@ test('when the metrics service stops answering the earlier values stay, marked a
   expect(note).toMatch(/values from /)
   expect((await ui.find({ type: 'Text', text: /● node-a/ }))?.text).toMatch(/node-a/)
   await ui.unmount()
+})
+
+test('outside herdr the herdr chip reads not in herdr in the inactive color, not as an error', async ($, on) => {
+  trace('FR-034-AC-5')
+  engine(on)
+  mock.env(on, { HERDR_ENV: '0' })
+  on('http.fetch', (_, e) => {
+    const body = typeof e.init?.body === 'string' ? decodeURIComponent(e.init.body) : ''
+    return { value: { status: 200, ok: true, headers: {}, text: prometheusAnswer(body) } }
+  })
+  on('process.run', (_, e) => {
+    const [bin] = e.argv
+    if (bin === 'printenv') return run('/home/test\n')
+    if (bin === 'herdr') return run('', 1)
+    if (bin === 'agent-msg') return run(doctor)
+    return run('{}', 4)
+  })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    await settle()
+    expect((await ui.findAll({ type: 'Text', text: /^not in herdr$/ })).length).toBe(1)
+    expect((await ui.findAll({ type: 'Text', text: /herdr exited 1/ })).length).toBe(0)
+    expect((await ui.findAll({ type: 'Text', text: /^not in herdr$/ }))[0]!.props.color).toBe('inactive')
+    await ui.unmount()
+  }
 })

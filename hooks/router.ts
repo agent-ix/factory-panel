@@ -4,7 +4,7 @@ import { MODULE_IDS } from './band/modules'
 import { choiceApplied, scopeBannerNow, scopeDetailNow, scopeHeld, readForCommand } from './scope'
 import { readRecords } from './progress'
 import { SOURCE_NAMES, selectorErrorList, sourceState } from './sources'
-import { ALL, clearChoice, getSelection, normalizeModules, refreshSelection, writeChoice } from './selection'
+import { ALL, WATCH_KEY, clearChoice, getSelection, listProgramNames, normalizeModules, refreshSelection, writeChoice } from './selection'
 import type { Feature, Selection } from './selection'
 import { defaultView, isViewId, showView } from './views'
 import type { ViewId } from './views'
@@ -113,6 +113,7 @@ export const showText = async ($: EngineInterface, sel: Selection): Promise<stri
         : sel.scope.value
   return [
     id.status === 'detected' ? `Session key: ${sel.key} (address ${id.address}, third segment: ${id.segment})` : `Session key: ${sel.key} (could not tell who this session is)`,
+    ...(sel.watch === null ? [] : [`  watching ${sel.watch}   [user] your choice (/factory watch off stops)`]),
     await programLine($, sel),
     line('modules', sel.modules.value.join(', '), sel.modules.source),
     line('hosts', sel.hosts.value, sel.hosts.source),
@@ -184,6 +185,17 @@ async function choose($: EngineInterface, command: string, rest: string): Promis
       if (hosts !== 'all' && hosts !== 'local') return `"${rest.trim()}" is not a hosts scope. The values are: ${VALID_HOSTS}.`
       return failed(() => writeChoice($, c => ({ ...c, hosts })), `Hosts: ${hosts}.`)
     }
+    case 'watch': {
+      const asked = rest.trim()
+      if (asked.toLowerCase() === 'off') return failed(() => writeChoice($, ({ program: _, ...c }) => c), "Stopped watching a program; the programs that list this session apply again.")
+      const found = await listProgramNames($)
+      if (!found.ok) return `Could not list the programs: ${found.why}. Watching is unchanged.`
+      const names = [...new Set(found.names)]
+      if (names.length === 0) return 'ix-board lists no program to watch. Watching is unchanged.'
+      const name = asked === '' ? (names.length === 1 ? names[0]! : undefined) : names.find(n => n.toLowerCase() === asked.toLowerCase())
+      if (name === undefined) return `${asked === '' ? 'Several programs exist' : `${asked} is not a program`}. Type /factory watch <program>, one of: ${names.join(', ')}.`
+      return failed(() => writeChoice($, c => ({ ...c, [WATCH_KEY]: name })), `Watching ${name}.`)
+    }
     default:
       return failed(() => clearChoice($), "Cleared your choices; the scope follows the program's and everything else the automatic view.")
   }
@@ -205,6 +217,7 @@ export async function runFactory($: EngineInterface, options: Options, args: str
   }
   if (command === 'reset' && rest === '') return choose($, 'reset', '')
   if (command === 'scope' && rest !== '') return choose($, 'scope', rest)
+  if (command === 'watch') return choose($, 'watch', rest)
   if (['use', 'teams', 'hosts'].includes(command)) return choose($, command, rest)
   let view: ViewId
   if (text === '') view = defaultView(sel.modules.value)
