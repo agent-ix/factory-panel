@@ -66,7 +66,7 @@ test('every command and setting the README names is registered by the plugin', (
   for (const c of commands) {
     assert.ok(registered.has(c.name), `README names /${c.name}, which the plugin does not register`)
     const word = c.rest.split(/\s+/)[0] ?? ''
-    if (c.name === 'factory' && word !== '') assert.ok(views.has(word) || ['help', 'use', 'teams', 'hosts', 'show', 'reset'].includes(word), `README names /factory ${word}, which is neither a view nor a choice command`)
+    if (c.name === 'factory' && word !== '') assert.ok(views.has(word) || ['help', 'use', 'teams', 'hosts', 'watch', 'show', 'reset'].includes(word), `README names /factory ${word}, which is neither a view nor a choice command`)
   }
   assert.ok(!commands.some(c => c.name === 'band'))
   const manifest = JSON.parse(readFileSync(join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8')) as { userConfig: Record<string, unknown> }

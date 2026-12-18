@@ -45,6 +45,7 @@ For the cells, hosts and teams your choice wins, else the automatic view from th
 | --- | --- |
 | `/factory use queue,lanes` | Show these cells, in this order |
 | `/factory scope Release Train` | Show an initiative, project or ticket by its Linear name or a ref; several are separated by commas. `all` shows every lane's scope |
+| `/factory watch QSL` | Watch a program from a session that is not a placed lead, such as one outside herdr or in the desktop app. `off` stops; with no name it picks the only program |
 | `/factory teams QSL,ENG` | The teams whose lanes show, `all` for every team (the default is your own). A team that matches nothing is kept and the band says so |
 | `/factory hosts all` | `all` shows every machine (and puts the host list first), `local` only this one |
 | `/factory show` | Prints the program, each feature with its value and its source (`user`, `program` or `default`), and the session key |

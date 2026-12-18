@@ -29,7 +29,9 @@ const everOpened = new Set<string>()
 // the fullscreen layout that docks it beside the transcript. session.start cannot tell which
 // layout is coming, so the panes are opened only once a render event reports it: docked
 // layouts open them, any other layout leaves them to /factory (an open the person asked for).
-let isInteractive = false
+// A session with no surface (`-p`, an SDK host that draws nothing) never reads or opens anything; a
+// surface that attaches (the terminal's own render, the desktop app, a phone) is what makes it draw.
+let isScopeRead = false
 let isLayoutDecided = false
 // The heartbeat is started once per process, however often a session starts.
 let isBeating = false
@@ -80,7 +82,7 @@ export const register: Register = (on, rawOptions) => {
   // logged, the others carry on). Nothing is polled here: a view's sources are read while it is
   // drawn (hooks/visible.ts). The panes are not opened here: see above.
   on('session.start', async ($, e, next) => {
-    isInteractive = e.isInteractive
+    isScopeRead = e.isInteractive
     resetSelection()
     resetLeads()
     resetScope()
@@ -134,8 +136,13 @@ export const register: Register = (on, rawOptions) => {
   // A surface joining later (the desktop app, a phone) reports its own layout; a pane opened
   // before it came waits undrawn and is placed now. Only a docking layout opens panes, and a
   // pane the person closed stays closed.
+  // A desktop session may count as non-interactive, so the attach, not isInteractive, is what reads the selection.
   on('session.attach', async ($, e, next) => {
-    if (isInteractive && options.openOnStart && e.viewport?.isFullscreen === true) {
+    if (!isScopeRead) {
+      isScopeRead = true
+      void guarded($, 'Selection', () => refreshScope($))
+    }
+    if (options.openOnStart && e.viewport?.isFullscreen === true) {
       const waiting = await paneIdsToReopen($).catch(() => new Set<string>())
       const reopen = PANES.filter(p => waiting.has(p.id) || !everOpened.has(p.id))
       reopen.forEach(p => everOpened.add(p.id))

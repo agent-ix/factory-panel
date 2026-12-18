@@ -133,6 +133,7 @@ Two engine facts shape the design. The arrow keys at an empty prompt open the en
 | FR-030 | Lead report reads | [FR-030](functional/FR-030-lead-report-reads.md) |
 | FR-032 | Fleet hosts | [FR-032](functional/FR-032-fleet-capacity.md) |
 | FR-033 | Program leads | [FR-033](functional/FR-033-leads.md) |
+| FR-034 | Watching a program from any session | [FR-034](functional/FR-034-watch-program.md) |
 
 ### 4.3 Non-Functional Requirements
 

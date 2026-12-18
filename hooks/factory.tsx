@@ -66,6 +66,7 @@ const freshness = atom(
     nodeMetricsSeen: false,
     herdrAt: null,
     herdrError: null,
+    herdrOutside: false,
     relayAt: null,
     relayError: null,
     boardAt: null,
@@ -222,11 +223,16 @@ async function readHerdr($: EngineInterface): Promise<boolean> {
     const order: Record<string, number> = { working: 0, idle: 1, done: 2 }
     agents.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3))
     await update($, herdr, () => ({ running: true, version: snapshot?.version ?? '', agents }))
-    await update($, freshness, f => ({ ...f, herdrAt: now, herdrError: null }))
+    await update($, freshness, f => ({ ...f, herdrAt: now, herdrError: null, herdrOutside: false }))
     return true
   } catch (error) {
     await update($, herdr, h => ({ ...h, running: false }))
-    await update($, freshness, f => ({ ...f, herdrError: errorText(error) }))
+    // A session outside herdr has none to read: that is its state, not a fault.
+    if ((await $.env.get('HERDR_ENV')) !== '1') {
+      await update($, freshness, f => ({ ...f, herdrAt: now, herdrError: null, herdrOutside: true }))
+      return true
+    }
+    await update($, freshness, f => ({ ...f, herdrError: errorText(error), herdrOutside: false }))
     return false
   }
 }
@@ -678,7 +684,9 @@ export function registerFactory(on: On, options: Options): void {
       b.error !== null ? 'warning' : !f.boardBusy && b.agents.length > 0 ? 'success' : 'inactive'
     const detailSummary =
       open === 'herdr'
-        ? `${herdrWorking} working · ${herdrIdle} idle · ${herdrDone} done`
+        ? f.herdrOutside
+          ? 'not in herdr: this session has no herdr to read'
+          : `${herdrWorking} working · ${herdrIdle} idle · ${herdrDone} done`
         : open === 'relay'
           ? `${r.watchers.filter(w => w.status === 'ok').length}/${r.watchers.length} watchers · ` +
             `${r.inboxWaiting} waiting · ${r.deadLetters} dead letters`
@@ -723,7 +731,7 @@ export function registerFactory(on: On, options: Options): void {
         )}
 
         {chipRow([
-          statusChip('herdr', 'herdr', 'h', chipColor(f.herdrError, f.herdrAt, hv.running, 'error'), open === 'herdr', () => void toggleDetail($, 'herdr')),
+          statusChip('herdr', f.herdrOutside ? 'not in herdr' : 'herdr', 'h', f.herdrOutside ? 'inactive' : chipColor(f.herdrError, f.herdrAt, hv.running, 'error'), open === 'herdr', () => void toggleDetail($, 'herdr')),
           statusChip('relay', 'ix-relay', 'x', chipColor(f.relayError, f.relayAt, r.ok, 'warning'), open === 'relay', () => void toggleDetail($, 'relay')),
           statusChip('board', 'ix-board', 'b', boardColor, open === 'board', () => void toggleDetail($, 'board')),
         ])}
