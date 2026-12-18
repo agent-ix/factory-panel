@@ -54,19 +54,23 @@ test('/factory watch stores a named program, picks the only one, and off clears 
   const w = world(on, true)
   outside(w)
   await started($, w)
-  expect(await run($, 'watch QSL')).toMatch(/^Watching QSL\./)
+  const one = await run($, 'watch QSL')
+  expect(one).toMatch(/^Watching QSL: .+\(1 project\)\. \/factory watch off stops\.$/)
+  expect(one.split('\n')).toHaveLength(1)
   expect(stored(w)?.program).toBe('QSL')
-  expect(await run($, 'watch qsl')).toMatch(/^Watching QSL\./)
+  expect(await run($, 'watch qsl')).toMatch(/^Watching QSL: /)
   const several = await run($, 'watch')
   expect(several).toMatch(/Several programs exist.*QSL, ENG/)
-  expect(await run($, 'watch off')).toMatch(/^Stopped watching/)
+  expect(await run($, 'watch off')).toBe('Stopped watching QSL.')
   expect(stored(w)?.program).toBeUndefined()
   const unknown = await run($, 'watch NOPE')
   expect(unknown).toMatch(/NOPE is not a program.*QSL, ENG/)
   expect(stored(w)?.program).toBeUndefined()
 
   outside(w, { onlyOne: true })
-  expect(await run($, 'watch')).toMatch(/^Watching QSL\./)
+  const picked = await run($, 'watch')
+  expect(picked).toMatch(/^Watching QSL: /)
+  expect(picked.split('\n')).toHaveLength(1)
   expect(stored(w)?.program).toBe('QSL')
 })
 
@@ -126,4 +130,41 @@ test('a watch stored in the shared default file is not inherited by a keyed lane
   expect(text).not.toContain('watching')
   expect(text).toMatch(/hosts +local/)
   expect(asked(w).every(l => l.endsWith('--mine'))).toBe(true)
+})
+
+for (const viewport of [{ columns: 100, rows: 30, isFullscreen: false }, { columns: 100, rows: 30 }]) {
+  test(`a desktop attach opens the panes when it reports isFullscreen ${String(viewport.isFullscreen)}`, async ($, on) => {
+    trace('FR-034-AC-4')
+    const w = world(on, true)
+    outside(w)
+    await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: false })
+    await $.session.attach({ surface: 'desktop', clientId: 'desktop:default', viewport })
+    expect(w.opens.map(o => o.id)).toEqual(['factory', 'scope', 'work', 'leads', 'escalations', 'relay', 'team'])
+  })
+}
+
+test('a terminal attach that is not fullscreen opens no pane', async ($, on) => {
+  trace('FR-034-AC-4')
+  const w = world(on, true)
+  outside(w)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.session.attach({ surface: 'terminal', clientId: 'terminal:default', viewport: { columns: 100, rows: 30, isFullscreen: false } })
+  expect(w.opens).toEqual([])
+})
+
+test('/factory gives the docked answer on the desktop and the classic one on the terminal', async ($, on) => {
+  trace('FR-034-AC-4')
+  const w = world(on, true)
+  outside(w)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: false })
+  await $.session.attach({ surface: 'desktop', clientId: 'desktop:default', viewport: { columns: 100, rows: 30 } })
+  expect(await run($, '')).toMatch(/is focused at the right\./)
+})
+
+test('/factory on a terminal that is not fullscreen gives the classic answer', async ($, on) => {
+  trace('FR-034-AC-4')
+  const w = world(on, true)
+  outside(w)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(await run($, '')).toMatch(/Type another cell's number to switch/)
 })

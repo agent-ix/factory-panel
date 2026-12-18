@@ -47,3 +47,11 @@ export async function showView($: EngineInterface, _options: Options, view: View
   if (!opened.isPlaced) return `${spec.title} is waiting: ${opened.reason}`
   return isFullscreen ? `${spec.title} is focused at the right.` : `${spec.title} is open. Type another cell's number to switch, r refreshes, Esc closes.`
 }
+
+// The desktop app docks panes whatever layout it reports, and its commands carry no layout of their own: the clients
+// attached from it are kept, so that the answer to a command typed there is the docked one.
+const desktopClients = new Set<string>()
+export const desktopAttached = (clientId: string): void => void desktopClients.add(clientId)
+export const desktopDetached = (clientId: string): void => void desktopClients.delete(clientId)
+export const resetDesktop = (): void => desktopClients.clear()
+export const isDesktopAttached = (): boolean => desktopClients.size > 0

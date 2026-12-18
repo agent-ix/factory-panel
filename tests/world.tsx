@@ -99,6 +99,7 @@ export function world(on: On, withClock = false): World {
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.attach', (_, e) => ({ clientId: e.clientId }))
+  on('session.detach', (_, e) => ({ clientId: e.clientId }))
   if (!withClock) {
     on('clock.now', () => ({ value: Date.UTC(2026, 10, 24, 12, 0) }))
     on('clock.every', () => ({ value: undefined }))
