@@ -113,3 +113,17 @@ test('a session with no surface attached reads and opens nothing', async ($, on)
   expect(asked(w)).toEqual([])
   expect(w.ran.filter(l => l.startsWith('agent-msg whoami'))).toEqual([])
 })
+
+test('a watch stored in the shared default file is not inherited by a keyed lane session', async ($, on) => {
+  trace('FR-034-AC-2')
+  const w = world(on, true)
+  outside(w)
+  w.whoami.value = 'draco:QSL:code  (location)  model unknown'
+  w.program.value = programJson('QSL', { projects: [P1] }, 'QSL release train')
+  w.files.set(`${FP}/choices/default.json`, JSON.stringify({ program: 'ENG' }))
+  await started($, w)
+  const text = await run($, 'show')
+  expect(text).not.toContain('watching')
+  expect(text).toMatch(/hosts +local/)
+  expect(asked(w).every(l => l.endsWith('--mine'))).toBe(true)
+})

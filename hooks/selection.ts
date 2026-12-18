@@ -439,7 +439,9 @@ async function readParsed($: EngineInterface, dir: string, key: string, base: st
     const parsed = parseFile(text, shown(file, base))
     raw += text
     notes.push(...parsed.notes)
-    if (!parsed.ignored) return { parsed: { picked: parsed.picked, notes }, raw }
+    // The program a session watches is its own: the shared default file never gives it to a keyed session.
+    const { program: _watched, ...shared } = parsed.picked
+    if (!parsed.ignored) return { parsed: { picked: name === key ? parsed.picked : shared, notes }, raw }
   }
   return { parsed: { picked: {}, notes }, raw }
 }
