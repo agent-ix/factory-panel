@@ -67,6 +67,8 @@ export type World = {
   fetch: { value: ((url: string, body: string) => unknown) | undefined }
   /** The programs `ix-board --json program list --mine` lists: one, a list of several, or undefined for none. */
   program: { value: unknown }
+  /** The surfaces the session draws on, as `$.session.surfaces()` gives them. */
+  surfaces: { value: string[] }
   /** The programs `ix-board --json program list` (no --mine) lists, when they differ from `program`. */
   allPrograms: { value: unknown }
   /** The `unreadable` list of `ix-board --json program list --mine`: programs it could not load. */
@@ -82,7 +84,7 @@ export function world(on: On, withClock = false): World {
   resetLeads()
   resetScope()
   resetWork()
-  const w: World = { opens: [], closes: [], asks: [], statuses: [], store: new Map(), whoami: { value: 'draco:QSL:code  (location)  model unknown' }, listed: { value: undefined }, relayFails: { value: false }, registered: [], files: new Map(), writes: [], ran: [], leads: new Map(), boardAgents: [], whoamiTimeout: { value: undefined }, whoamiMode: { value: 'answer' }, reads: [], clock: undefined, stub: { value: undefined }, mvFails: { value: false }, fetch: { value: undefined }, program: { value: undefined }, allPrograms: { value: undefined }, unreadable: { value: [] } }
+  const w: World = { opens: [], closes: [], asks: [], statuses: [], store: new Map(), whoami: { value: 'draco:QSL:code  (location)  model unknown' }, listed: { value: undefined }, relayFails: { value: false }, registered: [], files: new Map(), writes: [], ran: [], leads: new Map(), boardAgents: [], whoamiTimeout: { value: undefined }, whoamiMode: { value: 'answer' }, reads: [], clock: undefined, stub: { value: undefined }, mvFails: { value: false }, fetch: { value: undefined }, program: { value: undefined }, surfaces: { value: [] }, allPrograms: { value: undefined }, unreadable: { value: [] } }
   if (withClock) w.clock = mock.clock(on, { now: Date.UTC(2026, 10, 24, 12, 0) })
   on('command.register', (_, e) => (w.registered.push(e.name), { value: { command: e.name } }))
   on('ui.open', (_, e) => {
@@ -99,6 +101,7 @@ export function world(on: On, withClock = false): World {
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.attach', (_, e) => ({ clientId: e.clientId }))
+  on('session.surfaces', () => ({ value: w.surfaces.value as never }))
   if (!withClock) {
     on('clock.now', () => ({ value: Date.UTC(2026, 10, 24, 12, 0) }))
     on('clock.every', () => ({ value: undefined }))

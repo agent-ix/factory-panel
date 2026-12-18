@@ -186,15 +186,38 @@ async function choose($: EngineInterface, command: string, rest: string): Promis
       return failed(() => writeChoice($, c => ({ ...c, hosts })), `Hosts: ${hosts}.`)
     }
     case 'watch': {
+      // One line, not the whole report: `/factory show` has that.
+      const said = async (name: string): Promise<string> => `Watching ${name}${await watchedScope()}. /factory watch off stops.`
+      const watchedScope = async (): Promise<string> => {
+        const sel = await choiceApplied($)
+        if (sel.scope.error !== null) return `: ${sel.scope.error}`
+        const refs = parseRefs(sel.scope.value) ?? []
+        if (refs.length === 0) return ': scope all'
+        const first = refs[0]!
+        const what = sel.scope.description ?? sel.scope.labels[refOf(first.kind, first.id)] ?? refOf(first.kind, first.id)
+        const kinds = ['initiative', 'project', 'ticket'].map(k => [k, refs.filter(r => r.kind === k).length] as const).filter(([, n]) => n > 0)
+        return `: ${what} (${kinds.map(([k, n]) => `${n} ${k}${n === 1 ? '' : 's'}`).join(', ')})`
+      }
+      const quiet = async (what: () => Promise<void>, line: () => Promise<string>): Promise<string> => {
+        try {
+          await what()
+        } catch (error) {
+          return `Could not save your choice: ${error instanceof Error ? error.message : String(error)}`
+        }
+        return line()
+      }
       const asked = rest.trim()
-      if (asked.toLowerCase() === 'off') return failed(() => writeChoice($, ({ program: _, ...c }) => c), "Stopped watching a program; the programs that list this session apply again.")
+      if (asked.toLowerCase() === 'off') {
+        const was = getSelection().watch
+        return quiet(() => writeChoice($, ({ program: _, ...c }) => c), async () => (await choiceApplied($), was === null ? 'Not watching a program.' : `Stopped watching ${was}.`))
+      }
       const found = await listProgramNames($)
       if (!found.ok) return `Could not list the programs: ${found.why}. Watching is unchanged.`
       const names = [...new Set(found.names)]
       if (names.length === 0) return 'ix-board lists no program to watch. Watching is unchanged.'
       const name = asked === '' ? (names.length === 1 ? names[0]! : undefined) : names.find(n => n.toLowerCase() === asked.toLowerCase())
       if (name === undefined) return `${asked === '' ? 'Several programs exist' : `${asked} is not a program`}. Type /factory watch <program>, one of: ${names.join(', ')}.`
-      return failed(() => writeChoice($, c => ({ ...c, [WATCH_KEY]: name })), `Watching ${name}.`)
+      return quiet(() => writeChoice($, c => ({ ...c, [WATCH_KEY]: name })), () => said(name))
     }
     default:
       return failed(() => clearChoice($), "Cleared your choices; the scope follows the program's and everything else the automatic view.")
@@ -227,12 +250,20 @@ export async function runFactory($: EngineInterface, options: Options, args: str
   return view === 'scope' && text !== '' ? `${opened}\n${scopeNow(sel)}` : opened
 }
 
+// The terminal says whether it docks panes. The desktop app's commands carry no layout, but it docks them: where a
+// desktop client draws and no terminal does, the answer is the docked one. Read when the command runs, so that it
+// holds after a reload, which keeps the client attached without a new attach.
+async function full($: EngineInterface, e: { presentation?: { isFullscreen?: boolean } }): Promise<boolean> {
+  if (e.presentation?.isFullscreen === true) return true
+  const surfaces = await $.session.surfaces().catch(() => [])
+  return surfaces.includes('desktop') && !surfaces.includes('terminal')
+}
+
 /** `/factory` and the per-view aliases, which take the arguments of the matching `/factory` command. */
 export function registerRouter(on: On, options: Options): void {
-  const full = (e: { presentation?: { isFullscreen?: boolean } }) => e.presentation?.isFullscreen === true
-  on('command.run', { command: 'factory' }, async ($, e) => ({ text: await runFactory($, options, e.args ?? '', full(e)) }))
-  on('command.run', { command: 'scope' }, async ($, e) => ({ text: await runFactory($, options, `scope ${e.args ?? ''}`, full(e)) }))
-  on('command.run', { command: 'escalations' }, async ($, e) => ({ text: await runFactory($, options, `escalations ${e.args ?? ''}`, full(e)) }))
-  on('command.run', { command: 'relay' }, async ($, e) => ({ text: await runFactory($, options, `relay ${e.args ?? ''}`, full(e)) }))
-  on('command.run', { command: 'team' }, async ($, e) => ({ text: await runFactory($, options, `team ${e.args ?? ''}`, full(e)) }))
+  on('command.run', { command: 'factory' }, async ($, e) => ({ text: await runFactory($, options, e.args ?? '', await full($, e)) }))
+  on('command.run', { command: 'scope' }, async ($, e) => ({ text: await runFactory($, options, `scope ${e.args ?? ''}`, await full($, e)) }))
+  on('command.run', { command: 'escalations' }, async ($, e) => ({ text: await runFactory($, options, `escalations ${e.args ?? ''}`, await full($, e)) }))
+  on('command.run', { command: 'relay' }, async ($, e) => ({ text: await runFactory($, options, `relay ${e.args ?? ''}`, await full($, e)) }))
+  on('command.run', { command: 'team' }, async ($, e) => ({ text: await runFactory($, options, `team ${e.args ?? ''}`, await full($, e)) }))
 }

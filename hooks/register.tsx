@@ -142,7 +142,8 @@ export const register: Register = (on, rawOptions) => {
       isScopeRead = true
       void guarded($, 'Selection', () => refreshScope($))
     }
-    if (options.openOnStart && e.viewport?.isFullscreen === true) {
+    // The desktop app docks panes whatever layout it reports.
+    if (options.openOnStart && (e.viewport?.isFullscreen === true || e.surface === 'desktop')) {
       const waiting = await paneIdsToReopen($).catch(() => new Set<string>())
       const reopen = PANES.filter(p => waiting.has(p.id) || !everOpened.has(p.id))
       reopen.forEach(p => everOpened.add(p.id))

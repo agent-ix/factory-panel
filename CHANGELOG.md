@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Changed
+
+- `/factory watch` answers in one line; `/factory show` keeps the full report.
+- A desktop client counts as docking panes: its attach opens the panes, and `/factory` there gives the docked answer, whatever layout it reports.
+
+## Unreleased
+
 ### Added
 
 - `/factory watch <program>` shows a program's scope, coordinator, lanes and teams from any session, including one outside herdr or in the desktop app. `/factory watch off` stops.
