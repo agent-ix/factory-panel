@@ -1,13 +1,6 @@
 # Changelog
 
-## Unreleased
-
-### Changed
-
-- `/factory watch` answers in one line; `/factory show` keeps the full report.
-- A desktop client counts as docking panes: its attach opens the panes, and `/factory` there gives the docked answer, whatever layout it reports.
-
-## Unreleased
+## 0.16.0
 
 ### Added
 
@@ -17,6 +10,8 @@
 
 - A surface that attaches (the desktop app) reads the selection and opens the panes, whether or not the host counts the session as interactive. A `-p` run with no surface still draws nothing.
 - Outside herdr the herdr chip reads `not in herdr` in a neutral color, not as an error.
+- `/factory watch` answers in one line; `/factory show` keeps the full report.
+- A desktop client counts as docking panes: its attach opens the panes, and `/factory` there gives the docked answer, whatever layout it reports.
 
 ## 0.15.0
 
