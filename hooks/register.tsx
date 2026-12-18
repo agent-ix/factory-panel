@@ -17,7 +17,7 @@ import { resetSchedule, setRefresh } from './schedule'
 import { resetSelection } from './selection'
 import { registerRouter } from './router'
 import { guarded, openPanes, paneIdsToReopen, readOptions, settlePanes } from './shared'
-import { desktopAttached, desktopDetached, isViewId, resetDesktop } from './views'
+import { isViewId } from './views'
 import { HEARTBEAT_MS, bandSources, drawn, paneSources, refreshScope, resetVisible } from './visible'
 
 // Each pane lives in its own file; open panes show as tabs beside the chat.
@@ -84,7 +84,6 @@ export const register: Register = (on, rawOptions) => {
   on('session.start', async ($, e, next) => {
     isScopeRead = e.isInteractive
     resetSelection()
-    resetDesktop()
     resetLeads()
     resetScope()
     resetWork()
@@ -138,13 +137,7 @@ export const register: Register = (on, rawOptions) => {
   // before it came waits undrawn and is placed now. Only a docking layout opens panes, and a
   // pane the person closed stays closed.
   // A desktop session may count as non-interactive, so the attach, not isInteractive, is what reads the selection.
-  on('session.detach', async ($, e, next) => {
-    desktopDetached(e.clientId)
-    return next(e)
-  })
-
   on('session.attach', async ($, e, next) => {
-    if (e.surface === 'desktop') desktopAttached(e.clientId)
     if (!isScopeRead) {
       isScopeRead = true
       void guarded($, 'Selection', () => refreshScope($))

@@ -6,7 +6,7 @@ import { readRecords } from './progress'
 import { SOURCE_NAMES, selectorErrorList, sourceState } from './sources'
 import { ALL, WATCH_KEY, clearChoice, getSelection, listProgramNames, normalizeModules, refreshSelection, writeChoice } from './selection'
 import type { Feature, Selection } from './selection'
-import { defaultView, isDesktopAttached, isViewId, showView } from './views'
+import { defaultView, isViewId, showView } from './views'
 import type { ViewId } from './views'
 import { joinRefs, parseRefs, refOf, resolveScope, unresolvedText } from './scopechoice'
 import { AGENT_LINES, SHOW_LINES, USER_COMMANDS } from './helptext'
@@ -250,14 +250,20 @@ export async function runFactory($: EngineInterface, options: Options, args: str
   return view === 'scope' && text !== '' ? `${opened}\n${scopeNow(sel)}` : opened
 }
 
-// The terminal says whether it docks panes; a desktop client that is attached docks them whatever it reports.
-const full = (e: { presentation?: { isFullscreen?: boolean } }): boolean => e.presentation?.isFullscreen === true || isDesktopAttached()
+// The terminal says whether it docks panes. The desktop app's commands carry no layout, but it docks them: where a
+// desktop client draws and no terminal does, the answer is the docked one. Read when the command runs, so that it
+// holds after a reload, which keeps the client attached without a new attach.
+async function full($: EngineInterface, e: { presentation?: { isFullscreen?: boolean } }): Promise<boolean> {
+  if (e.presentation?.isFullscreen === true) return true
+  const surfaces = await $.session.surfaces().catch(() => [])
+  return surfaces.includes('desktop') && !surfaces.includes('terminal')
+}
 
 /** `/factory` and the per-view aliases, which take the arguments of the matching `/factory` command. */
 export function registerRouter(on: On, options: Options): void {
-  on('command.run', { command: 'factory' }, async ($, e) => ({ text: await runFactory($, options, e.args ?? '', full(e)) }))
-  on('command.run', { command: 'scope' }, async ($, e) => ({ text: await runFactory($, options, `scope ${e.args ?? ''}`, full(e)) }))
-  on('command.run', { command: 'escalations' }, async ($, e) => ({ text: await runFactory($, options, `escalations ${e.args ?? ''}`, full(e)) }))
-  on('command.run', { command: 'relay' }, async ($, e) => ({ text: await runFactory($, options, `relay ${e.args ?? ''}`, full(e)) }))
-  on('command.run', { command: 'team' }, async ($, e) => ({ text: await runFactory($, options, `team ${e.args ?? ''}`, full(e)) }))
+  on('command.run', { command: 'factory' }, async ($, e) => ({ text: await runFactory($, options, e.args ?? '', await full($, e)) }))
+  on('command.run', { command: 'scope' }, async ($, e) => ({ text: await runFactory($, options, `scope ${e.args ?? ''}`, await full($, e)) }))
+  on('command.run', { command: 'escalations' }, async ($, e) => ({ text: await runFactory($, options, `escalations ${e.args ?? ''}`, await full($, e)) }))
+  on('command.run', { command: 'relay' }, async ($, e) => ({ text: await runFactory($, options, `relay ${e.args ?? ''}`, await full($, e)) }))
+  on('command.run', { command: 'team' }, async ($, e) => ({ text: await runFactory($, options, `team ${e.args ?? ''}`, await full($, e)) }))
 }

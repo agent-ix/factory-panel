@@ -152,19 +152,25 @@ test('a terminal attach that is not fullscreen opens no pane', async ($, on) => 
   expect(w.opens).toEqual([])
 })
 
-test('/factory gives the docked answer on the desktop and the classic one on the terminal', async ($, on) => {
+test('/factory gives the docked answer where only the desktop draws', async ($, on) => {
   trace('FR-034-AC-4')
   const w = world(on, true)
   outside(w)
+  w.surfaces.value = ['desktop']
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: false })
-  await $.session.attach({ surface: 'desktop', clientId: 'desktop:default', viewport: { columns: 100, rows: 30 } })
+  expect(await run($, '')).toMatch(/is focused at the right\./)
+  // A reload starts the session again with the desktop still attached and no new attach.
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: false })
   expect(await run($, '')).toMatch(/is focused at the right\./)
 })
 
-test('/factory on a terminal that is not fullscreen gives the classic answer', async ($, on) => {
+test('/factory gives the classic answer on a terminal that is not fullscreen, with or without a desktop joined', async ($, on) => {
   trace('FR-034-AC-4')
   const w = world(on, true)
   outside(w)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  w.surfaces.value = ['terminal']
+  expect(await run($, '')).toMatch(/Type another cell's number to switch/)
+  w.surfaces.value = ['terminal', 'desktop']
   expect(await run($, '')).toMatch(/Type another cell's number to switch/)
 })
