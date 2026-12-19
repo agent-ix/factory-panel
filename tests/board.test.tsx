@@ -280,6 +280,27 @@ test('an answer with an empty ready queue has ready 0 and one without the key ha
   expect((await progress(w2, [proj('N')])).progress!.loose.map(x => [x.ready, x.blocked, x.stalled])).toEqual([[null, null, null]])
 })
 
+test('stalled and blocked are clamped to what the row can draw, so the header is the sum of its rows', async ($, on) => {
+  trace("FR-023-AC-12")
+  const w = world(on, true)
+  ix(w, { projects: { P1: project('P1', 8, 10, { inProgress: 4, stalled: 3, blocked: 4 }), P2: project('P2', 0, 10, { inProgress: 5, stalled: 2, blocked: 9 }) } })
+  const p = (await progress(w, [proj('P1'), proj('P2')])).progress!
+  expect(p.loose.map(x => [x.inProgress, x.stalled, x.blocked])).toEqual([[2, 2, 0], [5, 2, 5]])
+  expect(p.header).toMatchObject({ stalled: 4, blocked: 5 })
+})
+
+test('a record holds no blocked or stalled where the count is unknown, and the stalled roll-up is unknown when any project lacks it', async ($, on) => {
+  trace("FR-023-AC-13", "FR-023-AC-14")
+  const w = world(on, true)
+  ix(w, { projects: { K: project('K', 1, 5, { blocked: 1, stalled: 0 }), U: project('U', 1, 5, { blocked: null, stalled: null }) } })
+  const p = (await progress(w, [proj('K'), proj('U')])).progress!
+  const recs = saved(w)
+  expect(recs[`project:${pid('K')}`]).toMatchObject({ blocked: 1, stalled: 0 })
+  expect(recs[`project:${pid('U')}`]).not.toHaveProperty('blocked')
+  expect(recs[`project:${pid('U')}`]).not.toHaveProperty('stalled')
+  expect(p.header).toMatchObject({ blocked: null, stalled: null })
+})
+
 // ---------------------------------------------------------------- FR-025 last good per project
 
 test('a successful call for project P writes project:<id> with the aliases and a new session reads it', async ($, on) => {

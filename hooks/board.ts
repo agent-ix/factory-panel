@@ -184,16 +184,20 @@ function rowsOf(status: Status, alone: boolean): Row[] {
     const shared = projects.filter(o => o.name === p.name).length > 1
     const queue = Array.isArray(status.ready_queue) ? status.ready_queue : null
     const ready = queue === null ? null : alone ? queue.length : shared || queue.some(r => typeof r?.project !== 'string') ? null : queue.filter(r => r.project === p.name).length
+    const inProgress = Math.max(0, Math.min(p.in_progress?.length ?? 0, total - done))
+    const blocked = countOf(p.blocked)
+    const stalled = countOf(p.stalled)
     return {
       id: typeof p.id === 'string' ? p.id : null,
       identifier: typeof p.identifier === 'string' ? p.identifier : null,
       name: p.name ?? 'project',
       done,
       total,
-      inProgress: Math.max(0, Math.min(p.in_progress?.length ?? 0, total - done)),
+      inProgress,
       ready,
-      blocked: countOf(p.blocked),
-      stalled: countOf(p.stalled),
+      // Stalled is a part of in progress and blocked a part of what is neither done, in progress nor ready, so every sum of rows is what the rows draw.
+      blocked: blocked === null ? null : Math.max(0, Math.min(blocked, total - done - inProgress - (ready ?? 0))),
+      stalled: stalled === null ? null : Math.min(stalled, inProgress),
       stages: stagesOf(p),
     }
   })
