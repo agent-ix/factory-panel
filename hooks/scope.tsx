@@ -4,7 +4,7 @@ import type { EngineInterface, On } from 'claude-code'
 import type { ChosenScope, ScopeInitiative, ScopeMeta, ScopeProject, ScopeCard, ScopeWarning, SourceError } from '../types'
 import { widgets } from './ui/widgets'
 import { ACCENT } from './ui/glyphs'
-import { CARD_BG, INK, after, ago, agoShort, errorText, progressBar } from './shared'
+import { CARD_BG, after, ago, agoShort, errorText, progressBar } from './shared'
 import { SCOPE_REUSE_MS, listLeads, readLead } from './leads'
 import type { LeadRead, WorkReport } from './leads'
 import { REFRESH_BUDGET_MS, resetBoard, selectorsOfRefs } from './board'
@@ -441,9 +441,9 @@ export function registerScope(on: On, _options: Options): void {
     const grouped = list.every(f => f.via !== 'chosen') && new Set(list.map(f => teamOf(f.address).toLowerCase())).size > 1
     const banner = sel.scope.error === null ? scopeBanner(scope, all, sel.scope.source) : null
 
-    const bar = (done: number, inProgress: number, ready: number, total: number, cells: number, complete = false) =>
+    const bar = (done: number, inProgress: number, stalled: number, ready: number, blocked: number, total: number, cells: number) =>
       Svg && (
-      <Svg source={progressBar(done, total, cells * 7, complete ? INK.good : INK.calm, inProgress, ready)} alt={`${done} of ${total} done`} width={cells * 7} height={6} />
+      <Svg source={progressBar(done, total, cells * 7, inProgress, stalled, ready, blocked)} alt={`${done} of ${total} done`} width={cells * 7} height={6} />
       )
 
     if (e.props.placement === 'widget') {
@@ -471,14 +471,15 @@ export function registerScope(on: On, _options: Options): void {
     const clip = (t: string, cells: number) => (t.length > cells ? `${t.slice(0, Math.max(1, cells - 1))}…` : t)
 
     /** One row: a name (or a button) in the name column, a bar of the shared width and `done/total` in the right column; a failed one has a dim empty bar and a dash. */
-    const row = (key: string, name: any, x: { done: number; total: number; inProgress: number; failed: boolean; ageText?: string; stale?: boolean }, indent: number, complete: boolean) => {
+    const row = (key: string, name: any, x: { done: number; total: number; inProgress: number; stalled: number | null; ready: number | null; blocked: number | null; failed: boolean; ageText?: string; stale?: boolean }, indent: number) => {
       const total = x.failed ? 1 : x.total
       const done = x.failed ? 0 : x.done
       const inProgress = x.failed ? 0 : x.inProgress
+      const [stalled, ready, blocked] = x.failed ? [0, 0, 0] : [x.stalled ?? 0, x.ready ?? 0, x.blocked ?? 0]
       return (
         <Box key={key} flexDirection="row" gap={1} alignItems="center">
           <Box width={cols.name + indent} paddingLeft={indent}>{name}</Box>
-          {Svg ? bar(done, inProgress, 0, total, cols.bar - indent, complete) : segmentBar(`${key}-bar`, done, inProgress, 0, total, cols.bar - indent)}
+          {Svg ? bar(done, inProgress, stalled, ready, blocked, total, cols.bar - indent) : segmentBar(`${key}-bar`, done, inProgress, stalled, ready, blocked, total, cols.bar - indent)}
           <Box width={COUNT} flexDirection="row" justifyContent="flex-end">
             <Text dimColor size="caption" tabular wrap="truncate-end">{x.failed ? '—' : `${x.done}/${x.total}`}</Text>
             {!x.failed && x.ageText ? <Text dimColor={!x.stale} color={x.stale ? 'warning' : undefined} size="caption" tabular>{` ${x.ageText}`}</Text> : null}
@@ -494,7 +495,7 @@ export function registerScope(on: On, _options: Options): void {
     const projectRow = (p: ScopeProject, prefix: string, indent: number, address: string) => {
       const label = clip(projectLabel(p), cols.name)
       const dim = p.failed || isDone(p) || p.old
-      const summary = row(`${prefix}-${p.key}`, <Text dimColor={dim} wrap="truncate-end">{label}</Text>, { ...p, ageText: !p.failed && p.old && p.at !== null ? age(p.at) : '', stale: p.at !== null && now - p.at > STALE_MS }, indent, isDone(p) && !p.old)
+      const summary = row(`${prefix}-${p.key}`, <Text dimColor={dim} wrap="truncate-end">{label}</Text>, { ...p, ageText: !p.failed && p.old && p.at !== null ? age(p.at) : '', stale: p.at !== null && now - p.at > STALE_MS }, indent)
       if (!ownership) return summary
       const assignments = assignedTo(p, cardRosters(sel, address, ownership.lists))
       return (
@@ -532,7 +533,6 @@ export function registerScope(on: On, _options: Options): void {
     const card = (f: ScopeCard) => {
       const hd = f.header
       const uncertain = hd !== null && (hd.partial || hd.oldestAt !== null)
-      const reached = hd !== null && hd.complete
       const pct = hd === null || hd.total === 0 ? null : Math.min(uncertain ? 99 : 100, Math.round((100 * hd.done) / hd.total))
       const barDone = hd === null ? 0 : uncertain && hd.total > 0 ? Math.min(hd.done, hd.total - 1) : hd.done
       const isOpen = !collapsed.includes(f.address)
@@ -554,7 +554,7 @@ export function registerScope(on: On, _options: Options): void {
         const name = <Button key={`ini-${f.address}-${i.key}`} plain label={label} onPress={() => void toggleCollapsed($, i.key)} />
         return (
           <Box key={`init-${f.address}-${i.key}`} flexDirection="column">
-            {row(`irow-${f.address}-${i.key}`, name, { done, total: i.total, inProgress: i.inProgress, failed: i.failed !== null || i.counted === 0 }, 0, !iu && i.total > 0 && i.done >= i.total)}
+            {row(`irow-${f.address}-${i.key}`, name, { done, total: i.total, inProgress: i.inProgress, stalled: i.stalled, ready: i.ready, blocked: i.blocked, failed: i.failed !== null || i.counted === 0 }, 0)}
             {!shut && i.failed === null && visible(i.projects).map(p => projectRow(p, `${f.address}-${i.key}`, INDENT, f.address))}
           </Box>
         )
@@ -574,7 +574,7 @@ export function registerScope(on: On, _options: Options): void {
           {hd !== null && (
             <Box flexDirection="column">
               <Box key={`head-${f.address}`} flexDirection="row" gap={1} alignItems="center">
-                {Svg ? bar(barDone, hd.inProgress, 0, hd.total, headBar, reached) : segmentBar(`all-${f.address}`, barDone, hd.inProgress, 0, hd.total, headBar)}
+                {Svg ? bar(barDone, hd.inProgress, hd.stalled ?? 0, hd.ready ?? 0, hd.blocked ?? 0, hd.total, headBar) : segmentBar(`all-${f.address}`, barDone, hd.inProgress, hd.stalled ?? 0, hd.ready ?? 0, hd.blocked ?? 0, hd.total, headBar)}
                 <Box width={COUNT} justifyContent="flex-end">
                   <Text dimColor size="caption" tabular>{hd.done}/{hd.total}</Text>
                 </Box>

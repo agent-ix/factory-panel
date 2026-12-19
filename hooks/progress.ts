@@ -17,8 +17,10 @@ export type ProgressRecord = {
   inProgress: number
   /** Entries of the ready queue that are the project's; absent when the answer did not say. */
   ready?: number
-  /** Entries of the blocker layers not classified Completed; absent when the answer carried none. */
+  /** Tickets waiting on an open blocker, from the project's `blocked`; absent when the answer carried none. */
   blocked?: number
+  /** In-progress entries with no recent activity; absent when the answer carried none. */
+  stalled?: number
   /** Stage counts of the open work, by state, from `open_by_state`. */
   stages?: Record<string, number>
   /** True for a record that holds only the name of a project whose counts were never read: it draws nothing. */

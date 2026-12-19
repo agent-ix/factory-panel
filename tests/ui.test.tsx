@@ -1,8 +1,10 @@
 import { expect } from 'claude-code/testing'
 import { test } from './loud'
+import { trace } from './trace'
 
-import { ACCENT, DOING, READY, TRACK, bar, cellBar, loadColor, spark, stackBar, tempColor, usd } from '../hooks/ui/glyphs'
+import { ACCENT, BLOCKED, DONE, READY, STALLED, TRACK, bar, cellBar, loadColor, spark, stackBar, tempColor, usd } from '../hooks/ui/glyphs'
 import { widgets } from '../hooks/ui/widgets'
+import { progressBar } from '../hooks/shared'
 
 // Colour maths for the palette test: WCAG contrast and HSL of a #rrggbb colour.
 const channels = (hex: string): [number, number, number] => {
@@ -89,11 +91,12 @@ test('a status chip is a bracketed name, the name in the state color, with no co
 test('a progress row is a name, a segment bar and a right-aligned count, with no percentage', async () => {
   const el = (type: string) => (props: Record<string, unknown>) => ({ type, props })
   const { progressRow } = widgets({ Box: el('Box'), Text: el('Text'), Button: el('Button') } as never)
-  const text = JSON.stringify(progressRow('r', 'Payments ledger', 34, 4, 0, 39, 20, 10))
+  const text = JSON.stringify(progressRow('r', 'Payments ledger', 30, 4, 1, 2, 1, 39, 20, 10))
   expect(text).toContain('Payments ledger')
-  expect(text).toContain('"children":["34","/","39"]')
+  expect(text).toContain('"children":["30","/","39"]')
   expect(text).not.toContain('%')
-  expect(text).toContain(DOING)
+  expect(text).toContain(ACCENT)
+  expect(text).toContain(DONE)
 })
 
 test('the whole-cell bar rounds to whole cells', async () => {
@@ -109,68 +112,112 @@ test('the whole-cell bar rounds to whole cells', async () => {
 const runs = (...a: Parameters<typeof stackBar>) => stackBar(...a).map(r => [r.fg, r.text])
 
 test('a stacked bar is whole █ cells shared out by largest remainder, one colour per run', async () => {
-  // Categories: 0 done, 1 in progress, 2 ready, 3 the remainder (track). A run is [category, text].
-  expect(runs(16, 0, 0, 128, 16)).toEqual([[0, '██'], [3, '█'.repeat(14)]])
-  expect(runs(0, 0, 0, 128, 4)).toEqual([[3, '████']])
-  expect(runs(128, 0, 0, 128, 4)).toEqual([[0, '████']])
+  // Categories: 0 done, 1 in progress, 2 stalled, 3 ready, 4 blocked, 5 the remainder (track). A run is [category, text].
+  expect(runs(16, 0, 0, 0, 0, 128, 16)).toEqual([[0, '██'], [5, '█'.repeat(14)]])
+  expect(runs(0, 0, 0, 0, 0, 128, 4)).toEqual([[5, '████']])
+  expect(runs(128, 0, 0, 0, 0, 128, 4)).toEqual([[0, '████']])
   // 2.5 cells of in progress round to 3 by largest remainder (the tie goes to the earlier section).
-  expect(runs(16, 20, 0, 128, 16)).toEqual([[0, '██'], [1, '███'], [3, '█'.repeat(11)]])
-  expect(runs(16, 20, 8, 128, 16)).toEqual([[0, '██'], [1, '███'], [2, '█'], [3, '█'.repeat(10)]])
+  expect(runs(16, 20, 0, 0, 0, 128, 16)).toEqual([[0, '██'], [1, '███'], [5, '█'.repeat(11)]])
+  expect(runs(16, 20, 0, 8, 0, 128, 16)).toEqual([[0, '██'], [1, '███'], [3, '█'], [5, '█'.repeat(10)]])
+  // stalled is carved out of in progress and blocked out of the remainder.
+  expect(runs(16, 20, 8, 0, 0, 128, 16)).toEqual([[0, '██'], [1, '██'], [2, '█'], [5, '█'.repeat(11)]])
+  expect(runs(16, 0, 0, 0, 16, 128, 16)).toEqual([[0, '██'], [4, '██'], [5, '█'.repeat(12)]])
+  // every section non-zero: six runs, in the order done, in progress, stalled, ready, blocked, rest.
+  expect(runs(32, 32, 16, 16, 16, 128, 16).map(r => r[0])).toEqual([0, 1, 2, 3, 4, 5])
+  // stalled never exceeds in progress, and blocked never exceeds what is left.
+  expect(runs(0, 2, 5, 0, 0, 4, 4)).toEqual([[2, '██'], [5, '██']])
+  expect(runs(1, 1, 0, 1, 9, 4, 4)).toEqual([[0, '█'], [1, '█'], [3, '█'], [4, '█']])
   // 999 of 1000 never fills the bar: done takes at most cells - 1.
-  expect(runs(999, 0, 0, 1000, 16)).toEqual([[0, '█'.repeat(15)], [3, '█']])
+  expect(runs(999, 0, 0, 0, 0, 1000, 16)).toEqual([[0, '█'.repeat(15)], [5, '█']])
   // with one in progress the section takes a cell from done; nothing is left for the track.
-  expect(runs(999, 1, 0, 1000, 16)).toEqual([[0, '█'.repeat(15)], [1, '█']])
-  expect(runs(990, 0, 9, 1000, 16)).toEqual([[0, '█'.repeat(14)], [2, '█'], [3, '█']])
+  expect(runs(999, 1, 0, 0, 0, 1000, 16)).toEqual([[0, '█'.repeat(15)], [1, '█']])
+  expect(runs(990, 0, 0, 9, 0, 1000, 16)).toEqual([[0, '█'.repeat(14)], [3, '█'], [5, '█']])
   // zero total and NaN give an all-track bar.
-  expect(runs(3, 2, 1, 0, 4)).toEqual([[3, '████']])
-  expect(runs(NaN, NaN, NaN, NaN, 4)).toEqual([[3, '████']])
+  expect(runs(3, 2, 1, 1, 1, 0, 4)).toEqual([[5, '████']])
+  expect(runs(NaN, NaN, NaN, NaN, NaN, NaN, 4)).toEqual([[5, '████']])
   // a tiny non-zero section still gets one whole cell, taken from the largest.
-  expect(runs(0, 1, 0, 1000, 10)).toEqual([[1, '█'], [3, '█'.repeat(9)]])
+  expect(runs(0, 1, 0, 0, 0, 1000, 10)).toEqual([[1, '█'], [5, '█'.repeat(9)]])
+  expect(runs(0, 0, 0, 0, 1, 1000, 10)).toEqual([[4, '█'], [5, '█'.repeat(9)]])
   // with no room (three sections in two cells) the later small sections get no cell.
-  expect(runs(1, 1, 1, 16, 2)).toEqual([[0, '█'], [3, '█']])
+  expect(runs(1, 1, 0, 1, 0, 16, 2)).toEqual([[0, '█'], [5, '█']])
   // no run carries a background colour or a partial block.
-  expect(stackBar(55, 10, 5, 100, 12).every(r => /^█+$/.test(r.text) && !('bg' in r))).toBe(true)
+  expect(stackBar(55, 10, 3, 5, 5, 100, 12).every(r => /^█+$/.test(r.text) && !('bg' in r))).toBe(true)
 })
 
 test('stacked bar cells add up to the width, with every present section visible, for every mix', async () => {
   const bad: number[][] = []
-  for (let d = 0; d <= 80; d++) {
-    for (let i = 0; d + i <= 80; i++) {
-      for (let r = 0; d + i + r <= 80; r++) {
-        const out = stackBar(d, i, r, 80, 10)
-        const n = [0, 0, 0, 0]
-        out.forEach(run => (n[run.fg]! += run.text.length))
-        const merged = out.every((run, k) => k === 0 || out[k - 1]!.fg !== run.fg)
-        const rest = 80 - d - i - r
-        const ok =
-          n.reduce((a, b) => a + b, 0) === 10 &&
-          merged &&
-          out.every(run => /^█+$/.test(run.text)) &&
-          (d === 0 || n[0]! >= 1) &&
-          (i === 0 || n[1]! >= 1) &&
-          (r === 0 || n[2]! >= 1) &&
-          (rest === 0 || n[3]! >= 1) &&
-          (d === 80 || n[0]! <= 9)
-        if (!ok) bad.push([d, i, r])
+  const T = 20
+  for (let d = 0; d <= T; d++) {
+    for (let i = 0; d + i <= T; i++) {
+      for (const st of [0, Math.floor(i / 2), i]) {
+        for (let r = 0; d + i + r <= T; r += 2) {
+          for (let b = 0; d + i + r + b <= T; b += 3) {
+            const out = stackBar(d, i, st, r, b, T, 10)
+            const n = [0, 0, 0, 0, 0, 0]
+            out.forEach(run => (n[run.fg]! += run.text.length))
+            const merged = out.every((run, k) => k === 0 || out[k - 1]!.fg !== run.fg)
+            const rest = T - d - i - r - b
+            const ok =
+              n.reduce((a, c) => a + c, 0) === 10 &&
+              merged &&
+              out.every(run => /^█+$/.test(run.text)) &&
+              (d === 0 || n[0]! >= 1) &&
+              (i - st === 0 || n[1]! >= 1) &&
+              (st === 0 || n[2]! >= 1) &&
+              (r === 0 || n[3]! >= 1) &&
+              (b === 0 || n[4]! >= 1) &&
+              (rest === 0 || n[5]! >= 1) &&
+              (d === T || n[0]! <= 9)
+            if (!ok) bad.push([d, i, st, r, b])
+          }
+        }
       }
     }
   }
   expect(bad.slice(0, 5)).toEqual([])
 })
 
+test('the six sections draw in their tokens and the legend names them on one line', async () => {
+  trace('FR-023-AC-11')
+  const el = (type: string) => (props: Record<string, unknown>) => ({ type, props })
+  const { segmentBar, legend } = widgets({ Box: el('Box'), Text: el('Text'), Button: el('Button') } as never)
+  const colours = ((segmentBar('b', 32, 32, 16, 16, 16, 128, 16) as unknown as { props: { children: { props: { color: string } }[] } }).props.children).map(c => c.props.color)
+  expect(colours).toEqual([DONE, ACCENT, STALLED, READY, BLOCKED, TRACK])
+  const text = JSON.stringify(legend())
+  const names = ['done', 'in progress', 'stalled', 'ready', 'blocked', 'rest']
+  expect(names.map(n => text.indexOf(`"${n}"`)).every((at, k, all) => at >= 0 && (k === 0 || at > all[k - 1]!))).toBe(true)
+  expect(text.match(/"flexDirection":"row","gap":2/g)).toHaveLength(1)
+  expect(text).not.toContain('"column"')
+})
+
+test('the desktop bar draws the same six tokens', async () => {
+  trace('FR-023-AC-11')
+  const svg = progressBar(32, 128, 160, 32, 16, 16, 16)
+  for (const c of [DONE, ACCENT, STALLED, READY, BLOCKED, TRACK]) expect(svg).toContain(`fill="${c}"`)
+  expect(progressBar(0, 0, 160)).not.toContain(DONE)
+})
+
 test('the bar colours read on a dark terminal and the track sits below them', async () => {
   const bg = '#1e1e1e'
-  const sections = [ACCENT, DOING, READY]
+  const sections = [DONE, ACCENT, STALLED, READY, BLOCKED]
   for (const c of sections) expect(contrastRatio(c, bg)).toBeGreaterThanOrEqual(3)
   expect(contrastRatio(TRACK, bg)).toBeGreaterThanOrEqual(1.1)
-  for (const c of sections) expect(contrastRatio(TRACK, c)).toBeGreaterThanOrEqual(2.9)
-  // Adjacent pairs in bar order, at the owner's palette: the achieved ratios are done/in progress 1.84,
-  // in progress/ready 1.57, ready/track 3.56, done/ready 1.17 and done/track 3.04; the floors are those less a margin.
-  expect(contrastRatio(ACCENT, DOING)).toBeGreaterThanOrEqual(1.7)
-  expect(contrastRatio(DOING, READY)).toBeGreaterThanOrEqual(1.45)
-  expect(contrastRatio(READY, TRACK)).toBeGreaterThanOrEqual(3.3)
-  expect(contrastRatio(ACCENT, READY)).toBeGreaterThanOrEqual(1.1)
-  expect(contrastRatio(ACCENT, TRACK)).toBeGreaterThanOrEqual(2.9)
-  expect(new Set([ACCENT, DOING, READY, TRACK]).size).toBe(4)
+  // Every section stays visibly apart from the rail; the dimmed blue and the red sit closest to it.
+  for (const c of [DONE, ACCENT, READY]) expect(contrastRatio(TRACK, c)).toBeGreaterThanOrEqual(2.9)
+  expect(contrastRatio(TRACK, STALLED)).toBeGreaterThanOrEqual(2.2)
+  expect(contrastRatio(TRACK, BLOCKED)).toBeGreaterThanOrEqual(2.4)
+  // Adjacent pairs in bar order, at the owner's palette: the achieved ratios are done/in progress 1.27,
+  // in progress/stalled 1.29, stalled/ready 1.50, ready/blocked 1.37 and blocked/track 2.61; the floors are those less a margin.
+  expect(contrastRatio(DONE, ACCENT)).toBeGreaterThanOrEqual(1.2)
+  expect(contrastRatio(ACCENT, STALLED)).toBeGreaterThanOrEqual(1.2)
+  expect(contrastRatio(STALLED, READY)).toBeGreaterThanOrEqual(1.4)
+  expect(contrastRatio(READY, BLOCKED)).toBeGreaterThanOrEqual(1.3)
+  expect(contrastRatio(BLOCKED, TRACK)).toBeGreaterThanOrEqual(2.4)
+  expect(new Set([DONE, ACCENT, STALLED, READY, BLOCKED, TRACK]).size).toBe(6)
+  // Hues tell the sections apart where the lightness is close: green, blue, a blue, blue-grey, red.
+  expect(hslOf(DONE).h).toBeGreaterThan(100)
+  expect(hslOf(DONE).h).toBeLessThan(170)
   expect(hslOf(ACCENT).h).toBeGreaterThan(200)
+  expect(hslOf(STALLED).h).toBeGreaterThan(200)
+  expect(hslOf(BLOCKED).h < 20 || hslOf(BLOCKED).h > 340).toBe(true)
 })

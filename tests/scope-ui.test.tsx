@@ -55,7 +55,7 @@ async function draw($: $t, surface: 'terminal' | 'desktop' = 'terminal', placeme
   return d
 }
 /** The prose of the card: no bars, no legend. */
-const prose = (d: Drawn) => d.lines.filter(l => !/^[█░■ ]+$/.test(l) && !['done', 'in progress', 'ready', 'rest'].includes(l)).join('\n')
+const prose = (d: Drawn) => d.lines.filter(l => !/^[█░■ ]+$/.test(l) && !['done', 'in progress', 'stalled', 'ready', 'blocked', 'rest'].includes(l)).join('\n')
 /** The number the warning icon shows, or null where it is not drawn. */
 const warnCount = (d: Drawn): number | null => {
   const b = d.buttons.find(x => x.key === 'warnings-toggle')
@@ -91,15 +91,14 @@ test('a project shows Remaining, Ready and Blocked from its own answer in the fo
   trace("FR-023-AC-3", "FR-023-AC-9")
   await setup($, on, { initiatives: ['A'] }, {
     roadmap: [{ name: 'A', projects: [{ name: 'P1' }, { name: 'P2' }, { name: 'P3' }, { name: 'Z' }] }],
-    projects: { P1: project("P1", 10, 25, { ready: 3, layers: { open: 3, completed: 1 } }), Z: MILESTONE, P2: project('P2', 1, 4, { ready: 0 }), P3: project('P3', 1, 4, { ready: null }) },
+    projects: { P1: project("P1", 10, 25, { ready: 3, blocked: 3 }), Z: MILESTONE, P2: project('P2', 1, 4, { ready: 0 }), P3: project('P3', 1, 4, { ready: null, blocked: null }) },
   })
   const d = await draw($)
   expect(prose(d)).not.toMatch(/left|ready|blocked|remaining/)
   await d.press('warnings-toggle')
-  // P1 and P2 were answered by one call, which does not say whose a blocker is; P3 was answered alone.
-  expect(d.text).toMatch(m(/^A \/ P1: 15 remaining · ready 3 · blocked -$/))
-  expect(d.text).toMatch(m(/^A \/ P2: 3 remaining · ready 0 · blocked -$/))
-  expect(d.text).toMatch(m(/^A \/ P3: 3 remaining · ready - · blocked 0$/))
+  expect(d.text).toMatch(m(/^A \/ P1: 15 remaining · ready 3 · blocked 3$/))
+  expect(d.text).toMatch(m(/^A \/ P2: 3 remaining · ready 0 · blocked 0$/))
+  expect(d.text).toMatch(m(/^A \/ P3: 3 remaining · ready - · blocked -$/))
   await d.unmount()
 })
 

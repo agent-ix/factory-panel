@@ -34,10 +34,9 @@ const act = (kind: string, identifier: string, title: string, ago: number, n: nu
 const rich = (extra: Record<string, unknown> = {}) =>
   JSON.stringify({
     ready_queue: [],
-    blocker_layers: [],
     projects: [
       {
-        id: 'p1', identifier: 'p1', name: 'Alpha', membership: 'full_project', open_by_state: [], progress: { done: 1, total: 4 }, milestones: [],
+        id: 'p1', identifier: 'p1', name: 'Alpha', blocked: 0, stalled: 0, membership: 'full_project', open_by_state: [], progress: { done: 1, total: 4 }, milestones: [],
         in_progress: [issue('QSL-1240', 'proof gate checks every obligation', 'Coding', [pr('open')]), issue('QSL-1251', 'residual defects', 'Specced', []), issue('QSL-1300', 'in progress but no lead reports it', 'Coding', [])],
         recently_closed: [issue('QSL-1238', 'timed clock', 'Done', [pr('merged')])],
         unmilestoned: { in_progress: [], recently_closed: [], open_by_state: [], progress: { done: 0, total: 0 } },
@@ -49,7 +48,7 @@ const rich = (extra: Record<string, unknown> = {}) =>
 
 /** The answer of an ix-board older than 0.9.0, inside the stale `result` wrapper. */
 const old = () =>
-  JSON.stringify({ result: { ready_queue: [], blocker_layers: [], projects: [{ id: 'p1', identifier: 'p1', name: 'Alpha', progress: { done: 1, total: 4 }, in_progress: [{ id: 'i1', identifier: 'QSL-1240', title: 'proof gate checks every obligation', state: 'Coding' }], open_by_state: [] }] } })
+  JSON.stringify({ result: { ready_queue: [], projects: [{ id: 'p1', identifier: 'p1', name: 'Alpha', blocked: 0, stalled: 0, progress: { done: 1, total: 4 }, in_progress: [{ id: 'i1', identifier: 'QSL-1240', title: 'proof gate checks every obligation', state: 'Coding' }], open_by_state: [] }] } })
 
 const events = (...rows: [string, string, string, string, number][]) =>
   JSON.stringify({ version: 1, truncated: false, has_more: false, next_cursor: '1-0', events: rows.map(([address, ticket, role, status, ago], i) => ({ id: `${i}-0`, at_ms: NOW - ago * MIN, binding: { address }, change: { kind: 'agent', agent: { agent_id: `a${i}`, name: `n${i}`, ticket, role, status, pane: null, session: null, reported_at_ms: NOW - ago * MIN } } })) })
@@ -674,7 +673,7 @@ const KEY = 'progress:project:Alpha'
 
 /** The gate as a build older than 0.9.0 leaves it: a progress answer with no tickets or activity, read 5 minutes ago. */
 const seedGate = (w: World, entry: Record<string, unknown> = {}) => {
-  const data = { at: NOW - 5 * MIN, roadmapError: null, sourceError: null, expansions: [], outcomes: {}, blockers: 0 }
+  const data = { at: NOW - 5 * MIN, roadmapError: null, sourceError: null, expansions: [], outcomes: {} }
   w.files.set(GATE, JSON.stringify({ backoffUntil: null, entries: { [KEY]: { at: NOW - 5 * MIN, claimAt: null, data, ...entry } } }))
 }
 
@@ -837,7 +836,7 @@ async function filtering($: $t, on: Parameters<TestBody>[1], choices: Record<str
     return prior?.(argv, init)
   }
   const ledger = () => out(rich().replaceAll('"p1"', JSON.stringify(P_LEDGER)).replaceAll('"Alpha"', '"Ledger"'))
-  const empty = (id: string, name: string) => () => out(JSON.stringify({ ready_queue: [], blocker_layers: [], projects: [{ id, identifier: id, name, membership: 'full_project', open_by_state: [], progress: { done: 0, total: 0 }, milestones: [], in_progress: [] }] }))
+  const empty = (id: string, name: string) => () => out(JSON.stringify({ ready_queue: [], projects: [{ id, identifier: id, name, blocked: 0, stalled: 0, membership: 'full_project', open_by_state: [], progress: { done: 0, total: 0 }, milestones: [], in_progress: [] }] }))
   const chunks: Record<string, string> = { [P_PAYMENTS]: 'Payments', [P_ELSEWHERE]: 'Elsewhere' }
   ix(w, {
     other: args => (args[0] === 'project-chunk' && args[1]! in chunks ? out(JSON.stringify({ name: chunks[args[1]!] })) : out('', 1, 'not stubbed')),

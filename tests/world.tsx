@@ -281,12 +281,16 @@ export type ProjectSpec = {
   id?: string
   /** `ready_queue` entries; null leaves the key out as an answer without it */
   ready?: number | null
-  /** `blocker_layers` entries by classification; null leaves the key out */
-  layers?: { open: number; completed: number } | null
+  /** the project's `blocked` count; null leaves the key out */
+  blocked?: number | null
+  /** the project's `stalled` count, a part of `inProgress`; null leaves the key out */
+  stalled?: number | null
   states?: { state: string; count: number }[]
 }
 
 const projectEntry = (p: ProjectSpec) => ({
+  ...(p.blocked === null ? {} : { blocked: p.blocked ?? 0 }),
+  ...(p.stalled === null ? {} : { stalled: p.stalled ?? 0 }),
   id: p.id ?? pid(p.name),
   identifier: p.id ?? pid(p.name),
   in_progress: Array.from({ length: p.inProgress ?? 0 }, (_, i) => ({ id: `t${i}`, identifier: `QSL-${i}`, state: 'In Progress', title: 'a ticket' })),
@@ -300,16 +304,14 @@ const projectEntry = (p: ProjectSpec) => ({
 })
 
 const readyEntry = (project: string, i: number) => ({ identifier: `QSL-${100 + i}`, next_step: 'specify', project, reason: 'all recursive blockers are Completed', title: 'a ready ticket' })
-const layerEntry = (classification: string, i: number) => ({ classification, focus_root_ids: [], identifier: `QSL-${200 + i}`, state: classification === 'Completed' ? 'Done' : 'In Progress', title: 'a blocker' })
 
 /**
- * What `ix-board --json scope status` prints: the keys of a real answer (`blocker_layers`, `excluded_ready_count`,
- * `fetched_at`, `projects` with their `id`, `identifier`, `progress`, `open_by_state`, `in_progress`..., `ready_queue`,
+ * What `ix-board --json scope status` prints: the keys of a real answer (`excluded_ready_count`,
+ * `fetched_at`, `projects` with their `id`, `identifier`, `progress`, `blocked`, `stalled`, `open_by_state`, `in_progress`..., `ready_queue`,
  * `work_milestones`). A project call holds one project and a ready queue of its own; an initiative call holds many.
  */
 export const statusJson = (projects: ProjectSpec[], ready = 0) => {
   const first = projects[0]
-  const layers = first?.layers === undefined ? [] : first.layers
   const queue = projects.flatMap(p => (p.ready === null ? [] : Array.from({ length: p.ready ?? (projects.length === 1 ? ready : 0) }, (_, i) => readyEntry(p.name, i))))
   const answer: Record<string, unknown> = {
     excluded_ready_count: 0,
@@ -318,7 +320,6 @@ export const statusJson = (projects: ProjectSpec[], ready = 0) => {
     work_milestones: [],
   }
   if (!(projects.length === 1 && first?.ready === null)) answer.ready_queue = queue
-  if (layers !== null) answer.blocker_layers = [[...Array.from({ length: layers.open }, (_, i) => layerEntry('Open', i)), ...Array.from({ length: layers.completed }, (_, i) => layerEntry('Completed', layers.open + i))]]
   return JSON.stringify(answer)
 }
 
@@ -370,7 +371,7 @@ export const projectRefs = (args: readonly string[]): string[] => args.flatMap((
 
 /**
  * The answer of one combined `scope status` call made of the answers its projects would give alone: like ix-board, the
- * whole call fails with the first failing project's text; else the projects, ready queues and blocker layers are one.
+ * whole call fails with the first failing project's text; else the projects and ready queues are one.
  */
 export function combine(runs: readonly Run[]): Run {
   const failed = runs.find(r => r.exitCode !== 0)
@@ -378,7 +379,7 @@ export function combine(runs: readonly Run[]): Run {
   if (runs.length === 1) return runs[0]!
   const answers = runs.map(r => JSON.parse(r.stdout) as Record<string, unknown[] | undefined>)
   const joined: Record<string, unknown> = { ...answers[0], projects: answers.flatMap(a => a.projects ?? []) }
-  for (const key of ['ready_queue', 'blocker_layers']) {
+  for (const key of ['ready_queue']) {
     delete joined[key]
     if (answers.some(a => a[key] !== undefined)) joined[key] = answers.flatMap(a => a[key] ?? [])
   }

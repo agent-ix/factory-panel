@@ -261,23 +261,23 @@ test('initiatives that cannot be enumerated are failed with projects unknown and
 
 // ---------------------------------------------------------------- FR-023 numbers of a project row
 
-test('a project with 10 of 25 done, 3 ready entries and 4 blocker entries of which 1 is completed has remaining 15, ready 3 and blocked 3', async ($, on) => {
+test('a project with 10 of 25 done, 3 ready entries, blocked 3 and stalled 1 has remaining 15, ready 3, blocked 3 and stalled 1', async ($, on) => {
   trace("FR-023-AC-2")
   const w = world(on, true)
-  ix(w, { projects: { P: project('P', 10, 25, { ready: 3, layers: { open: 3, completed: 1 } }) } })
+  ix(w, { projects: { P: project('P', 10, 25, { ready: 3, inProgress: 2, blocked: 3, stalled: 1 }) } })
   const p = (await progress(w, [proj('P')])).progress!
-  expect(p.loose[0]).toMatchObject({ done: 10, total: 25, ready: 3, blocked: 3 })
-  expect(p.header).toMatchObject({ remaining: 15, ready: 3, blocked: 3 })
+  expect(p.loose[0]).toMatchObject({ done: 10, total: 25, ready: 3, blocked: 3, stalled: 1 })
+  expect(p.header).toMatchObject({ remaining: 15, ready: 3, blocked: 3, stalled: 1 })
 })
 
 test('an answer with an empty ready queue has ready 0 and one without the key has null, drawn as a dash', async ($, on) => {
   trace("FR-023-AC-3")
   const w = world(on, true)
-  ix(w, { projects: { E: project('E', 1, 2, { ready: 0, layers: { open: 0, completed: 0 } }) } })
+  ix(w, { projects: { E: project('E', 1, 2, { ready: 0, blocked: 0 }) } })
   expect((await progress(w, [proj('E')])).progress!.loose.map(x => [x.ready, x.blocked])).toEqual([[0, 0]])
   const w2 = world(on, true)
-  ix(w2, { projects: { N: project('N', 1, 2, { ready: null, layers: null }) } })
-  expect((await progress(w2, [proj('N')])).progress!.loose.map(x => [x.ready, x.blocked])).toEqual([[null, null]])
+  ix(w2, { projects: { N: project('N', 1, 2, { ready: null, blocked: null, stalled: null }) } })
+  expect((await progress(w2, [proj('N')])).progress!.loose.map(x => [x.ready, x.blocked, x.stalled])).toEqual([[null, null, null]])
 })
 
 // ---------------------------------------------------------------- FR-025 last good per project
@@ -499,14 +499,13 @@ test('nineteen projects under two selectors make one call and no roadmap call, a
   expect(p.header).toMatchObject({ counted: 19, enumerated: 19, done: 190, total: 380 })
 })
 
-test('of a combined answer no row has a blocked count, the header counts each open blocker once, and rows sharing a name have no ready count', async ($, on) => {
+test('of a combined answer each row has its own blocked count, the header sums them, and rows sharing a name have no ready count', async ($, on) => {
   trace("FR-026-AC-17", "FR-023-AC-9")
   const w = world(on, true)
-  // The two answers name the blockers QSL-200.. alike: two of them are the same tickets.
-  ix(w, { projects: { P: project('P', 1, 9, { ready: 3, layers: { open: 3, completed: 1 } }), Q: project('Q', 1, 9, { ready: 1, layers: { open: 2, completed: 0 } }) } })
+  ix(w, { projects: { P: project('P', 1, 9, { ready: 3, blocked: 3 }), Q: project('Q', 1, 9, { ready: 1, blocked: 2 }) } })
   const p = (await progress(w, [proj('P'), proj('Q')])).progress!
-  expect(p.loose.map(x => [x.ready, x.blocked])).toEqual([[3, null], [1, null]])
-  expect(p.header).toMatchObject({ ready: 4, blocked: 3 })
+  expect(p.loose.map(x => [x.ready, x.blocked])).toEqual([[3, 3], [1, 2]])
+  expect(p.header).toMatchObject({ ready: 4, blocked: 5 })
   const w2 = world(on, true)
   const [a, b2] = [pid('twin-a'), pid('twin-b')]
   ix(w2, { projects: { [a]: project('Twin', 1, 4, { id: a, ready: 1 }), [b2]: project('Twin', 2, 6, { id: b2, ready: 1 }) } })
@@ -1023,8 +1022,8 @@ test('the compose of a source failure draws every project from its record and co
 // ---------------------------------------------------------------- the lead's real scope
 
 const REAL_SCOPE = { initiatives: [HARD, FSL], projects: ['bf1b90a0-e8b2-4ec8-8c29-933eaa936545', 'ccc8bf91-cba4-4ddc-b436-6afa1c4ca9b6'] }
-const alpha = project('FSL alpha release', 37, 43, { id: REAL_SCOPE.projects[0]!, ready: 1, layers: { open: 1, completed: 5 } })
-const hardening = project('QSL Production Hardening', 20, 28, { id: REAL_SCOPE.projects[1]!, ready: 2, layers: { open: 2, completed: 3 } })
+const alpha = project('FSL alpha release', 37, 43, { id: REAL_SCOPE.projects[0]!, ready: 1, blocked: 1 })
+const hardening = project('QSL Production Hardening', 20, 28, { id: REAL_SCOPE.projects[1]!, ready: 2, blocked: 2 })
 const fslProjects = [project('FSL architecture and design holding', 0, 6), project('FSL single analysis route', 3, 26), project('FSL held features', 0, 5)]
 const realWorld = (w: ReturnType<typeof world>) =>
   ix(w, {

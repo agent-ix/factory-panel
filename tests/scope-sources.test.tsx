@@ -276,9 +276,9 @@ async function showScenario($: Parameters<TestBody>[0], on: Parameters<typeof wo
   const w = world(on, true)
   lead(w, { initiatives: ['A', '674ffba8-fe0d-47e3-82b1-c0aa40787357'], projects: ['Loose'] })
   const calls = new Map<string, ReturnType<typeof out>>([
-    ['--project P1', out(statusJson([{ name: 'P1', done: 10, total: 25, ready: 3, layers: { open: 3, completed: 1 } }]))],
+    ['--project P1', out(statusJson([{ name: 'P1', done: 10, total: 25, ready: 3, blocked: 3 }]))],
     ['--project P2', out('', 1, BAD_MILESTONE)],
-    ['--project P3', out(statusJson([{ name: 'P3', done: 1, total: 4, ready: null, layers: null }]))],
+    ['--project P3', out(statusJson([{ name: 'P3', done: 1, total: 4, ready: null, blocked: null }]))],
     ['--project Loose', out(statusJson([{ name: 'Loose', done: 2, total: 4 }]))],
   ])
   board(w, { combined: args => calls.get(args.join(' ')) ?? out('', 1, 'not stubbed') })
@@ -294,36 +294,33 @@ async function showScenario($: Parameters<TestBody>[0], on: Parameters<typeof wo
   return shownText($)
 }
 
-test('/factory show prints each project with remaining and ready, a dash where the answer lacks the key, and no blocked count for a project asked with others', async ($, on) => {
+test('/factory show prints each project with remaining, ready and blocked, a dash where the answer lacks the key', async ($, on) => {
   trace("FR-023-AC-2", "FR-023-AC-3")
   const text = await showScenario($, on)
-  expect(text).toMatch(/^ {4}P1: 10\/25 · remaining 15 · ready 3 · blocked -$/m)
+  expect(text).toMatch(/^ {4}P1: 10\/25 · remaining 15 · ready 3 · blocked 3$/m)
   expect(text).toMatch(/^ {4}P3: 1\/4 · remaining 3 · ready - · blocked -$/m)
   expect(text).toMatch(/^ {4}P2: failed, no counts$/m)
 })
 
-test('/factory show prints the blocked count of a project asked alone', async ($, on) => {
+test('/factory show prints the blocked count of a project', async ($, on) => {
   trace("FR-023-AC-2")
   const w = world(on, true)
   lead(w, { projects: ['P1'] })
-  board(w, { combined: () => out(statusJson([{ name: 'P1', done: 10, total: 25, ready: 3, layers: { open: 3, completed: 1 } }])) })
+  board(w, { combined: () => out(statusJson([{ name: 'P1', done: 10, total: 25, ready: 3, blocked: 3 }])) })
   await started($, w)
   const text = await shownText($)
   expect(text).toMatch(/^ {4}P1: 10\/25 · remaining 15 · ready 3 · blocked 3$/m)
-  expect(text).not.toMatch(/does not say which project/)
 })
 
-test('/factory show gives the open blockers of several projects once for the scope and says why no project has its own', async ($, on) => {
+test('/factory show gives each project its own blocked count and the scope their sum', async ($, on) => {
   trace("FR-023-AC-9")
   const w = world(on, true)
   lead(w, { projects: ['P1', 'P2'] })
-  // The two answers name their blockers alike: two of the five entries are the same tickets.
-  board(w, { combined: args => out(statusJson([{ name: args[1]!, done: 1, total: 9, ready: 1, layers: { open: args[1] === 'P1' ? 3 : 2, completed: 0 } }])) })
+  board(w, { combined: args => out(statusJson([{ name: args[1]!, done: 1, total: 9, ready: 1, blocked: args[1] === 'P1' ? 3 : 2 }])) })
   await started($, w)
   const text = await shownText($)
-  expect(text).toMatch(/^ {2}total: 2\/18 done .* ready 2 · blocked 3 · 2 of 2 projects$/m)
-  expect(text).toMatch(/^ {2}blocked is counted once over the scope: a combined ix-board answer does not say which project a blocker belongs to$/m)
-  expect(text).toMatch(/^ {4}P1: 1\/9 · remaining 8 · ready 1 · blocked -$/m)
+  expect(text).toMatch(/^ {2}total: 2\/18 done .* ready 2 · blocked 5 · 2 of 2 projects$/m)
+  expect(text).toMatch(/^ {4}P1: 1\/9 · remaining 8 · ready 1 · blocked 3$/m)
 })
 
 test('/factory show prints the X of Y projects, partial and not expanded wording of the initiatives and the header', async ($, on) => {
