@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Scope bars draw six sections: done green, in progress blue, stalled dimmed blue, ready blue-grey, blocked muted red and the rest as the dark track. The legend names them on one line, and the desktop bar uses the same colours. Rows now show their own ready count on the bar.
+- Blocked and Stalled come from each project's `blocked` and `stalled` in `ix-board scope status --json`, and the scope total is their sum. This needs an ix-board that carries both keys; with an older one they read as unknown.
+- `/factory show` no longer says that blocked is counted once over the scope.
+
 ## 0.16.0
 
 ### Added

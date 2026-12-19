@@ -68,9 +68,8 @@ const STATUS = {
   fetched_at: Math.floor(Date.now() / 1000),
   excluded_ready_count: 0,
   ready_queue: [],
-  blocker_layers: [[]],
   work_milestones: [],
-  projects: [{ id: PROJECT, identifier: PROJECT, name: 'Payments ledger', progress: { done: 5, total: 10, completed_percent: 50 }, in_progress: [{ id: 'i1', identifier: 'QSL-1', title: 'Stand-in ticket', state: 'Coding', prs: [{ url: 'https://github.com/agent-ix/standin/pull/7', repo: 'agent-ix/standin', number: 7, status: 'open', draft: false, created_at: null, merged_at: null }] }], recently_closed: [], open_by_state: [], milestones: [], membership: 'full_project', target_date: null }],
+  projects: [{ id: PROJECT, identifier: PROJECT, name: 'Payments ledger', blocked: 0, stalled: 0, progress: { done: 5, total: 10, completed_percent: 50 }, in_progress: [{ id: 'i1', identifier: 'QSL-1', title: 'Stand-in ticket', state: 'Coding', prs: [{ url: 'https://github.com/agent-ix/standin/pull/7', repo: 'agent-ix/standin', number: 7, status: 'open', draft: false, created_at: null, merged_at: null }] }], recently_closed: [], open_by_state: [], milestones: [], membership: 'full_project', target_date: null }],
   activity: [{ at: new Date().toISOString(), kind: 'merged', identifier: 'QSL-2', title: 'Stand-in merge', project: 'Payments ledger', pr: { url: 'https://github.com/agent-ix/standin/pull/6', repo: 'agent-ix/standin', number: 6 } }],
 }
 const agent = (name, ticket, role) => ({ agent_id: name, name, ticket, role, status: 'running', reported_at_ms: NOW_MS - 240000 })

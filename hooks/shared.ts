@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 import { meter } from './meter'
-import { ACCENT, DOING, READY, TRACK } from './ui/glyphs'
+import { ACCENT, BLOCKED, DONE, READY, STALLED, TRACK } from './ui/glyphs'
 
 // ---------------------------------------------------------------- options
 
@@ -207,13 +207,15 @@ export function failureText(stderr: string, exitCode: number): string {
 
 // ---------------------------------------------------------------- drawing
 
-// Status steps from the dataviz reference palette: they read on light and dark surfaces.
+// The bar tokens of ui/glyphs and status steps from the dataviz reference palette: they read on light and dark surfaces.
 // Text never wears them; a mark beside the text carries the state.
 export const INK = {
   calm: ACCENT,
-  doing: DOING,
+  done: DONE,
+  doing: ACCENT,
+  stalled: STALLED,
   ready: READY,
-  good: '#0ca30c',
+  blocked: BLOCKED,
   warning: '#fab219',
   critical: '#d03b3b',
   track: 'rgba(128,128,128,0.22)',
@@ -222,12 +224,18 @@ export const INK = {
 export const CARD_BG = 'rgba(128,128,128,0.08)'
 export const CARD_BG_OPEN = 'rgba(128,128,128,0.15)'
 
-/** A horizontal progress bar: a track, then stacked fills for done, in progress and ready out of total. */
-export const progressBar = (done: number, total: number, width: number, color = INK.calm, inProgress = 0, ready = 0): string => {
+/**
+ * A horizontal progress bar: a track, then stacked fills for done, in progress, stalled, ready and blocked out of total,
+ * in the six tokens of the terminal bar. `stalled` is a part of `inProgress`; `blocked` is taken from what is neither done,
+ * in progress nor ready.
+ */
+export const progressBar = (done: number, total: number, width: number, inProgress = 0, stalled = 0, ready = 0, blocked = 0): string => {
   const h = 6
   const d = total > 0 ? Math.max(0, Math.min(done, total)) : 0
   const i = total > 0 ? Math.max(0, Math.min(inProgress, total - d)) : 0
+  const s = Math.max(0, Math.min(stalled, i))
   const r = total > 0 ? Math.max(0, Math.min(ready, total - d - i)) : 0
+  const b = total > 0 ? Math.max(0, Math.min(blocked, total - d - i - r)) : 0
   // Each fill runs from the left edge to the end of its own category; later categories sit under earlier ones.
   const extent = (n: number) => (n > 0 ? Math.min(width, Math.max(h, (n / total) * width)) : 0)
   const rect = (w: number, fill: string) =>
@@ -235,9 +243,11 @@ export const progressBar = (done: number, total: number, width: number, color = 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${h}" viewBox="0 0 ${width} ${h}">` +
     `<rect x="0" y="0" width="${width}" height="${h}" rx="3" fill="${TRACK}"/>` +
+    rect(extent(d + i + r + b), INK.blocked) +
     rect(extent(d + i + r), INK.ready) +
-    rect(extent(d + i), INK.doing) +
-    rect(extent(d), color) +
+    rect(extent(d + i), INK.stalled) +
+    rect(extent(d + i - s), INK.doing) +
+    rect(extent(d), INK.done) +
     `</svg>`
   )
 }

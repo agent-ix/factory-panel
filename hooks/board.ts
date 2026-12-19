@@ -82,7 +82,10 @@ export type Row = {
   total: number
   inProgress: number
   ready: number | null
+  /** `blocked` of the project's answer: tickets waiting on an open blocker; null where the answer lacks the key. */
   blocked: number | null
+  /** `stalled` of the project's answer: in-progress tickets with no recent activity, a part of `inProgress`; null where the answer lacks the key. */
+  stalled: number | null
   stages: Record<string, number> | null
 }
 
@@ -112,8 +115,6 @@ export type Refresh = {
   expansions: Expansion[]
   /** by call key: `project:<ref>` for each project asked for or answered by an initiative call, else the selector key */
   outcomes: Record<string, Outcome>
-  /** distinct open blockers over every status answer of the refresh; null where an answer did not say */
-  blockers: number | null
   /** true where another session is reading the roadmap and nothing of it is at hand: the refresh is asked again soon */
   pending?: boolean
   /** true where the source error is inferred from refusals that could as well be a project's doing */
@@ -136,9 +137,8 @@ export class SourceFailure extends Error {
   partial: Refresh | null = null
 }
 
-type StatusProject = { id?: string; identifier?: string; name?: string; progress?: { done?: number; total?: number }; in_progress?: unknown[]; open_by_state?: { state?: string; count?: number }[] }
-type Blocker = { identifier?: string; classification?: string }
-type Status = { fetched_at?: number; ready_queue?: { project?: string }[]; blocker_layers?: Blocker[][]; projects?: StatusProject[] }
+type StatusProject = { id?: string; identifier?: string; name?: string; progress?: { done?: number; total?: number }; blocked?: number; stalled?: number; in_progress?: unknown[]; open_by_state?: { state?: string; count?: number }[] }
+type Status = { fetched_at?: number; ready_queue?: { project?: string }[]; projects?: StatusProject[] }
 
 // Only explicit words: a ticket id such as QSL-403 is not an authorisation failure.
 const AUTH = /unauthori[sz]ed|forbidden|authenticat|authori[sz]ation|api key|\btoken\b|not logged in|credential/i
@@ -161,9 +161,8 @@ function parse(text: string): Status {
   return parsed as Status
 }
 
-/** The blocker entries not classified Completed, or null where the answer has no blocker layers. */
-const openBlockers = (status: Status): Blocker[] | null =>
-  Array.isArray(status.blocker_layers) ? status.blocker_layers.flat().filter(e => e?.classification !== 'Completed') : null
+/** A count the answer carries as a whole number, else null. */
+const countOf = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null)
 
 const stagesOf = (p: StatusProject): Record<string, number> | null => {
   if (!Array.isArray(p.open_by_state)) return null
@@ -174,27 +173,31 @@ const stagesOf = (p: StatusProject): Record<string, number> | null => {
 
 /**
  * The rows of an answer. `alone` is an answer to a call for one project that holds one project: the whole ready queue
- * and every blocker are its own. Otherwise the ready queue is split by project name (not at all where two projects share
- * one, nor where an entry names none) and no blocker is given to a project, since an answer does not say whose a blocker is.
+ * is its own. Otherwise the ready queue is split by project name (not at all where two projects share one, nor where an
+ * entry names none). Each project carries its own `blocked` and `stalled`.
  */
 function rowsOf(status: Status, alone: boolean): Row[] {
   const projects = status.projects ?? []
-  const blocked = openBlockers(status)
   return projects.map(p => {
     const done = p.progress?.done ?? 0
     const total = p.progress?.total ?? 0
     const shared = projects.filter(o => o.name === p.name).length > 1
     const queue = Array.isArray(status.ready_queue) ? status.ready_queue : null
     const ready = queue === null ? null : alone ? queue.length : shared || queue.some(r => typeof r?.project !== 'string') ? null : queue.filter(r => r.project === p.name).length
+    const inProgress = Math.max(0, Math.min(p.in_progress?.length ?? 0, total - done))
+    const blocked = countOf(p.blocked)
+    const stalled = countOf(p.stalled)
     return {
       id: typeof p.id === 'string' ? p.id : null,
       identifier: typeof p.identifier === 'string' ? p.identifier : null,
       name: p.name ?? 'project',
       done,
       total,
-      inProgress: Math.max(0, Math.min(p.in_progress?.length ?? 0, total - done)),
+      inProgress,
       ready,
-      blocked: alone && blocked !== null ? blocked.length : null,
+      // Stalled is a part of in progress and blocked a part of what is neither done, in progress nor ready, so every sum of rows is what the rows draw.
+      blocked: blocked === null ? null : Math.max(0, Math.min(blocked, total - done - inProgress - (ready ?? 0))),
+      stalled: stalled === null ? null : Math.min(stalled, inProgress),
       stages: stagesOf(p),
     }
   })
@@ -203,7 +206,7 @@ function rowsOf(status: Status, alone: boolean): Row[] {
 /** A sum that is only known where every part is: a count with a part missing would read as the whole. */
 const sumAll = (values: (number | null)[]): number | null => (values.length === 0 || values.some(v => v === null) ? null : values.reduce<number>((a, v) => a + v!, 0))
 
-/** A milestone or ticket answer is one row: the sum of the projects it touches, with the answer's own queue and blockers. */
+/** A milestone or ticket answer is one row: the sum of the projects it touches, with the answer's own queue. */
 function unitRow(status: Status, name: string): Row {
   const rows = rowsOf(status, false)
   return {
@@ -214,7 +217,8 @@ function unitRow(status: Status, name: string): Row {
     total: rows.reduce((a, r) => a + r.total, 0),
     inProgress: rows.reduce((a, r) => a + r.inProgress, 0),
     ready: Array.isArray(status.ready_queue) ? status.ready_queue.length : null,
-    blocked: openBlockers(status)?.length ?? null,
+    blocked: sumAll(rows.map(r => r.blocked)),
+    stalled: sumAll(rows.map(r => r.stalled)),
     stages: null,
   }
 }
@@ -517,17 +521,11 @@ export async function refreshProgress($: EngineInterface, selectors: readonly Se
     else resolved.set(key, expandFromCache(s, memory, NOT_FOUND))
   }
 
-  let blockers: Set<string> | null = new Set<string>()
-  let statusAnswers = 0
   let succeeded = 0
   const answers: WorkBoard[] = []
   const collect = (status: Status): void => {
     answers.push(boardOf(status))
-    statusAnswers++
     succeeded++
-    const open = openBlockers(status)
-    if (open === null) blockers = null
-    else for (const e of open) blockers?.add(e.identifier ?? JSON.stringify(e))
   }
 
   // Rule 3: one initiative call for each selector the roadmap cannot place; its projects come with their progress.
@@ -860,7 +858,7 @@ export async function refreshProgress($: EngineInterface, selectors: readonly Se
   for (const [ref, id] of twins) if (outcomes[projectKey(id)] !== undefined) outcomes[projectKey(ref)] = outcomes[projectKey(id)]!
   if (sourceError === null) for (const s of selectors) if (s.kind === 'milestone' || s.kind === 'ticket') outcomes[selectorKey(s)] ??= { ok: false, error: 'timed out' }
 
-  const refresh: Refresh = { work: WORK_SHAPE, at, roadmapError, sourceError, expansions, outcomes, blockers: statusAnswers === 0 || blockers === null ? null : (blockers as Set<string>).size, ...(pending ? { pending: true } : {}), ...(isUnproven ? { unproven: true } : {}), ...(answers.length > 0 ? { board: mergeBoards(answers) } : {}) }
+  const refresh: Refresh = { work: WORK_SHAPE, at, roadmapError, sourceError, expansions, outcomes, ...(pending ? { pending: true } : {}), ...(isUnproven ? { unproven: true } : {}), ...(answers.length > 0 ? { board: mergeBoards(answers) } : {}) }
   if (sourceError !== null && RATE.test(sourceError)) {
     const limited = new SourceFailure(sourceError)
     limited.partial = refresh
@@ -879,6 +877,7 @@ const recordOf = (r: Row, at: number, now: number): ProgressRecord => ({
   inProgress: r.inProgress,
   ...(r.ready !== null ? { ready: r.ready } : {}),
   ...(r.blocked !== null ? { blocked: r.blocked } : {}),
+  ...(r.stalled !== null ? { stalled: r.stalled } : {}),
   ...(r.stages !== null ? { stages: r.stages } : {}),
   ...(r.id !== null ? { id: r.id } : {}),
   ...(r.identifier !== null ? { identifier: r.identifier } : {}),
@@ -960,7 +959,7 @@ export type Composed = {
   touched: string[]
 }
 
-const rowFrom = (name: string, key: string, ref: string, r: { done: number; total: number; inProgress: number; ready: number | null; blocked: number | null }, id: string | null, at: number | null, old: boolean): ScopeProject => ({
+const rowFrom = (name: string, key: string, ref: string, r: { done: number; total: number; inProgress: number; ready: number | null; blocked: number | null; stalled: number | null }, id: string | null, at: number | null, old: boolean): ScopeProject => ({
   key,
   ref,
   id,
@@ -971,12 +970,13 @@ const rowFrom = (name: string, key: string, ref: string, r: { done: number; tota
   inProgress: r.inProgress,
   ready: r.ready,
   blocked: r.blocked,
+  stalled: r.stalled,
   at,
   old,
   stages: null,
 })
 
-const recordRow = (r: ProgressRecord) => ({ done: r.done, total: r.total, inProgress: r.inProgress, ready: r.ready ?? null, blocked: r.blocked ?? null })
+const recordRow = (r: ProgressRecord) => ({ done: r.done, total: r.total, inProgress: r.inProgress, ready: r.ready ?? null, blocked: r.blocked ?? null, stalled: r.stalled ?? null })
 
 /**
  * The view of a refresh. A project shows its fresh answer, else its record of at most 24 hours marked old, else
@@ -1012,7 +1012,7 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
       row.stages = found.record.stages ?? null
     } else {
       const fid = m.id !== '' ? m.id : (named?.id ?? known?.id ?? null)
-      row = { ...rowFrom(label ?? cachedName ?? m.name, projectKey(fid ?? m.ref), m.ref, { done: 0, total: 0, inProgress: 0, ready: null, blocked: null }, fid, null, false), failed: true }
+      row = { ...rowFrom(label ?? cachedName ?? m.name, projectKey(fid ?? m.ref), m.ref, { done: 0, total: 0, inProgress: 0, ready: null, blocked: null, stalled: null }, fid, null, false), failed: true }
     }
     const identity = row.id ?? `name:${row.name}`
     const error = answer === null ? failure : null
@@ -1031,7 +1031,7 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
     const name = e.name
     if (e.reason !== null) {
       const text = e.reason === NOT_FOUND ? NOT_FOUND : PROJECTS_UNKNOWN
-      initiatives.push({ key: e.collapseKey, name, failed: text, projects: [], counted: 0, enumerated: 0, done: 0, total: 0, inProgress: 0, remaining: 0, ready: null, blocked: null, partial: true, oldestAt: null })
+      initiatives.push({ key: e.collapseKey, name, failed: text, projects: [], counted: 0, enumerated: 0, done: 0, total: 0, inProgress: 0, remaining: 0, ready: null, blocked: null, stalled: null, partial: true, oldestAt: null })
       warned.set(`initiative:${s.ref}`, { kind: 'initiative', name, text: e.error !== null ? `${text}: ${e.error}` : text, id: null })
       continue
     }
@@ -1055,6 +1055,7 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
       remaining: counted.reduce((a, r) => a + r.total - r.done, 0),
       ready: sumAll(counted.map(r => r.ready)),
       blocked: sumAll(counted.map(r => r.blocked)),
+      stalled: sumAll(counted.map(r => r.stalled)),
       partial: counted.length < rows.length,
       oldestAt: olds.length === 0 ? null : Math.min(...olds),
     })
@@ -1077,7 +1078,7 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
       else if (usable) {
         touched.add(key)
         row = rowFrom(s.label ?? found.name ?? selectorName(s), key, s.ref, recordRow(found), null, found.at_ms, true)
-      } else row = { ...rowFrom(selectorName(s), key, s.ref, { done: 0, total: 0, inProgress: 0, ready: null, blocked: null }, null, null, false), failed: true }
+      } else row = { ...rowFrom(selectorName(s), key, s.ref, { done: 0, total: 0, inProgress: 0, ready: null, blocked: null, stalled: null }, null, null, false), failed: true }
       if (fail !== null) warned.set(`unit:${key}`, { kind: 'project', name: row.name, text: fail, id: null })
       loose.push(row)
     }
@@ -1108,9 +1109,8 @@ export function compose(selectors: readonly Selector[], refresh: Refresh | null,
       inProgress: counted.reduce((a, r) => a + r.inProgress, 0),
       remaining: total - done,
       ready: sumAll(counted.map(r => r.ready)),
-      // One project's own count, else the distinct open blockers of this refresh's answers, which cover every row only
-      // while none of them is drawn from a record.
-      blocked: counted.length === 1 && counted[0]!.blocked !== null ? counted[0]!.blocked : counted.every(r => !r.old) ? (refresh?.blockers ?? null) : null,
+      blocked: sumAll(counted.map(r => r.blocked)),
+      stalled: sumAll(counted.map(r => r.stalled)),
       stages: Object.entries(stages),
       counted: counted.length,
       enumerated,

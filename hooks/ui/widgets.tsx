@@ -1,8 +1,9 @@
 import type { Elements } from 'claude-code'
 
-import { ACCENT, DOING, READY, TRACK, cellBar, loadColor, stackBar } from './glyphs'
+import { ACCENT, BLOCKED, DONE, READY, STALLED, TRACK, cellBar, loadColor, stackBar } from './glyphs'
 
-const BAR_COLORS = [ACCENT, DOING, READY, TRACK]
+/** The colour of each bar category, in the order of `stackBar`: done, in progress, stalled, ready, blocked, rest. */
+const BAR_COLORS = [DONE, ACCENT, STALLED, READY, BLOCKED, TRACK]
 
 // Widgets drawn from the host's own elements, so they run on any surface that has Box and
 // Text. `widgets($.ui.resolve(e))` binds them to the surface being drawn.
@@ -70,10 +71,10 @@ export function widgets({ Box, Text, Button }: Els) {
     </Box>
   )
 
-  /** A stacked bar in one row: done (accent), in progress (amber), ready (blue-grey), then the dim track. */
-  const segmentBar = (key: string, done: number, inProgress: number, ready: number, total: number, cells: number) => (
+  /** A stacked bar in one row: done (green), in progress (blue), stalled (dimmed blue), ready (blue-grey), blocked (muted red), then the dark track. `stalled` is a part of `inProgress`. */
+  const segmentBar = (key: string, done: number, inProgress: number, stalled: number, ready: number, blocked: number, total: number, cells: number) => (
     <Box key={key} flexDirection="row">
-      {stackBar(done, inProgress, ready, total, cells).map((run, i) => (
+      {stackBar(done, inProgress, stalled, ready, blocked, total, cells).map((run, i) => (
         <Text key={i} color={BAR_COLORS[run.fg]}>
           {run.text}
         </Text>
@@ -82,37 +83,36 @@ export function widgets({ Box, Text, Button }: Els) {
   )
 
   /** One project on one row: a truncated name, a segment bar and a right-aligned `done/total`, in fixed columns. No percentage: the bar shows it. */
-  const progressRow = (key: string, name: string, done: number, inProgress: number, ready: number, total: number, nameCells: number, barCells: number, dim = false) => (
+  const progressRow = (key: string, name: string, done: number, inProgress: number, stalled: number, ready: number, blocked: number, total: number, nameCells: number, barCells: number, dim = false) => (
     <Box key={key} flexDirection="row" gap={1}>
       <Box width={nameCells}>
         <Text dimColor={dim} wrap="truncate-end">{name}</Text>
       </Box>
-      {segmentBar(`${key}-bar`, done, inProgress, ready, total, barCells)}
+      {segmentBar(`${key}-bar`, done, inProgress, stalled, ready, blocked, total, barCells)}
       <Box width={10} justifyContent="flex-end">
         <Text dimColor size="caption" tabular wrap="truncate-end">{done}/{total}</Text>
       </Box>
     </Box>
   )
 
-  /** The legend for segment bars: coloured marks naming done, in progress, ready and the rest. */
+  /** The legend for segment bars on one line: coloured marks naming done, in progress, stalled, ready, blocked and the rest. */
   const legend = () => (
     <Box flexDirection="row" gap={2}>
-      <Box key="done" flexDirection="row" gap={1}>
-        <Text color={ACCENT}>■</Text>
-        <Text dimColor size="caption">done</Text>
-      </Box>
-      <Box key="doing" flexDirection="row" gap={1}>
-        <Text color={DOING}>■</Text>
-        <Text dimColor size="caption">in progress</Text>
-      </Box>
-      <Box key="ready" flexDirection="row" gap={1}>
-        <Text color={READY}>■</Text>
-        <Text dimColor size="caption">ready</Text>
-      </Box>
-      <Box key="rest" flexDirection="row" gap={1}>
-        <Text color={TRACK}>█</Text>
-        <Text dimColor size="caption">rest</Text>
-      </Box>
+      {(
+        [
+          ['done', DONE, 'done'],
+          ['doing', ACCENT, 'in progress'],
+          ['stalled', STALLED, 'stalled'],
+          ['ready', READY, 'ready'],
+          ['blocked', BLOCKED, 'blocked'],
+          ['rest', TRACK, 'rest'],
+        ] as const
+      ).map(([key, color, label]) => (
+        <Box key={key} flexDirection="row" gap={1}>
+          <Text color={color}>{key === 'rest' ? '█' : '■'}</Text>
+          <Text dimColor size="caption">{label}</Text>
+        </Box>
+      ))}
     </Box>
   )
 

@@ -27,12 +27,12 @@ The mod SHALL request the progress of all healthy projects of a scope in one ix-
 - The mod SHALL name a project once in a refresh, whichever selectors list it.
 - Where a project is listed by name and by id and the id of that name is known, the mod SHALL ask for it by id only.
 - A milestone selector SHALL be asked on its own with `--milestone <ref>` alone, and a ticket selector with `--issue <ref>`.
-- The mod SHALL read `projects[].id`, `projects[].identifier`, `projects[].name`, `progress.done`, `progress.total`, `in_progress`, `open_by_state`, `ready_queue` and `blocker_layers` from an answer.
+- The mod SHALL read `projects[].id`, `projects[].identifier`, `projects[].name`, `progress.done`, `progress.total`, `blocked`, `stalled`, `in_progress`, `open_by_state` and `ready_queue` from an answer.
 - The mod SHALL give a project of an answer to the ref that equals its id or identifier, else to the ref that equals its name.
 - Where exactly one ref and one project of an answer are left unmatched, the mod SHALL give that project to that ref.
 - The mod SHALL count a ref with no project in the answer as failed.
 - The mod SHALL identify a project by `projects[].id` of the answer and use its name only as a label.
-- The mod SHALL derive the Ready and Blocked counts of [FR-023](./FR-023-nested-initiative-display.md) as that requirement states, `ready_queue` and `blocker_layers` being counted over the whole call.
+- The mod SHALL derive the Ready and Blocked counts of [FR-023](./FR-023-nested-initiative-display.md) as that requirement states, Ready being counted over the whole call and Blocked and Stalled being the project's own `blocked` and `stalled`.
 
 ### Finding the project that fails a call
 
@@ -89,7 +89,7 @@ Note: `ix-board scope status --help` states that `--project` accepts a UUID, an 
 | FR-026-AC-12 | Given two projects with the same name and ids supplied by the roadmap, both are asked by id and counted separately; without ids, the ambiguous-name call fails that row with its error text and no two projects are merged. | Test |
 | FR-026-AC-15 | Given project selectors by id, by identifier and by name, one of them listed twice, and a milestone and a ticket, one `scope status` call holds `--project` once for each of the three projects verbatim, and the milestone is asked with `--milestone` alone and the ticket with `--issue`. | Test |
 | FR-026-AC-16 | Given 19 healthy projects and no initiative, one ix-board call is made, and each row shows the done, total and ready that its own answer would give. | Test |
-| FR-026-AC-17 | Given one call for two projects, no row has a blocked count, the header blocked is the number of distinct open blockers of the answer, and two projects of one name show no ready count. | Test |
+| FR-026-AC-17 | Given one call for two projects, each row has its own blocked count, the header blocked is their sum, and two projects of one name show no ready count. | Test |
 | FR-026-AC-18 | Given one of 18 projects makes the combined call fail with an error that names its id, at most one further `scope status` call is made, the other 17 are drawn, the failed one is named with the error, and `known-bad.json` holds it with its id and name. | Test |
 | FR-026-AC-19 | Given one of 19 projects fails with an error that names no project id, it is found with at most 12 further calls, the others are drawn, and it alone is remembered. | Test |
 | FR-026-AC-20 | Given more failing projects than 12 further calls can isolate while other calls answer, no more calls are made, the projects not isolated fail with `not isolated: <error>`, and only failing projects asked alone are remembered. | Test |

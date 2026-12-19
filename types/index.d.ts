@@ -89,6 +89,8 @@ export type ScopeProject = {
   /** null where the answer lacks the key: drawn as `-` */
   ready: number | null
   blocked: number | null
+  /** In-progress tickets with no recent activity, a part of `inProgress`; null where the answer lacks the key. */
+  stalled: number | null
   /** ms since the epoch of the success this progress comes from; null for a failed row */
   at: number | null
   /** True when this is a recorded value of an earlier success, because the call of the project failed or was not made. */
@@ -113,6 +115,8 @@ export type ScopeInitiative = {
   remaining: number
   ready: number | null
   blocked: number | null
+  /** In-progress tickets with no recent activity, a part of `inProgress`; null where the answer lacks the key. */
+  stalled: number | null
   partial: boolean
   /** The oldest success among counted old projects. */
   oldestAt: number | null
@@ -126,6 +130,8 @@ export type ScopeHeader = {
   remaining: number
   ready: number | null
   blocked: number | null
+  /** In-progress tickets with no recent activity, a part of `inProgress`; null where the answer lacks the key. */
+  stalled: number | null
   /** Stage counts by state, from `open_by_state`. */
   stages: [string, number][]
   counted: number

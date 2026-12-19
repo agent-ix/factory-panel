@@ -21,11 +21,10 @@ const WORK = JSON.stringify({
 const SCOPE_STATUS = JSON.stringify({
   fetched_at: 1795282750,
   ready_queue: [],
-  blocker_layers: [],
   projects: [
-    { id: '00000000-0000-4000-8000-0000000000a1', identifier: '00000000-0000-4000-8000-0000000000a1', name: 'Payments spec batch', progress: { done: 18, total: 18 }, in_progress: [], open_by_state: [] },
-    { id: '00000000-0000-4000-8000-0000000000a2', identifier: '00000000-0000-4000-8000-0000000000a2', name: 'Payments ledger', progress: { done: 34, total: 39 }, in_progress: [{}, {}, {}, {}], open_by_state: [{ state: 'In Progress', count: 4 }] },
-    { id: '00000000-0000-4000-8000-0000000000a3', identifier: '00000000-0000-4000-8000-0000000000a3', name: 'Payments export', progress: { done: 65, total: 67 }, in_progress: [{}, {}], open_by_state: [{ state: 'In Progress', count: 2 }] },
+    { id: '00000000-0000-4000-8000-0000000000a1', identifier: '00000000-0000-4000-8000-0000000000a1', name: 'Payments spec batch', blocked: 0, stalled: 0, progress: { done: 18, total: 18 }, in_progress: [], open_by_state: [] },
+    { id: '00000000-0000-4000-8000-0000000000a2', identifier: '00000000-0000-4000-8000-0000000000a2', name: 'Payments ledger', blocked: 0, stalled: 0, progress: { done: 34, total: 39 }, in_progress: [{}, {}, {}, {}], open_by_state: [{ state: 'In Progress', count: 4 }] },
+    { id: '00000000-0000-4000-8000-0000000000a3', identifier: '00000000-0000-4000-8000-0000000000a3', name: 'Payments export', blocked: 0, stalled: 0, progress: { done: 65, total: 67 }, in_progress: [{}, {}], open_by_state: [{ state: 'In Progress', count: 2 }] },
   ],
 })
 
