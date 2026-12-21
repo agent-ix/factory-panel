@@ -283,10 +283,10 @@ test('an answer with an empty ready queue has ready 0 and one without the key ha
 test('stalled and blocked are clamped to what the row can draw, so the header is the sum of its rows', async ($, on) => {
   trace("FR-023-AC-12")
   const w = world(on, true)
-  ix(w, { projects: { P1: project('P1', 8, 10, { inProgress: 4, stalled: 3, blocked: 4 }), P2: project('P2', 0, 10, { inProgress: 5, stalled: 2, blocked: 9 }) } })
+  ix(w, { projects: { P1: project('P1', 8, 10, { inProgress: 2, stalled: 0, blocked: 1, ready: 1 }), P2: project('P2', 0, 10, { inProgress: 5, stalled: 2, blocked: 9 }) } })
   const p = (await progress(w, [proj('P1'), proj('P2')])).progress!
-  expect(p.loose.map(x => [x.inProgress, x.stalled, x.blocked])).toEqual([[0, 0, 2], [0, 0, 5]])
-  expect(p.header).toMatchObject({ stalled: 0, blocked: 7 })
+  expect(p.loose.map(x => [x.inProgress, x.stalled, x.blocked])).toEqual([[0, 0, 1], [0, 0, 5]])
+  expect(p.header).toMatchObject({ stalled: 0, blocked: 6 })
 })
 
 test('a record holds no blocked or stalled where the count is unknown, and the stalled roll-up is unknown when any project lacks it', async ($, on) => {

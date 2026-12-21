@@ -64,7 +64,7 @@ The mod SHALL draw each initiative with its projects indented beneath it, each w
 | FR-023-AC-9 | Given two projects answered by one call with `blocked` 3 and 2, each shows its own Ready and Blocked, and the header shows Blocked 5. | Test |
 | FR-023-AC-10 | Given an initiative with two projects of one name in one answer and a third whose Ready is 1, the initiative and the header show no Ready, the two records hold no `ready`, and a project later drawn from such a record shows no Ready. | Test |
 | FR-023-AC-11 | A row whose done, in progress, stalled, ready, blocked and rest counts are all non-zero draws six runs in the colours done green, in progress teal, stalled warm amber, blocked muted red, ready backlog with a denser gray texture and a dotted backlog track, the legend names the six on one row, and the desktop bar uses the same six colours. | Test |
-| FR-023-AC-12 | Given P1 with done 8 of 10, 4 tickets in progress (drawn as 2), `stalled` 3 and `blocked` 4, and P2 with done 0 of 10 and 5 in progress, P1 shows stalled 0 and blocked 2 and the header stalled and blocked equal the sums of the rows. | Test |
+| FR-023-AC-12 | When the started list includes a parent, the chart reserves room for the known blocked and ready leaves. Clamp the remaining started work and the stalled count to the available space. The header stalled and blocked counts equal the sums of the rows. | Test |
 | FR-023-AC-13 | A project whose answer lacks `blocked` or `stalled` has a record that holds no `blocked` or `stalled`. | Test |
 | FR-023-AC-14 | Where any counted project lacks Stalled or Blocked, the header shows no Stalled or Blocked. | Test |
 

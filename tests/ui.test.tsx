@@ -178,7 +178,7 @@ test('stacked bar cells add up to the width, with every present section visible,
 })
 
 test('the six sections draw in their tokens and the legend names them on one line', async () => {
-  trace('FR-023-AC-11')
+  trace("FR-023-AC-11")
   const el = (type: string) => (props: Record<string, unknown>) => ({ type, props })
   const { segmentBar, legend } = widgets({ Box: el('Box'), Text: el('Text'), Button: el('Button') } as never)
   const colours = ((segmentBar('b', 32, 32, 16, 16, 16, 128, 16) as unknown as { props: { children: { props: { color: string } }[] } }).props.children).map(c => c.props.color)
@@ -191,7 +191,7 @@ test('the six sections draw in their tokens and the legend names them on one lin
 })
 
 test('the desktop bar draws the same six tokens', async () => {
-  trace('FR-023-AC-11')
+  trace("FR-023-AC-11")
   const svg = progressBar(32, 128, 160, 32, 16, 16, 16)
   for (const c of [DONE, IN_PROGRESS, STALLED, BLOCKED]) expect(svg).toContain(`fill="${c}"`)
   expect(svg).toContain(`stroke="${READY}"`)

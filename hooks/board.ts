@@ -187,7 +187,10 @@ function rowsOf(status: Status, alone: boolean): Row[] {
     const started = Math.max(0, Math.min(p.in_progress?.length ?? 0, total - done))
     const rawBlocked = status.blocked_is_in_progress === true ? countOf(p.blocked) : null
     const blocked = rawBlocked === null ? null : Math.min(rawBlocked, started)
-    const inProgress = started - (blocked ?? 0)
+    // The started list may include parents. Reserve known leaf counts first.
+    const inProgress = blocked === null
+      ? started
+      : Math.max(0, Math.min(started - blocked, total - done - blocked - (ready ?? 0)))
     const stalled = countOf(p.stalled)
     return {
       id: typeof p.id === 'string' ? p.id : null,
