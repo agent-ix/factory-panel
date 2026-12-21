@@ -22,15 +22,15 @@ The mod SHALL draw each initiative with its projects indented beneath it, each w
 - The mod SHALL give every top-level row a bar starting at one column and every child row a bar starting at a second column, the indent to the right of the first, both ending at the same right edge.
 - The mod SHALL right-align the `done/total` counts in one column as wide as the widest count.
 - The mod SHALL draw the overall bar over the whole card width on one row with its `done/total` at the right edge, and the legend on its own row below.
-- The mod SHALL draw every bar in six sections, in this order and colour: done green, in progress blue, stalled dimmed blue, ready blue-grey, blocked muted red and the rest the dark track. Stalled is a part of in progress and blocked a part of what is neither done, in progress nor ready.
+- The mod SHALL draw every bar in six sections, in this order and colour: done green, in progress teal, stalled warm amber, blocked muted red, ready backlog with a denser gray texture and the rest of the backlog with a lighter density texture. Stalled and blocked counts cover started work only. A blocked ticket appears only in the red section. Backlog dependencies affect ready-work selection.
 - The mod SHALL give each non-zero section at least one whole cell where the bar has room, and SHALL NOT draw a bar full while work remains.
-- The mod SHALL draw the legend on one row as `done`, `in progress`, `stalled`, `ready`, `blocked` and `rest`, each beside a mark in its colour.
+- The mod SHALL draw the legend on one row as `done`, `in progress`, `stalled`, `blocked`, `ready` and `backlog`, each beside a mark in its colour.
 - The mod SHALL put Remaining, Ready and Blocked of each project and of each initiative in the footer warning expansion of [FR-024](./FR-024-warning-icon-in-footer.md) and in `/factory show`, not in the card body.
 - The mod SHALL compute Remaining as `total - done`.
 - The mod SHALL compute Ready of a project asked alone as the count of `ready_queue` entries of its answer, and of a project asked with others as the count of entries that name it as their `project`.
 - Where two projects of one answer share a name, the mod SHALL show no Ready for either.
 - Where a `ready_queue` entry of an answer for several projects names no project, the mod SHALL show no Ready for any project of that answer.
-- The mod SHALL read Blocked of a project as the integer `blocked` of its entry in the answer, and Stalled as the integer `stalled`, the part of its in-progress tickets with no recent activity.
+- The mod SHALL read Blocked of a project as the integer `blocked` of its entry when the response carries `blocked_is_in_progress: true`, and Stalled as the integer `stalled`, the part of its in-progress tickets with no recent activity.
 - The mod SHALL NOT fall back to another source for Blocked or Stalled where the answer lacks the key; the count is then unknown.
 - The mod SHALL show `-` for a Ready or Blocked that is not shown by these rules or whose key is absent from the answer.
 - The mod SHALL show `0` for Ready or Blocked where its key is present and empty.
@@ -38,7 +38,7 @@ The mod SHALL draw each initiative with its projects indented beneath it, each w
 - The mod SHALL compute the Ready of an initiative and of the header as the sum over the counted projects only where every one of them has it, and show `-` otherwise, in the band's queue cell too.
 - The record of a project whose Ready is unknown SHALL hold no `ready`.
 - The mod SHALL compute the Blocked and Stalled of an initiative and of the header as the sum over the counted projects only where every one of them has it, and show `-` for Blocked otherwise.
-- The mod SHALL limit a project's Stalled to its in-progress count and its Blocked to what is neither done, in progress nor ready, so that every sum is of what the rows draw.
+- The mod SHALL limit Blocked to started tickets, subtract those tickets from the started count, and limit Stalled to the remaining started tickets, so that every sum is of what the rows draw.
 - The record of a project whose Blocked or Stalled is unknown SHALL hold no `blocked` or `stalled`.
 - The mod SHALL let the user collapse and expand an initiative, using the existing `scopeCollapsed` state.
 - The mod SHALL key `scopeCollapsed` by initiative id where the id is known, and by initiative name otherwise.
@@ -63,8 +63,8 @@ The mod SHALL draw each initiative with its projects indented beneath it, each w
 | FR-023-AC-8 | A project under A and B is drawn under both. | Test |
 | FR-023-AC-9 | Given two projects answered by one call with `blocked` 3 and 2, each shows its own Ready and Blocked, and the header shows Blocked 5. | Test |
 | FR-023-AC-10 | Given an initiative with two projects of one name in one answer and a third whose Ready is 1, the initiative and the header show no Ready, the two records hold no `ready`, and a project later drawn from such a record shows no Ready. | Test |
-| FR-023-AC-11 | A row whose done, in progress, stalled, ready, blocked and rest counts are all non-zero draws six runs in the colours done green, in progress blue, stalled dimmed blue, ready blue-grey, blocked muted red and track, the legend names the six on one row, and the desktop bar uses the same six colours. | Test |
-| FR-023-AC-12 | Given P1 with done 8 of 10, 4 tickets in progress (drawn as 2), `stalled` 3 and `blocked` 4, and P2 with done 0 of 10 and 5 in progress, P1 shows stalled 2 and blocked 0 and the header stalled and blocked equal the sums of the rows. | Test |
+| FR-023-AC-11 | A row whose done, in progress, stalled, ready, blocked and rest counts are all non-zero draws six runs in the colours done green, in progress teal, stalled warm amber, blocked muted red, ready backlog with a denser gray texture and a dotted backlog track, the legend names the six on one row, and the desktop bar uses the same six colours. | Test |
+| FR-023-AC-12 | When the started list includes a parent, the chart reserves room for the known blocked and ready leaves. Clamp the remaining started work and the stalled count to the available space. The header stalled and blocked counts equal the sums of the rows. | Test |
 | FR-023-AC-13 | A project whose answer lacks `blocked` or `stalled` has a record that holds no `blocked` or `stalled`. | Test |
 | FR-023-AC-14 | Where any counted project lacks Stalled or Blocked, the header shows no Stalled or Blocked. | Test |
 

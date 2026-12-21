@@ -129,7 +129,7 @@ export type Refresh = {
  * The version of what a refresh keeps for the Work tab. A cached refresh of another version, such as one a session
  * running an older build wrote to the shared gate, is read again. Raise it when `board` gains something.
  */
-export const WORK_SHAPE = 1
+export const WORK_SHAPE = 2
 
 /** A rate limit of Linear: it holds the whole workspace, so it is thrown for the gate to hold every call. */
 export class SourceFailure extends Error {
@@ -138,7 +138,7 @@ export class SourceFailure extends Error {
 }
 
 type StatusProject = { id?: string; identifier?: string; name?: string; progress?: { done?: number; total?: number }; blocked?: number; stalled?: number; in_progress?: unknown[]; open_by_state?: { state?: string; count?: number }[] }
-type Status = { fetched_at?: number; ready_queue?: { project?: string }[]; projects?: StatusProject[] }
+type Status = { blocked_is_in_progress?: boolean; fetched_at?: number; ready_queue?: { project?: string }[]; projects?: StatusProject[] }
 
 // Only explicit words: a ticket id such as QSL-403 is not an authorisation failure.
 const AUTH = /unauthori[sz]ed|forbidden|authenticat|authori[sz]ation|api key|\btoken\b|not logged in|credential/i
@@ -184,8 +184,13 @@ function rowsOf(status: Status, alone: boolean): Row[] {
     const shared = projects.filter(o => o.name === p.name).length > 1
     const queue = Array.isArray(status.ready_queue) ? status.ready_queue : null
     const ready = queue === null ? null : alone ? queue.length : shared || queue.some(r => typeof r?.project !== 'string') ? null : queue.filter(r => r.project === p.name).length
-    const inProgress = Math.max(0, Math.min(p.in_progress?.length ?? 0, total - done))
-    const blocked = countOf(p.blocked)
+    const started = Math.max(0, Math.min(p.in_progress?.length ?? 0, total - done))
+    const rawBlocked = status.blocked_is_in_progress === true ? countOf(p.blocked) : null
+    const blocked = rawBlocked === null ? null : Math.min(rawBlocked, started)
+    // The started list may include parents. Reserve known leaf counts first.
+    const inProgress = blocked === null
+      ? started
+      : Math.max(0, Math.min(started - blocked, total - done - blocked - (ready ?? 0)))
     const stalled = countOf(p.stalled)
     return {
       id: typeof p.id === 'string' ? p.id : null,
@@ -195,8 +200,8 @@ function rowsOf(status: Status, alone: boolean): Row[] {
       total,
       inProgress,
       ready,
-      // Stalled is a part of in progress and blocked a part of what is neither done, in progress nor ready, so every sum of rows is what the rows draw.
-      blocked: blocked === null ? null : Math.max(0, Math.min(blocked, total - done - inProgress - (ready ?? 0))),
+      // Keep blocked work out of the blue segment so it is drawn only once.
+      blocked,
       stalled: stalled === null ? null : Math.min(stalled, inProgress),
       stages: stagesOf(p),
     }
@@ -876,7 +881,7 @@ const recordOf = (r: Row, at: number, now: number): ProgressRecord => ({
   total: r.total,
   inProgress: r.inProgress,
   ...(r.ready !== null ? { ready: r.ready } : {}),
-  ...(r.blocked !== null ? { blocked: r.blocked } : {}),
+  ...(r.blocked !== null ? { blocked: r.blocked, blockedInProgress: true } : {}),
   ...(r.stalled !== null ? { stalled: r.stalled } : {}),
   ...(r.stages !== null ? { stages: r.stages } : {}),
   ...(r.id !== null ? { id: r.id } : {}),
@@ -976,7 +981,7 @@ const rowFrom = (name: string, key: string, ref: string, r: { done: number; tota
   stages: null,
 })
 
-const recordRow = (r: ProgressRecord) => ({ done: r.done, total: r.total, inProgress: r.inProgress, ready: r.ready ?? null, blocked: r.blocked ?? null, stalled: r.stalled ?? null })
+const recordRow = (r: ProgressRecord) => ({ done: r.done, total: r.total, inProgress: r.inProgress, ready: r.ready ?? null, blocked: r.blockedInProgress === true ? r.blocked ?? null : null, stalled: r.stalled ?? null })
 
 /**
  * The view of a refresh. A project shows its fresh answer, else its record of at most 24 hours marked old, else

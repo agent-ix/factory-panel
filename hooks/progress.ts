@@ -19,6 +19,7 @@ export type ProgressRecord = {
   ready?: number
   /** Tickets waiting on an open blocker, from the project's `blocked`; absent when the answer carried none. */
   blocked?: number
+  blockedInProgress?: boolean
   /** In-progress entries with no recent activity; absent when the answer carried none. */
   stalled?: number
   /** Stage counts of the open work, by state, from `open_by_state`. */
