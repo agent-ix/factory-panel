@@ -2,7 +2,7 @@ import { expect } from 'claude-code/testing'
 import { test } from './loud'
 import { trace } from './trace'
 
-import { ACCENT, BLOCKED, DONE, READY, STALLED, TRACK, bar, cellBar, loadColor, spark, stackBar, tempColor, usd } from '../hooks/ui/glyphs'
+import { BLOCKED, DONE, IN_PROGRESS, READY, STALLED, TRACK, bar, cellBar, loadColor, spark, stackBar, tempColor, usd } from '../hooks/ui/glyphs'
 import { widgets } from '../hooks/ui/widgets'
 import { progressBar } from '../hooks/shared'
 
@@ -95,7 +95,7 @@ test('a progress row is a name, a segment bar and a right-aligned count, with no
   expect(text).toContain('Payments ledger')
   expect(text).toContain('"children":["30","/","39"]')
   expect(text).not.toContain('%')
-  expect(text).toContain(ACCENT)
+  expect(text).toContain(IN_PROGRESS)
   expect(text).toContain(DONE)
 })
 
@@ -118,11 +118,11 @@ test('a stacked bar is whole █ cells shared out by largest remainder, one colo
   expect(runs(128, 0, 0, 0, 0, 128, 4)).toEqual([[0, '████']])
   // 2.5 cells of in progress round to 3 by largest remainder (the tie goes to the earlier section).
   expect(runs(16, 20, 0, 0, 0, 128, 16)).toEqual([[0, '██'], [1, '███'], [5, '█'.repeat(11)]])
-  expect(runs(16, 20, 0, 8, 0, 128, 16)).toEqual([[0, '██'], [1, '███'], [3, '█'], [5, '█'.repeat(10)]])
+  expect(runs(16, 20, 0, 8, 0, 128, 16)).toEqual([[0, '██'], [1, '███'], [4, '█'], [5, '█'.repeat(10)]])
   // stalled is carved out of in progress and blocked out of the remainder.
   expect(runs(16, 20, 8, 0, 0, 128, 16)).toEqual([[0, '██'], [1, '██'], [2, '█'], [5, '█'.repeat(11)]])
-  expect(runs(16, 0, 0, 0, 16, 128, 16)).toEqual([[0, '██'], [4, '██'], [5, '█'.repeat(12)]])
-  // every section non-zero: six runs, in the order done, in progress, stalled, ready, blocked, rest.
+  expect(runs(16, 0, 0, 0, 16, 128, 16)).toEqual([[0, '██'], [3, '██'], [5, '█'.repeat(12)]])
+  // every section non-zero: six runs, in the order done, in progress, stalled, blocked, ready, rest.
   expect(runs(32, 32, 16, 16, 16, 128, 16).map(r => r[0])).toEqual([0, 1, 2, 3, 4, 5])
   // stalled never exceeds in progress, and blocked never exceeds what is left.
   expect(runs(0, 2, 5, 0, 0, 4, 4)).toEqual([[2, '██'], [5, '██']])
@@ -131,13 +131,13 @@ test('a stacked bar is whole █ cells shared out by largest remainder, one colo
   expect(runs(999, 0, 0, 0, 0, 1000, 16)).toEqual([[0, '█'.repeat(15)], [5, '█']])
   // with one in progress the section takes a cell from done; nothing is left for the track.
   expect(runs(999, 1, 0, 0, 0, 1000, 16)).toEqual([[0, '█'.repeat(15)], [1, '█']])
-  expect(runs(990, 0, 0, 9, 0, 1000, 16)).toEqual([[0, '█'.repeat(14)], [3, '█'], [5, '█']])
+  expect(runs(990, 0, 0, 9, 0, 1000, 16)).toEqual([[0, '█'.repeat(14)], [4, '█'], [5, '█']])
   // zero total and NaN give an all-track bar.
   expect(runs(3, 2, 1, 1, 1, 0, 4)).toEqual([[5, '████']])
   expect(runs(NaN, NaN, NaN, NaN, NaN, NaN, 4)).toEqual([[5, '████']])
   // a tiny non-zero section still gets one whole cell, taken from the largest.
   expect(runs(0, 1, 0, 0, 0, 1000, 10)).toEqual([[1, '█'], [5, '█'.repeat(9)]])
-  expect(runs(0, 0, 0, 0, 1, 1000, 10)).toEqual([[4, '█'], [5, '█'.repeat(9)]])
+  expect(runs(0, 0, 0, 0, 1, 1000, 10)).toEqual([[3, '█'], [5, '█'.repeat(9)]])
   // with no room (three sections in two cells) the later small sections get no cell.
   expect(runs(1, 1, 0, 1, 0, 16, 2)).toEqual([[0, '█'], [5, '█']])
   // no run carries a background colour or a partial block.
@@ -164,8 +164,8 @@ test('stacked bar cells add up to the width, with every present section visible,
               (d === 0 || n[0]! >= 1) &&
               (i - st === 0 || n[1]! >= 1) &&
               (st === 0 || n[2]! >= 1) &&
-              (r === 0 || n[3]! >= 1) &&
-              (b === 0 || n[4]! >= 1) &&
+              (r === 0 || n[4]! >= 1) &&
+              (b === 0 || n[3]! >= 1) &&
               (rest === 0 || n[5]! >= 1) &&
               (d === T || n[0]! <= 9)
             if (!ok) bad.push([d, i, st, r, b])
@@ -182,9 +182,9 @@ test('the six sections draw in their tokens and the legend names them on one lin
   const el = (type: string) => (props: Record<string, unknown>) => ({ type, props })
   const { segmentBar, legend } = widgets({ Box: el('Box'), Text: el('Text'), Button: el('Button') } as never)
   const colours = ((segmentBar('b', 32, 32, 16, 16, 16, 128, 16) as unknown as { props: { children: { props: { color: string } }[] } }).props.children).map(c => c.props.color)
-  expect(colours).toEqual([DONE, ACCENT, STALLED, READY, BLOCKED, TRACK])
+  expect(colours).toEqual([DONE, IN_PROGRESS, STALLED, BLOCKED, READY, TRACK])
   const text = JSON.stringify(legend())
-  const names = ['done', 'in progress', 'stalled', 'ready', 'blocked', 'rest']
+  const names = ['done', 'in progress', 'stalled', 'blocked', 'ready', 'backlog']
   expect(names.map(n => text.indexOf(`"${n}"`)).every((at, k, all) => at >= 0 && (k === 0 || at > all[k - 1]!))).toBe(true)
   expect(text.match(/"flexDirection":"row","gap":2/g)).toHaveLength(1)
   expect(text).not.toContain('"column"')
@@ -193,31 +193,35 @@ test('the six sections draw in their tokens and the legend names them on one lin
 test('the desktop bar draws the same six tokens', async () => {
   trace('FR-023-AC-11')
   const svg = progressBar(32, 128, 160, 32, 16, 16, 16)
-  for (const c of [DONE, ACCENT, STALLED, READY, BLOCKED, TRACK]) expect(svg).toContain(`fill="${c}"`)
+  for (const c of [DONE, IN_PROGRESS, STALLED, BLOCKED]) expect(svg).toContain(`fill="${c}"`)
+  expect(svg).toContain(`stroke="${READY}"`)
+  expect(svg).toContain('fill="url(#ready-hatch)"')
+  expect(svg).toContain('fill="url(#backlog-dots)"')
   expect(progressBar(0, 0, 160)).not.toContain(DONE)
 })
 
 test('the bar colours read on a dark terminal and the track sits below them', async () => {
   const bg = '#1e1e1e'
-  const sections = [DONE, ACCENT, STALLED, READY, BLOCKED]
+  const sections = [DONE, IN_PROGRESS, STALLED, BLOCKED]
   for (const c of sections) expect(contrastRatio(c, bg)).toBeGreaterThanOrEqual(3)
   expect(contrastRatio(TRACK, bg)).toBeGreaterThanOrEqual(1.1)
   // Every section stays visibly apart from the rail; the dimmed blue and the red sit closest to it.
-  for (const c of [DONE, ACCENT, READY]) expect(contrastRatio(TRACK, c)).toBeGreaterThanOrEqual(2.9)
+  for (const c of [DONE, IN_PROGRESS]) expect(contrastRatio(TRACK, c)).toBeGreaterThanOrEqual(2.9)
   expect(contrastRatio(TRACK, STALLED)).toBeGreaterThanOrEqual(2.2)
   expect(contrastRatio(TRACK, BLOCKED)).toBeGreaterThanOrEqual(2.4)
-  // Adjacent pairs in bar order, at the owner's palette: the achieved ratios are done/in progress 1.27,
-  // in progress/stalled 1.29, stalled/ready 1.50, ready/blocked 1.37 and blocked/track 2.61; the floors are those less a margin.
-  expect(contrastRatio(DONE, ACCENT)).toBeGreaterThanOrEqual(1.2)
-  expect(contrastRatio(ACCENT, STALLED)).toBeGreaterThanOrEqual(1.2)
-  expect(contrastRatio(STALLED, READY)).toBeGreaterThanOrEqual(1.4)
+  // Done and in-progress also differ by hue and solid versus dense shading.
+  expect(hslOf(IN_PROGRESS).h - hslOf(DONE).h).toBeGreaterThan(20)
+  expect(contrastRatio(IN_PROGRESS, STALLED)).toBeGreaterThanOrEqual(1.2)
+  expect(contrastRatio(READY, TRACK)).toBeGreaterThanOrEqual(1.3)
   expect(contrastRatio(READY, BLOCKED)).toBeGreaterThanOrEqual(1.3)
   expect(contrastRatio(BLOCKED, TRACK)).toBeGreaterThanOrEqual(2.4)
-  expect(new Set([DONE, ACCENT, STALLED, READY, BLOCKED, TRACK]).size).toBe(6)
+  expect(new Set([DONE, IN_PROGRESS, STALLED, BLOCKED, READY, TRACK]).size).toBe(6)
   // Hues tell the sections apart where the lightness is close: green, blue, a blue, blue-grey, red.
   expect(hslOf(DONE).h).toBeGreaterThan(100)
   expect(hslOf(DONE).h).toBeLessThan(170)
-  expect(hslOf(ACCENT).h).toBeGreaterThan(200)
-  expect(hslOf(STALLED).h).toBeGreaterThan(200)
+  expect(hslOf(IN_PROGRESS).h).toBeGreaterThan(160)
+  expect(hslOf(IN_PROGRESS).h).toBeLessThan(180)
+  expect(hslOf(STALLED).h).toBeGreaterThan(20)
+  expect(hslOf(STALLED).h).toBeLessThan(40)
   expect(hslOf(BLOCKED).h < 20 || hslOf(BLOCKED).h > 340).toBe(true)
 })

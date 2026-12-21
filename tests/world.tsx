@@ -315,6 +315,7 @@ export const statusJson = (projects: ProjectSpec[], ready = 0) => {
   const queue = projects.flatMap(p => (p.ready === null ? [] : Array.from({ length: p.ready ?? (projects.length === 1 ? ready : 0) }, (_, i) => readyEntry(p.name, i))))
   const answer: Record<string, unknown> = {
     excluded_ready_count: 0,
+    blocked_is_in_progress: true,
     fetched_at: Math.floor(Date.UTC(2026, 10, 24, 11, 55) / 1000),
     projects: projects.map(projectEntry),
     work_milestones: [],

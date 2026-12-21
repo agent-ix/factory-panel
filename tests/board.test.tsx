@@ -264,7 +264,7 @@ test('initiatives that cannot be enumerated are failed with projects unknown and
 test('a project with 10 of 25 done, 3 ready entries, blocked 3 and stalled 1 has remaining 15, ready 3, blocked 3 and stalled 1', async ($, on) => {
   trace("FR-023-AC-2")
   const w = world(on, true)
-  ix(w, { projects: { P: project('P', 10, 25, { ready: 3, inProgress: 2, blocked: 3, stalled: 1 }) } })
+  ix(w, { projects: { P: project('P', 10, 25, { ready: 3, inProgress: 5, blocked: 3, stalled: 1 }) } })
   const p = (await progress(w, [proj('P')])).progress!
   expect(p.loose[0]).toMatchObject({ done: 10, total: 25, ready: 3, blocked: 3, stalled: 1 })
   expect(p.header).toMatchObject({ remaining: 15, ready: 3, blocked: 3, stalled: 1 })
@@ -285,14 +285,14 @@ test('stalled and blocked are clamped to what the row can draw, so the header is
   const w = world(on, true)
   ix(w, { projects: { P1: project('P1', 8, 10, { inProgress: 4, stalled: 3, blocked: 4 }), P2: project('P2', 0, 10, { inProgress: 5, stalled: 2, blocked: 9 }) } })
   const p = (await progress(w, [proj('P1'), proj('P2')])).progress!
-  expect(p.loose.map(x => [x.inProgress, x.stalled, x.blocked])).toEqual([[2, 2, 0], [5, 2, 5]])
-  expect(p.header).toMatchObject({ stalled: 4, blocked: 5 })
+  expect(p.loose.map(x => [x.inProgress, x.stalled, x.blocked])).toEqual([[0, 0, 2], [0, 0, 5]])
+  expect(p.header).toMatchObject({ stalled: 0, blocked: 7 })
 })
 
 test('a record holds no blocked or stalled where the count is unknown, and the stalled roll-up is unknown when any project lacks it', async ($, on) => {
   trace("FR-023-AC-13", "FR-023-AC-14")
   const w = world(on, true)
-  ix(w, { projects: { K: project('K', 1, 5, { blocked: 1, stalled: 0 }), U: project('U', 1, 5, { blocked: null, stalled: null }) } })
+  ix(w, { projects: { K: project('K', 1, 5, { inProgress: 1, blocked: 1, stalled: 0 }), U: project('U', 1, 5, { blocked: null, stalled: null }) } })
   const p = (await progress(w, [proj('K'), proj('U')])).progress!
   const recs = saved(w)
   expect(recs[`project:${pid('K')}`]).toMatchObject({ blocked: 1, stalled: 0 })
@@ -523,7 +523,7 @@ test('nineteen projects under two selectors make one call and no roadmap call, a
 test('of a combined answer each row has its own blocked count, the header sums them, and rows sharing a name have no ready count', async ($, on) => {
   trace("FR-026-AC-17", "FR-023-AC-9")
   const w = world(on, true)
-  ix(w, { projects: { P: project('P', 1, 9, { ready: 3, blocked: 3 }), Q: project('Q', 1, 9, { ready: 1, blocked: 2 }) } })
+  ix(w, { projects: { P: project('P', 1, 9, { ready: 3, inProgress: 3, blocked: 3 }), Q: project('Q', 1, 9, { ready: 1, inProgress: 2, blocked: 2 }) } })
   const p = (await progress(w, [proj('P'), proj('Q')])).progress!
   expect(p.loose.map(x => [x.ready, x.blocked])).toEqual([[3, 3], [1, 2]])
   expect(p.header).toMatchObject({ ready: 4, blocked: 5 })

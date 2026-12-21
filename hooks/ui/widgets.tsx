@@ -1,9 +1,9 @@
 import type { Elements } from 'claude-code'
 
-import { ACCENT, BLOCKED, DONE, READY, STALLED, TRACK, cellBar, loadColor, stackBar } from './glyphs'
+import { ACCENT, BLOCKED, DONE, IN_PROGRESS, READY, STALLED, TRACK, cellBar, loadColor, stackBar } from './glyphs'
 
-/** The colour of each bar category, in the order of `stackBar`: done, in progress, stalled, ready, blocked, rest. */
-const BAR_COLORS = [DONE, ACCENT, STALLED, READY, BLOCKED, TRACK]
+/** The colour of each bar category, in the order of `stackBar`: done, in progress, stalled, blocked, ready, rest. */
+const BAR_COLORS = [DONE, IN_PROGRESS, STALLED, BLOCKED, READY, TRACK]
 
 // Widgets drawn from the host's own elements, so they run on any surface that has Box and
 // Text. `widgets($.ui.resolve(e))` binds them to the surface being drawn.
@@ -71,12 +71,12 @@ export function widgets({ Box, Text, Button }: Els) {
     </Box>
   )
 
-  /** A stacked bar in one row: done (green), in progress (blue), stalled (dimmed blue), ready (blue-grey), blocked (muted red), then the dark track. `stalled` is a part of `inProgress`. */
+  /** A stacked bar in one row: done (green), in progress (teal), stalled (warm amber), blocked (muted red), ready (shaded gray), then the dark track. `stalled` is a part of `inProgress`. */
   const segmentBar = (key: string, done: number, inProgress: number, stalled: number, ready: number, blocked: number, total: number, cells: number) => (
     <Box key={key} flexDirection="row">
       {stackBar(done, inProgress, stalled, ready, blocked, total, cells).map((run, i) => (
         <Text key={i} color={BAR_COLORS[run.fg]}>
-          {run.text}
+          {run.fg >= 1 && run.fg <= 4 ? '▒'.repeat(run.text.length) : run.fg === 5 ? '░'.repeat(run.text.length) : run.text}
         </Text>
       ))}
     </Box>
@@ -95,21 +95,21 @@ export function widgets({ Box, Text, Button }: Els) {
     </Box>
   )
 
-  /** The legend for segment bars on one line: coloured marks naming done, in progress, stalled, ready, blocked and the rest. */
+  /** The legend for segment bars on one line: coloured marks naming done, in progress, stalled, blocked, ready and the rest. */
   const legend = () => (
     <Box flexDirection="row" gap={2}>
       {(
         [
           ['done', DONE, 'done'],
-          ['doing', ACCENT, 'in progress'],
+          ['doing', IN_PROGRESS, 'in progress'],
           ['stalled', STALLED, 'stalled'],
-          ['ready', READY, 'ready'],
           ['blocked', BLOCKED, 'blocked'],
-          ['rest', TRACK, 'rest'],
+          ['ready', READY, 'ready'],
+          ['rest', TRACK, 'backlog'],
         ] as const
       ).map(([key, color, label]) => (
         <Box key={key} flexDirection="row" gap={1}>
-          <Text color={color}>{key === 'rest' ? '█' : '■'}</Text>
+          <Text color={color}>{key === 'rest' ? '░' : key === 'done' ? '■' : '▒'}</Text>
           <Text dimColor size="caption">{label}</Text>
         </Box>
       ))}

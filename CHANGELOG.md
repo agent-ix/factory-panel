@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0
+
+- Scope counts only in-flight blockers in red. Requires ix-board 0.26.0 for in-flight blocker counts.
+- Scope uses teal for in progress, warm amber for stalled, and separate textures for ready backlog and backlog.
+
 ## 0.17.0
 
 ### Changed

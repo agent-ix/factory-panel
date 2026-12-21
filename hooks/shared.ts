@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 import { meter } from './meter'
-import { ACCENT, BLOCKED, DONE, READY, STALLED, TRACK } from './ui/glyphs'
+import { ACCENT, BLOCKED, DONE, IN_PROGRESS, READY, STALLED, TRACK } from './ui/glyphs'
 
 // ---------------------------------------------------------------- options
 
@@ -212,7 +212,7 @@ export function failureText(stderr: string, exitCode: number): string {
 export const INK = {
   calm: ACCENT,
   done: DONE,
-  doing: ACCENT,
+  doing: IN_PROGRESS,
   stalled: STALLED,
   ready: READY,
   blocked: BLOCKED,
@@ -225,7 +225,7 @@ export const CARD_BG = 'rgba(128,128,128,0.08)'
 export const CARD_BG_OPEN = 'rgba(128,128,128,0.15)'
 
 /**
- * A horizontal progress bar: a track, then stacked fills for done, in progress, stalled, ready and blocked out of total,
+ * A horizontal progress bar: a track, then stacked fills for done, in progress, stalled, blocked and ready out of total,
  * in the six tokens of the terminal bar. `stalled` is a part of `inProgress`; `blocked` is taken from what is neither done,
  * in progress nor ready.
  */
@@ -242,9 +242,10 @@ export const progressBar = (done: number, total: number, width: number, inProgre
     w > 0 ? `<rect x="0" y="0" width="${w.toFixed(1)}" height="${h}" rx="3" fill="${fill}"/>` : ''
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${h}" viewBox="0 0 ${width} ${h}">` +
-    `<rect x="0" y="0" width="${width}" height="${h}" rx="3" fill="${TRACK}"/>` +
-    rect(extent(d + i + r + b), INK.blocked) +
-    rect(extent(d + i + r), INK.ready) +
+    rect(width, 'url(#backlog-dots)') +
+    `<defs><pattern id="backlog-dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="${TRACK}"/></pattern><pattern id="ready-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M-1 1L1 -1M0 4L4 0M3 5L5 3" fill="none" stroke="${INK.ready}" stroke-width="1"/></pattern></defs>` +
+    rect(extent(d + i + b + r), 'url(#ready-hatch)') +
+    rect(extent(d + i + b), INK.blocked) +
     rect(extent(d + i), INK.stalled) +
     rect(extent(d + i - s), INK.doing) +
     rect(extent(d), INK.done) +

@@ -3,16 +3,18 @@
 
 /** The blue accent: in-progress work on a bar, big numbers and heading accents. Any string a Text or Box takes. */
 export const ACCENT = '#3b82c4'
+/** Teal for in-progress work on the scope bar. */
+export const IN_PROGRESS = '#319989'
 /** A muted amber for an escalation under investigation. */
 export const DOING = '#e0a34a'
 /** A muted green for done work. */
 export const DONE = '#4fa06c'
-/** A dimmed blue for stalled work: in progress with no recent activity. */
-export const STALLED = '#3d70a0'
+/** A warm amber for stalled work: in progress with no recent activity. */
+export const STALLED = '#e1a166'
 /** A muted red for blocked work. */
 export const BLOCKED = '#b6564f'
-/** A blue-grey for ready work. */
-export const READY = '#7e8aa3'
+/** A dark gray for ready backlog work. */
+export const READY = '#444b56'
 /** The track: the remainder of a bar, a dark blue-grey below every section that still reads as a rail. */
 export const TRACK = '#2d3543'
 
@@ -69,7 +71,7 @@ export const usd = (n: number): string => {
 }
 
 
-/** The category of a section of a bar: done, in progress, stalled, ready, blocked, or the remainder (the track). */
+/** The category of a section of a bar: done, in progress, stalled, blocked, ready, or the remainder (the track). */
 export type BarCategory = 0 | 1 | 2 | 3 | 4 | 5
 
 /** A run of consecutive whole cells in one section's colour. */
@@ -79,7 +81,7 @@ const SECTIONS = 6
 
 /**
  * A stacked progress bar of `cells` whole cells, one cell standing for total / cells items. The cells are shared
- * out among done, in progress, stalled, ready, blocked and the remainder by the largest-remainder method (ties go
+ * out among done, in progress, stalled, blocked, ready and the remainder by the largest-remainder method (ties go
  * to the earlier section), so the counts add up to `cells` exactly. `inProgress` counts every item in progress and
  * `stalled` is the part of it with no recent activity: the in-progress section holds the rest. `blocked` is
  * taken from what is neither done, in progress nor ready. A non-zero section gets at least one cell when there is
@@ -97,7 +99,7 @@ export const stackBar = (done: number, inProgress: number, stalled: number, read
   const st = Math.min(fin(stalled), i)
   const r = ok ? Math.min(fin(ready), total - d - i) : 0
   const b = ok ? Math.min(fin(blocked), total - d - i - r) : 0
-  const items = [d, i - st, st, r, b, ok ? total - d - i - r - b : 0]
+  const items = [d, i - st, st, b, r, ok ? total - d - i - r - b : 0]
   const n = items.map(() => 0)
   if (!ok) n[SECTIONS - 1] = cells
   else {
