@@ -276,7 +276,7 @@ async function showScenario($: Parameters<TestBody>[0], on: Parameters<typeof wo
   const w = world(on, true)
   lead(w, { initiatives: ['A', '674ffba8-fe0d-47e3-82b1-c0aa40787357'], projects: ['Loose'] })
   const calls = new Map<string, ReturnType<typeof out>>([
-    ['--project P1', out(statusJson([{ name: 'P1', done: 10, total: 25, ready: 3, blocked: 3 }]))],
+    ['--project P1', out(statusJson([{ name: 'P1', done: 10, total: 25, ready: 3, inProgress: 3, blocked: 3 }]))],
     ['--project P2', out('', 1, BAD_MILESTONE)],
     ['--project P3', out(statusJson([{ name: 'P3', done: 1, total: 4, ready: null, blocked: null }]))],
     ['--project Loose', out(statusJson([{ name: 'Loose', done: 2, total: 4 }]))],
@@ -306,7 +306,7 @@ test('/factory show prints the blocked count of a project', async ($, on) => {
   trace("FR-023-AC-2")
   const w = world(on, true)
   lead(w, { projects: ['P1'] })
-  board(w, { combined: () => out(statusJson([{ name: 'P1', done: 10, total: 25, ready: 3, blocked: 3 }])) })
+  board(w, { combined: () => out(statusJson([{ name: 'P1', done: 10, total: 25, ready: 3, inProgress: 3, blocked: 3 }])) })
   await started($, w)
   const text = await shownText($)
   expect(text).toMatch(/^ {4}P1: 10\/25 · remaining 15 · ready 3 · blocked 3$/m)
@@ -316,7 +316,7 @@ test('/factory show gives each project its own blocked count and the scope their
   trace("FR-023-AC-9")
   const w = world(on, true)
   lead(w, { projects: ['P1', 'P2'] })
-  board(w, { combined: args => out(statusJson([{ name: args[1]!, done: 1, total: 9, ready: 1, blocked: args[1] === 'P1' ? 3 : 2 }])) })
+  board(w, { combined: args => out(statusJson([{ name: args[1]!, done: 1, total: 9, ready: 1, inProgress: 3, blocked: args[1] === 'P1' ? 3 : 2 }])) })
   await started($, w)
   const text = await shownText($)
   expect(text).toMatch(/^ {2}total: 2\/18 done .* ready 2 · blocked 5 · 2 of 2 projects$/m)

@@ -91,7 +91,7 @@ test('a project shows Remaining, Ready and Blocked from its own answer in the fo
   trace("FR-023-AC-3", "FR-023-AC-9")
   await setup($, on, { initiatives: ['A'] }, {
     roadmap: [{ name: 'A', projects: [{ name: 'P1' }, { name: 'P2' }, { name: 'P3' }, { name: 'Z' }] }],
-    projects: { P1: project("P1", 10, 25, { ready: 3, blocked: 3 }), Z: MILESTONE, P2: project('P2', 1, 4, { ready: 0 }), P3: project('P3', 1, 4, { ready: null, blocked: null }) },
+    projects: { P1: project("P1", 10, 25, { ready: 3, inProgress: 3, blocked: 3 }), Z: MILESTONE, P2: project('P2', 1, 4, { ready: 0 }), P3: project('P3', 1, 4, { ready: null, blocked: null }) },
   })
   const d = await draw($)
   expect(prose(d)).not.toMatch(/left|ready|blocked|remaining/)

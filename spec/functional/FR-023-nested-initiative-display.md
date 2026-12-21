@@ -30,7 +30,7 @@ The mod SHALL draw each initiative with its projects indented beneath it, each w
 - The mod SHALL compute Ready of a project asked alone as the count of `ready_queue` entries of its answer, and of a project asked with others as the count of entries that name it as their `project`.
 - Where two projects of one answer share a name, the mod SHALL show no Ready for either.
 - Where a `ready_queue` entry of an answer for several projects names no project, the mod SHALL show no Ready for any project of that answer.
-- The mod SHALL read Blocked of a project as the integer `blocked` of its entry in the answer, and Stalled as the integer `stalled`, the part of its in-progress tickets with no recent activity.
+- The mod SHALL read Blocked of a project as the integer `blocked` of its entry when the response carries `blocked_is_in_progress: true`, and Stalled as the integer `stalled`, the part of its in-progress tickets with no recent activity.
 - The mod SHALL NOT fall back to another source for Blocked or Stalled where the answer lacks the key; the count is then unknown.
 - The mod SHALL show `-` for a Ready or Blocked that is not shown by these rules or whose key is absent from the answer.
 - The mod SHALL show `0` for Ready or Blocked where its key is present and empty.
@@ -38,7 +38,7 @@ The mod SHALL draw each initiative with its projects indented beneath it, each w
 - The mod SHALL compute the Ready of an initiative and of the header as the sum over the counted projects only where every one of them has it, and show `-` otherwise, in the band's queue cell too.
 - The record of a project whose Ready is unknown SHALL hold no `ready`.
 - The mod SHALL compute the Blocked and Stalled of an initiative and of the header as the sum over the counted projects only where every one of them has it, and show `-` for Blocked otherwise.
-- The mod SHALL limit a project's Stalled to its in-progress count and its Blocked to what is neither done, in progress nor ready, so that every sum is of what the rows draw.
+- The mod SHALL limit Blocked to started tickets, subtract those tickets from the started count, and limit Stalled to the remaining started tickets, so that every sum is of what the rows draw.
 - The record of a project whose Blocked or Stalled is unknown SHALL hold no `blocked` or `stalled`.
 - The mod SHALL let the user collapse and expand an initiative, using the existing `scopeCollapsed` state.
 - The mod SHALL key `scopeCollapsed` by initiative id where the id is known, and by initiative name otherwise.
