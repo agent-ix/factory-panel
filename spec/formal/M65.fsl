@@ -12,6 +12,9 @@ enum ResultKind { Rows, Failure, Deferred, Superseded, Pending }
 enum Cause { None, Failed, Deferred, Aged }
 enum AgeKind { Clock, SourceInvalidation }
 enum PriorCommand { Unseen, Recorded, Uncertain }
+enum CommandOwner { M17, M23, Other }
+enum ReadTrigger { Explicit, RefreshDue }
+enum ReadAdmission { ReserveAndRequest, JoinOriginal, Refuse }
 
 record SelectionKey {
   session: Integer;
@@ -35,6 +38,29 @@ record ReadKey {
   scopeRef: ScopeKey;
   attemptId: Integer;
   sourceRun: Integer;
+}
+
+record LocalReadReservation {
+  active: Boolean;
+  binding: ReadKey;
+  requestKey: Integer;
+  fence: Integer;
+}
+
+record OwnerReadReceipt {
+  issuer: Proof;
+  binding: ReadKey;
+  requestKey: Integer;
+}
+
+record LocalReadInput {
+  trigger: ReadTrigger;
+  auth: Proof;
+  binding: ReadKey;
+  requestKey: Integer;
+  fence: Integer;
+  ownerAdmits: Boolean;
+  clockProof: Deadline;
 }
 
 record Reading {
@@ -134,9 +160,31 @@ function eligibleForRead using v(phase: Phase): Boolean pure {
     and phase != Phase::Fetching and phase != Phase::Closed
 }
 
-function beginRead using v(phase: Phase, proof: Proof, scopeAuthorized: Boolean,
-                           ownerAdmission: Boolean): Phase pure {
-  if eligibleForRead(phase) and proof = Proof::Verified and scopeAuthorized and ownerAdmission
+function sameReadSubject using v(expected: ReadKey, actual: ReadKey): Boolean pure {
+  sameSelection(expected.selection, actual.selection) and sameScope(expected.scopeRef, actual.scopeRef)
+}
+
+function admitReadRequest using v(phase: Phase, selected: ReadKey, currentFence: Integer, refreshInstance: Integer,
+                                  reserved: LocalReadReservation, input: LocalReadInput): ReadAdmission pure {
+  if phase = Phase::Closed or input.auth != Proof::Verified or not input.ownerAdmits
+    or not sameReadSubject(selected, input.binding) or currentFence != input.fence
+    or input.binding.attemptId <= 0 or input.requestKey <= 0
+    or (input.trigger = ReadTrigger::RefreshDue and not dueClock(refreshInstance, input.clockProof))
+  then ReadAdmission::Refuse
+  else if reserved.active then
+    if sameReadSubject(reserved.binding, input.binding) and reserved.binding.attemptId = input.binding.attemptId
+      and reserved.requestKey = input.requestKey and reserved.fence = input.fence
+    then ReadAdmission::JoinOriginal else ReadAdmission::Refuse
+  else if eligibleForRead(phase) then ReadAdmission::ReserveAndRequest else ReadAdmission::Refuse
+}
+
+function beginRead using v(phase: Phase, selected: ReadKey, currentFence: Integer,
+                           reserved: LocalReadReservation, receipt: OwnerReadReceipt): Phase pure {
+  if eligibleForRead(phase) and reserved.active and receipt.issuer = Proof::Verified
+    and currentFence = reserved.fence and sameReadSubject(selected, reserved.binding)
+    and sameReadSubject(reserved.binding, receipt.binding)
+    and reserved.binding.attemptId = receipt.binding.attemptId
+    and reserved.requestKey = receipt.requestKey and receipt.binding.sourceRun > 0
   then Phase::Fetching else phase
 }
 
@@ -214,9 +262,11 @@ function requestRefresh using v(phase: Phase, exactSelection: Boolean, expectedI
 }
 
 function forwardCommand using v(phase: Phase, principal: Proof, owner: Proof, expectedTarget: Integer,
-                                actualTarget: Integer, prior: PriorCommand): Boolean pure {
+                                actualTarget: Integer, declaredOwner: CommandOwner, presentedOwner: CommandOwner,
+                                prior: PriorCommand): Boolean pure {
   phase != Phase::Closed and principal = Proof::Verified and owner = Proof::Verified
-    and expectedTarget = actualTarget and prior = PriorCommand::Unseen
+    and expectedTarget = actualTarget and declaredOwner = presentedOwner and declaredOwner != CommandOwner::Other
+    and prior = PriorCommand::Unseen
 }
 
 function selectionKey using v(session: Integer, occurrence: Integer, revision: Integer): SelectionKey pure {
@@ -234,6 +284,27 @@ function scopeKey using v(scopeId: Integer, programRevision: Integer): ScopeKey 
 function readKey using v(selection: SelectionKey, scopeRef: ScopeKey, attemptId: Integer,
                          sourceRun: Integer): ReadKey pure {
   ReadKey {selection: selection, scopeRef: scopeRef, attemptId: attemptId, sourceRun: sourceRun}
+}
+
+function localReadReservation using v(active: Boolean, binding: ReadKey, requestKey: Integer,
+                                      fence: Integer): LocalReadReservation pure {
+  LocalReadReservation {active: active, binding: binding, requestKey: requestKey, fence: fence}
+}
+
+function invalidateLocalAssociation using v(phase: Phase, reserved: LocalReadReservation): LocalReadReservation pure {
+  if phase = Phase::Closed
+  then localReadReservation(false, reserved.binding, reserved.requestKey, reserved.fence)
+  else reserved
+}
+
+function originalReadReceipt using v(issuer: Proof, binding: ReadKey, requestKey: Integer): OwnerReadReceipt pure {
+  OwnerReadReceipt {issuer: issuer, binding: binding, requestKey: requestKey}
+}
+
+function localReadInput using v(trigger: ReadTrigger, auth: Proof, binding: ReadKey, requestKey: Integer,
+                               fence: Integer, ownerAdmits: Boolean, clockProof: Deadline): LocalReadInput pure {
+  LocalReadInput {trigger: trigger, auth: auth, binding: binding, requestKey: requestKey,
+                  fence: fence, ownerAdmits: ownerAdmits, clockProof: clockProof}
 }
 
 function reading using v(kind: ResultKind, proof: Proof, key: ReadKey, terminal: Boolean,
@@ -298,7 +369,8 @@ function readingTraces using v(): Boolean pure {
   let expected: ReadKey = readKey(selection, scopeRef, 4, 17) in
   let resolving: Phase = beginSelection(Phase::Unselected, Proof::Verified, true) in
   let selected: Phase = resolve(resolving, selection, selection, Proof::Verified, Resolution::Resolved, Proof::Verified) in
-  let fetching: Phase = beginRead(selected, Proof::Verified, true, true) in
+  let reserved: LocalReadReservation = localReadReservation(true, readKey(selection, scopeRef, 4, 0), 52, 6) in
+  let fetching: Phase = beginRead(selected, expected, 6, reserved, originalReadReceipt(Proof::Verified, expected, 52)) in
   let currentValue: Display = display(fetching, false, Cause::None, false, false) in
   let previous: LastGood = LastGood {scopeRef: scopeRef, proof: Proof::Verified, observation: 8, figures: true} in
   let wrongScope: LastGood = LastGood {scopeRef: scopeKey(9, 2), proof: Proof::Verified, observation: 8, figures: true} in
@@ -315,10 +387,6 @@ function readingTraces using v(): Boolean pure {
   let indefiniteHold: Display = project(currentValue, expected, indefinite, unverifiedPrevious) in
   let stale: Display = project(currentValue, expected, failure, previous) in
   fetching = Phase::Fetching
-    and beginRead(Phase::Unselected, Proof::Verified, true, true) = Phase::Unselected
-    and beginRead(Phase::Selected, Proof::WrongIssuer, true, true) = Phase::Selected
-    and beginRead(Phase::Selected, Proof::Verified, false, true) = Phase::Selected
-    and beginRead(Phase::Selected, Proof::Verified, true, false) = Phase::Selected
     and not eligibleForRead(Phase::Fetching)
     and project(currentValue, expected, full, previous).phase = Phase::Fresh
     and project(currentValue, expected, emptyReading, previous).phase = Phase::NoData
@@ -391,18 +459,72 @@ function exitsAndCommandTraces using v(): Boolean pure {
       and expireView(state, 1, 1, 21, 20, 6, due) = state
       and expireView(state, 1, 1, 21, 21, 6, unset) = state)
     and beginSelection(Phase::Closed, Proof::Verified, true) = Phase::Closed
-    and beginRead(Phase::Closed, Proof::Verified, true, true) = Phase::Closed
-    and forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 4, PriorCommand::Unseen)
-    and not forwardCommand(Phase::Fresh, Proof::Unknown, Proof::Verified, 4, 4, PriorCommand::Unseen)
-    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::WrongIssuer, 4, 4, PriorCommand::Unseen)
-    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::WrongRevision, 4, 4, PriorCommand::Unseen)
-    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 5, PriorCommand::Unseen)
-    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 4, PriorCommand::Recorded)
-    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 4, PriorCommand::Uncertain)
-    and not forwardCommand(Phase::Closed, Proof::Verified, Proof::Verified, 4, 4, PriorCommand::Unseen)
+    and forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 4, CommandOwner::M17, CommandOwner::M17, PriorCommand::Unseen)
+    and forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 4, CommandOwner::M23, CommandOwner::M23, PriorCommand::Unseen)
+    and not forwardCommand(Phase::Fresh, Proof::Unknown, Proof::Verified, 4, 4, CommandOwner::M17, CommandOwner::M17, PriorCommand::Unseen)
+    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::WrongIssuer, 4, 4, CommandOwner::M17, CommandOwner::M17, PriorCommand::Unseen)
+    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::WrongRevision, 4, 4, CommandOwner::M17, CommandOwner::M17, PriorCommand::Unseen)
+    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 5, CommandOwner::M17, CommandOwner::M17, PriorCommand::Unseen)
+    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 4, CommandOwner::M17, CommandOwner::M23, PriorCommand::Unseen)
+    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 4, CommandOwner::Other, CommandOwner::Other, PriorCommand::Unseen)
+    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 4, CommandOwner::M17, CommandOwner::M17, PriorCommand::Recorded)
+    and not forwardCommand(Phase::Fresh, Proof::Verified, Proof::Verified, 4, 4, CommandOwner::M17, CommandOwner::M17, PriorCommand::Uncertain)
+    and not forwardCommand(Phase::Closed, Proof::Verified, Proof::Verified, 4, 4, CommandOwner::M17, CommandOwner::M17, PriorCommand::Unseen)
+}
+
+function localAdmissionTraces using v(): Boolean pure {
+  let selected: ReadKey = readKey(selectionKey(1, 20, 3), scopeKey(7, 2), 4, 0) in
+  let freeSlot: LocalReadReservation = localReadReservation(false, selected, 52, 6) in
+  let reserved: LocalReadReservation = localReadReservation(true, selected, 52, 6) in
+  let due: Deadline = deadlineProof(true, Proof::Verified, 8, true) in
+  let unknownClock: Deadline = deadlineProof(true, Proof::Unknown, 8, true) in
+  let unset: Deadline = deadlineProof(false, Proof::Verified, 8, true) in
+  let explicit: LocalReadInput = localReadInput(ReadTrigger::Explicit, Proof::Verified, selected, 52, 6, true, unset) in
+  let refresh: LocalReadInput = localReadInput(ReadTrigger::RefreshDue, Proof::Verified, selected, 52, 6, true, due) in
+  let otherView: ReadKey = readKey(selectionKey(2, 20, 3), selected.scopeRef, 4, 0) in
+  let oldSelection: ReadKey = readKey(selectionKey(1, 20, 2), selected.scopeRef, 4, 0) in
+  let differentAttempt: ReadKey = readKey(selected.selection, selected.scopeRef, 5, 0) in
+  admitReadRequest(Phase::Selected, selected, 6, 8, freeSlot, explicit) = ReadAdmission::ReserveAndRequest
+    and admitReadRequest(Phase::Selected, selected, 6, 8, freeSlot, refresh) = ReadAdmission::ReserveAndRequest
+    and admitReadRequest(Phase::Selected, selected, 6, 8, reserved, explicit) = ReadAdmission::JoinOriginal
+    and admitReadRequest(Phase::Fetching, selected, 6, 8, reserved, refresh) = ReadAdmission::JoinOriginal
+    and admitReadRequest(Phase::Selected, selected, 7, 8, freeSlot, explicit) = ReadAdmission::Refuse
+    and admitReadRequest(Phase::Selected, selected, 6, 9, freeSlot, refresh) = ReadAdmission::Refuse
+    and admitReadRequest(Phase::Selected, selected, 6, 8, freeSlot, localReadInput(ReadTrigger::RefreshDue, Proof::Verified, selected, 52, 6, true, unknownClock)) = ReadAdmission::Refuse
+    and admitReadRequest(Phase::Selected, selected, 6, 8, freeSlot, localReadInput(ReadTrigger::RefreshDue, Proof::Verified, selected, 52, 6, true, unset)) = ReadAdmission::Refuse
+    and admitReadRequest(Phase::Selected, selected, 6, 8, freeSlot, localReadInput(ReadTrigger::Explicit, Proof::Verified, selected, 52, 6, false, unset)) = ReadAdmission::Refuse
+    and admitReadRequest(Phase::Selected, selected, 6, 8, freeSlot, localReadInput(ReadTrigger::Explicit, Proof::Verified, otherView, 52, 6, true, unset)) = ReadAdmission::Refuse
+    and admitReadRequest(Phase::Selected, selected, 6, 8, freeSlot, localReadInput(ReadTrigger::Explicit, Proof::Verified, oldSelection, 52, 6, true, unset)) = ReadAdmission::Refuse
+    and admitReadRequest(Phase::Selected, selected, 6, 8, reserved, localReadInput(ReadTrigger::Explicit, Proof::Verified, differentAttempt, 52, 6, true, unset)) = ReadAdmission::Refuse
+    and admitReadRequest(Phase::Closed, selected, 6, 8, reserved, explicit) = ReadAdmission::Refuse
+}
+
+function ownerAttachmentTraces using v(): Boolean pure {
+  let selected: ReadKey = readKey(selectionKey(1, 20, 3), scopeKey(7, 2), 4, 0) in
+  let actual: ReadKey = readKey(selected.selection, selected.scopeRef, 4, 17) in
+  let otherView: ReadKey = readKey(selectionKey(2, 20, 3), selected.scopeRef, 4, 17) in
+  let otherAttempt: ReadKey = readKey(selected.selection, selected.scopeRef, 5, 17) in
+  let reserved: LocalReadReservation = localReadReservation(true, selected, 52, 6) in
+  let freeSlot: LocalReadReservation = localReadReservation(false, selected, 52, 6) in
+  let receipt: OwnerReadReceipt = originalReadReceipt(Proof::Verified, actual, 52) in
+  let closedView: Phase = closeView(Phase::Selected, Proof::Verified, true) in
+  let detached: LocalReadReservation = invalidateLocalAssociation(closedView, reserved) in
+  beginRead(Phase::Selected, selected, 6, reserved, receipt) = Phase::Fetching
+    and beginRead(Phase::Selected, selected, 6, freeSlot, receipt) = Phase::Selected
+    and beginRead(Phase::Unselected, selected, 6, reserved, receipt) = Phase::Unselected
+    and beginRead(Phase::Selected, selected, 7, reserved, receipt) = Phase::Selected
+    and beginRead(Phase::Selected, selected, 6, reserved, originalReadReceipt(Proof::WrongIssuer, actual, 52)) = Phase::Selected
+    and beginRead(Phase::Selected, selected, 6, reserved, originalReadReceipt(Proof::Verified, actual, 53)) = Phase::Selected
+    and beginRead(Phase::Selected, selected, 6, reserved, originalReadReceipt(Proof::Verified, otherView, 52)) = Phase::Selected
+    and beginRead(Phase::Selected, selected, 6, reserved, originalReadReceipt(Proof::Verified, otherAttempt, 52)) = Phase::Selected
+    and not detached.active and detached.requestKey = reserved.requestKey
+    and invalidateLocalAssociation(closeView(Phase::Selected, Proof::Verified, false), reserved).active
+    and beginRead(closedView, selected, 6, detached, receipt) = Phase::Closed
+    and beginRead(closedView, selected, 6, reserved, receipt) = Phase::Closed
+    and closeView(closedView, Proof::Verified, true) = Phase::Closed
 }
 
 function checkOperatorView using v(): Boolean pure {
   selectionTraces() and delegationTraces() and readingTraces() and readBindingTraces()
-    and agingTraces() and exitsAndCommandTraces()
+    and agingTraces() and exitsAndCommandTraces() and localAdmissionTraces() and ownerAttachmentTraces()
 }

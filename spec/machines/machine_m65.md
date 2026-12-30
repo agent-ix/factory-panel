@@ -23,6 +23,11 @@ relationships:
   - {type: consumes, target: ix://agent-ix/ix-board/E241}
   - {type: consumes, target: ix://agent-ix/ix-board/E242}
   - {type: consumes, target: ix://agent-ix/dev-team/E262}
+  - {type: consumes, target: ix://agent-ix/factory-panel/M65-ReadRequested}
+  - {type: consumes, target: ix://agent-ix/factory-panel/M65-RefreshDue}
+  - {type: raises, target: ix://agent-ix/factory-panel/M65-RefreshDue}
+  - {type: references, target: ix://agent-ix/factory-panel/M65-RequestSharedRead}
+  - {type: references, target: ix://agent-ix/factory-panel/M65-ForwardOwnerCommand}
 operating_contract:
   owner: ix://agent-ix/factory-panel/FR-1620
   subject: ix://agent-ix/factory-panel/subject_m65
@@ -97,12 +102,18 @@ operating_contract:
     - {id: stale_journal, operation: stale_journal, event: ix://agent-ix/ix-board/E240, actor: journal, guard_mode: clause, permitted_effects: [], emitted_events: []}
     - {id: remember_aged_journal, operation: remember_aged_journal, event: ix://agent-ix/ix-board/E240, actor: journal, guard_mode: clause, permitted_effects: [], emitted_events: []}
     - {id: ignore_aging_journal, operation: ignore_aging_journal, event: ix://agent-ix/ix-board/E240, actor: journal, guard_mode: clause, permitted_effects: [], emitted_events: []}
-    - {id: submit_command, operation: submit_command, event: ix://agent-ix/dev-team/E265, actor: operator, guard_mode: clause, permitted_effects: [], emitted_events: []}
+    - {id: submit_command, operation: submit_command, event: ix://agent-ix/dev-team/E265, actor: operator, guard_mode: clause, permitted_effects: [ix://agent-ix/factory-panel/M65-ForwardOwnerCommand], emitted_events: []}
     - {id: refuse_command, operation: refuse_command, event: ix://agent-ix/dev-team/E265, actor: operator, guard_mode: clause, permitted_effects: [], emitted_events: []}
     - {id: close_view, operation: close_view, event: ix://agent-ix/dev-team/E266, actor: client, guard_mode: clause, permitted_effects: [], emitted_events: []}
     - {id: ignore_close, operation: ignore_close, event: ix://agent-ix/dev-team/E266, actor: client, guard_mode: clause, permitted_effects: [], emitted_events: []}
     - {id: expire_view, operation: expire_view, event: ix://agent-ix/dev-team/E487, actor: view_clock, guard_mode: clause, permitted_effects: [], emitted_events: []}
     - {id: ignore_idle, operation: ignore_idle, event: ix://agent-ix/dev-team/E487, actor: view_clock, guard_mode: clause, permitted_effects: [], emitted_events: []}
+    - {id: reserve_explicit_read, operation: reserve_explicit_read, event: ix://agent-ix/factory-panel/M65-ReadRequested, actor: client, guard_mode: clause, permitted_effects: [ix://agent-ix/factory-panel/M65-RequestSharedRead], emitted_events: []}
+    - {id: join_explicit_read, operation: join_explicit_read, event: ix://agent-ix/factory-panel/M65-ReadRequested, actor: client, guard_mode: clause, permitted_effects: [], emitted_events: []}
+    - {id: refuse_explicit_read, operation: refuse_explicit_read, event: ix://agent-ix/factory-panel/M65-ReadRequested, actor: client, guard_mode: clause, permitted_effects: [], emitted_events: []}
+    - {id: reserve_due_refresh, operation: reserve_due_refresh, event: ix://agent-ix/factory-panel/M65-RefreshDue, actor: view_clock, guard_mode: clause, permitted_effects: [ix://agent-ix/factory-panel/M65-RequestSharedRead], emitted_events: []}
+    - {id: join_due_refresh, operation: join_due_refresh, event: ix://agent-ix/factory-panel/M65-RefreshDue, actor: view_clock, guard_mode: clause, permitted_effects: [], emitted_events: []}
+    - {id: ignore_due_refresh, operation: ignore_due_refresh, event: ix://agent-ix/factory-panel/M65-RefreshDue, actor: view_clock, guard_mode: clause, permitted_effects: [], emitted_events: []}
   guards:
     - clause: open_verified
       evidence:
@@ -336,28 +347,52 @@ operating_contract:
       evidence:
         - {fact: ix://agent-ix/dev-team/E487, authority: ix://agent-ix/factory-panel/FR-1620, freshness_rule: ix://agent-ix/factory-panel/FR-1620-AC-5}
       on_unknown: wait-for-evidence
+    - clause: guard_reserve_explicit_read
+      evidence:
+        - {fact: ix://agent-ix/factory-panel/M65-ReadRequested, authority: ix://agent-ix/factory-panel/FR-1620, freshness_rule: ix://agent-ix/factory-panel/FR-1620-AC-3}
+      on_unknown: wait-for-evidence
+    - clause: guard_join_explicit_read
+      evidence:
+        - {fact: ix://agent-ix/factory-panel/M65-ReadRequested, authority: ix://agent-ix/factory-panel/FR-1620, freshness_rule: ix://agent-ix/factory-panel/FR-1620-AC-3}
+      on_unknown: wait-for-evidence
+    - clause: guard_refuse_explicit_read
+      evidence:
+        - {fact: ix://agent-ix/factory-panel/M65-ReadRequested, authority: ix://agent-ix/factory-panel/FR-1620, freshness_rule: ix://agent-ix/factory-panel/FR-1620-AC-3}
+      on_unknown: wait-for-evidence
+    - clause: guard_reserve_due_refresh
+      evidence:
+        - {fact: ix://agent-ix/factory-panel/M65-RefreshDue, authority: ix://agent-ix/factory-panel/FR-1620, freshness_rule: ix://agent-ix/factory-panel/FR-1620-AC-5}
+      on_unknown: wait-for-evidence
+    - clause: guard_join_due_refresh
+      evidence:
+        - {fact: ix://agent-ix/factory-panel/M65-RefreshDue, authority: ix://agent-ix/factory-panel/FR-1620, freshness_rule: ix://agent-ix/factory-panel/FR-1620-AC-5}
+      on_unknown: wait-for-evidence
+    - clause: guard_ignore_due_refresh
+      evidence:
+        - {fact: ix://agent-ix/factory-panel/M65-RefreshDue, authority: ix://agent-ix/factory-panel/FR-1620, freshness_rule: ix://agent-ix/factory-panel/FR-1620-AC-5}
+      on_unknown: wait-for-evidence
   clocks:
     - {id: displayed_age_e223, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/ix-board/E223, expires_as: ix://agent-ix/dev-team/E486, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E485","ix://agent-ix/dev-team/E266","ix://agent-ix/dev-team/E487"]}
     - {id: displayed_age_e226, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/ix-board/E226, expires_as: ix://agent-ix/dev-team/E486, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E485","ix://agent-ix/dev-team/E266","ix://agent-ix/dev-team/E487"]}
     - {id: displayed_age_e227, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/ix-board/E227, expires_as: ix://agent-ix/dev-team/E486, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E485","ix://agent-ix/dev-team/E266","ix://agent-ix/dev-team/E487"]}
     - {id: displayed_age_e241, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/ix-board/E241, expires_as: ix://agent-ix/dev-team/E486, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E485","ix://agent-ix/dev-team/E266","ix://agent-ix/dev-team/E487"]}
     - {id: displayed_age_e242, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/ix-board/E242, expires_as: ix://agent-ix/dev-team/E486, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E485","ix://agent-ix/dev-team/E266","ix://agent-ix/dev-team/E487"]}
-    - {id: refresh_selection, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/dev-team/E264, expires_as: ix://agent-ix/ix-board/E222, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E485","ix://agent-ix/dev-team/E266","ix://agent-ix/dev-team/E487"]}
-    - {id: refresh_cycle, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/ix-board/E222, expires_as: ix://agent-ix/ix-board/E222, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E485","ix://agent-ix/dev-team/E266","ix://agent-ix/dev-team/E487"]}
+    - {id: refresh_selection, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/dev-team/E264, expires_as: ix://agent-ix/factory-panel/M65-RefreshDue, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E485","ix://agent-ix/dev-team/E266","ix://agent-ix/dev-team/E487"]}
+    - {id: refresh_cycle, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/factory-panel/M65-RefreshDue, expires_as: ix://agent-ix/factory-panel/M65-RefreshDue, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E485","ix://agent-ix/dev-team/E266","ix://agent-ix/dev-team/E487"]}
     - {id: session_idle, authority: ix://agent-ix/factory-panel/FR-1620, starts_on: ix://agent-ix/dev-team/E263, expires_as: ix://agent-ix/dev-team/E487, duration_rule: ix://agent-ix/factory-panel/FR-1620-AC-5, cancel_on: ["ix://agent-ix/dev-team/E266"]}
 ---
 
 # [machine_m65] M65 Operator view and selection
 
-[FR-1620](FR-1620.md) defines the owner authorities, fixed event/attempt joins and all permitted effects. The state, operation and guard binding types are the SWM-1545 revision `e8dc67c2fc852e5a40e6972e90e30474cb48d043`. This read-only projection has no executable provider permission. An authenticated request to another owner must use that owner's separately declared interface.
+[FR-1620](FR-1620.md) defines the owner authorities, fixed event/attempt joins and all permitted effects. The state, operation and guard binding types are the SWM-1545 revision `e8dc67c2fc852e5a40e6972e90e30474cb48d043`. The typed permission to request a shared read ends at M50, and the typed command permission ends at the declared owner handoff. The view has no provider mutation or admission authority.
 
 In Unselected, E263 creates the durable session only when no record exists for its issuer-qualified identity. The following operations require a live session. At ingress, duplicate event IDs with verified identical issuer and original content replay the recorded result (T20). A content conflict is refused. For a Closed view, later events are ignored (T21), including results from cancelled/detached reads. A new E263 with a new identity opens a separate projection. Other events without an applicable row leave the current projection unchanged. In particular, late results for a finished attempt do not create another read.
 
 The selector properties below are disjoint outcomes for one original event and source state. They are computed from authenticated, attributable evidence at the owner's revision. A computed `unknown`, `ignored` or refusal outcome is distinct from an unavailable selector. Real admission, expiry and installation require affirmative proof. A later authorized E485 may supersede any live selection or attempt, including Resolving. A response to its predecessor cannot match its new request and revision.
 
-E222 is Board M50 readback of the original request. `read_admitted` is a projection admission, conditional on the owner's corresponding mode, rather than a decision by the view to spend a provider reservation. In a held/deferred operation M50 can return the original E229 without a live provider reservation. Every result family joins the same exact selected scope/revision, active view attempt and Board SourceRun. A per-kind event without all the fields needed for that join resolves the missing evidence via the owning records in FR-1620 and does not become a result by itself.
+An authenticated explicit input or verified local refresh due input first reserves the exact active read attempt under the current session/selection fence and requests Board M50 through the typed shared-read permission. An identical active attempt joins without another request. An occupied, uncertain, wrong-cut or closed projection cannot reserve a replacement. Only then can Board's E222 attach its exact original SourceRun. The local request key, reserved attempt and authenticated owner record must join. E222 alone cannot allocate a local read attempt, call M50, act as a clock, or start provider access. An authorized M50 chain can return E229 after recording E222 without acquiring a live provider reservation. Hold results arriving before the matching E222 until the original Board record is verified.
 
-Each displayed-age clock row lists an eligible result kind whose verified Fresh or Partial installation can anchor that logical clock. Only one instance for a displayed observation is current. Installing another observation replaces it. Refresh begins on selected E264 and can advance after an authorized refresh read. Board issues E222. Authenticated current contact supersedes the idle clock. Clock binding alone supplies neither a duration nor a run. D-129, D-130 and D-131 leave values unset.
+Each displayed-age clock row lists an eligible result kind whose verified Fresh or Partial installation can anchor that logical clock. Only one instance for a displayed observation is current. Installing another observation replaces it. Refresh begins on the selected E264 branch. It expires only as local M65-RefreshDue and advances at most once for the exact current configured deadline when its original disposition is recorded. The Board receipt consumes no client clock. Authenticated current contact supersedes the idle clock. Clock binding alone supplies neither a duration nor a run. D-129, D-130 and D-131 leave values unset.
 
 ```mermaid
 stateDiagram-v2
@@ -365,7 +400,8 @@ stateDiagram-v2
     Unselected --> Resolving: E485
     Resolving --> Selected: E264 resolved
     Resolving --> Unselected: E264 unresolved or unknown
-    Selected --> Fetching: accepted E222
+    Selected --> Selected: local read reservation and M50 request
+    Selected --> Fetching: exact reserved E222
     Fetching --> Fresh: complete rows
     Fetching --> Partial: attributable gaps
     Fetching --> NoData: verified empty
@@ -393,6 +429,8 @@ stateDiagram-v2
 | command_disposition | String | 0..1 | |
 | close_disposition | String | 0..1 | |
 | idle_disposition | String | 0..1 | |
+| explicit_read_disposition | String | 0..1 | |
+| refresh_read_disposition | String | 0..1 | |
 
 ## Invariants
 
@@ -462,7 +500,7 @@ self.resolution_disposition = "ignored"
 
 ### read_admitted
 
-Exact authorized E222 joins the M50 SourceRun to this current selected scope and active reserved view attempt. Live access also requires owning M52/M53 admission.
+The authenticated original M50 E222 joins a previously committed active reservation through the original request key, view session, selection revision, exact attempt and authorized operation. Without it, hold or refuse. A qualifying local attach grants no provider authority.
 
 ```filament
 self.read_disposition = "admitted"
@@ -860,6 +898,54 @@ E487 is stale, early, unconfigured, unverified or for another session or contact
 self.idle_disposition = "ignored"
 ```
 
+### guard_reserve_explicit_read
+
+Commit the exact local read reservation and request M50 once under the permitted handoff.
+
+```filament
+self.explicit_read_disposition = "reserve"
+```
+
+### guard_join_explicit_read
+
+Return the original active local association for the exact same attempt.
+
+```filament
+self.explicit_read_disposition = "join"
+```
+
+### guard_refuse_explicit_read
+
+Present the exact refusal or named hold without a source request.
+
+```filament
+self.explicit_read_disposition = "refuse"
+```
+
+### guard_reserve_due_refresh
+
+Verify the configured due instance and commit the exact read reservation before requesting M50 once.
+
+```filament
+self.refresh_read_disposition = "reserve"
+```
+
+### guard_join_due_refresh
+
+Settle the qualified current clock instance and preserve the original matching local read association without another request.
+
+```filament
+self.refresh_read_disposition = "join"
+```
+
+### guard_ignore_due_refresh
+
+Refuse a missing, early, stale or wrong clock, fenced selection or mismatched read attempt.
+
+```filament
+self.refresh_read_disposition = "ignore"
+```
+
 ## Operations
 
 ### open_view
@@ -912,13 +998,13 @@ Pre: resolution_ignored
 
 ### attach_read
 
-Draft T07. E222. Store the exact authorized SourceRun and attempt mapping. No provider dispatch in this view.
+Draft T07. E222. Attach the exact Board SourceRun to its earlier M65 reservation. No permitted command or provider effect.
 
 Pre: read_admitted
 
 ### join_read
 
-Draft T24. E222. Join the same verified attempt.
+Draft T24. E222. Join only the original attached SourceRun and exact already-reserved read attempt. No request or provider permission.
 
 Pre: read_joined
 
@@ -1200,7 +1286,7 @@ Pre: age_ignored_e240
 
 ### submit_command
 
-Draft T16. E265. Forward the original intent through the exact authorized owner interface. Only the owner can commit a business transition.
+Draft T16. E265. Forward the one reserved original intent through the exact authorized M17/M23 interface under M65-ForwardOwnerCommand. Verify the exact owner receipt under the original key.
 
 Pre: command_allowed
 
@@ -1212,7 +1298,7 @@ Pre: command_refused
 
 ### close_view
 
-Draft T18. E266. Retire the view binding and detach its read attachment through the owner.
+Draft T18. E266. Retire the view and locally invalidate its original read association. M50 retains source-run custody. The row performs no external cancel or detach.
 
 Pre: close_verified
 
@@ -1224,7 +1310,7 @@ Pre: close_ignored
 
 ### expire_view
 
-Draft T19. E487. Retire only the exact current session and detach the view's read binding.
+Draft T19. E487. Retire the current session and invalidate its read association locally. M50 retains source-run custody. The row performs no external cancel or detach.
 
 Pre: idle_verified
 
@@ -1233,6 +1319,42 @@ Pre: idle_verified
 Draft T19. E487. Retain the live session.
 
 Pre: idle_ignored
+
+### reserve_explicit_read
+
+Local M65-ReadRequested. Commit the exact local read reservation and request M50 once under the permitted handoff.
+
+Pre: guard_reserve_explicit_read
+
+### join_explicit_read
+
+Local M65-ReadRequested. Return the original active local association for the exact same attempt.
+
+Pre: guard_join_explicit_read
+
+### refuse_explicit_read
+
+Local M65-ReadRequested. Present the exact refusal or named hold without a source request.
+
+Pre: guard_refuse_explicit_read
+
+### reserve_due_refresh
+
+Local M65-RefreshDue. Verify the configured due instance and commit the exact read reservation before requesting M50 once.
+
+Pre: guard_reserve_due_refresh
+
+### join_due_refresh
+
+Local M65-RefreshDue. Settle the qualified current clock instance and preserve the original matching local read association without another request.
+
+Pre: guard_join_due_refresh
+
+### ignore_due_refresh
+
+Local M65-RefreshDue. Refuse a missing, early, stale or wrong clock, fenced selection or mismatched read attempt.
+
+Pre: guard_ignore_due_refresh
 
 ## States
 
@@ -1253,6 +1375,50 @@ Pre: idle_ignored
 
 | From | To | Trigger | Guard | Emits |
 |---|---|---|---|---|
+| Selected | Selected | reserve_explicit_read | guard_reserve_explicit_read | |
+| Fresh | Fresh | reserve_explicit_read | guard_reserve_explicit_read | |
+| Partial | Partial | reserve_explicit_read | guard_reserve_explicit_read | |
+| NoData | NoData | reserve_explicit_read | guard_reserve_explicit_read | |
+| Stale | Stale | reserve_explicit_read | guard_reserve_explicit_read | |
+| Failed | Failed | reserve_explicit_read | guard_reserve_explicit_read | |
+| Selected | Selected | join_explicit_read | guard_join_explicit_read | |
+| Fresh | Fresh | join_explicit_read | guard_join_explicit_read | |
+| Partial | Partial | join_explicit_read | guard_join_explicit_read | |
+| NoData | NoData | join_explicit_read | guard_join_explicit_read | |
+| Stale | Stale | join_explicit_read | guard_join_explicit_read | |
+| Failed | Failed | join_explicit_read | guard_join_explicit_read | |
+| Fetching | Fetching | join_explicit_read | guard_join_explicit_read | |
+| Unselected | Unselected | refuse_explicit_read | guard_refuse_explicit_read | |
+| Resolving | Resolving | refuse_explicit_read | guard_refuse_explicit_read | |
+| Selected | Selected | refuse_explicit_read | guard_refuse_explicit_read | |
+| Fetching | Fetching | refuse_explicit_read | guard_refuse_explicit_read | |
+| Fresh | Fresh | refuse_explicit_read | guard_refuse_explicit_read | |
+| Partial | Partial | refuse_explicit_read | guard_refuse_explicit_read | |
+| NoData | NoData | refuse_explicit_read | guard_refuse_explicit_read | |
+| Stale | Stale | refuse_explicit_read | guard_refuse_explicit_read | |
+| Failed | Failed | refuse_explicit_read | guard_refuse_explicit_read | |
+| Selected | Selected | reserve_due_refresh | guard_reserve_due_refresh | |
+| Fresh | Fresh | reserve_due_refresh | guard_reserve_due_refresh | |
+| Partial | Partial | reserve_due_refresh | guard_reserve_due_refresh | |
+| NoData | NoData | reserve_due_refresh | guard_reserve_due_refresh | |
+| Stale | Stale | reserve_due_refresh | guard_reserve_due_refresh | |
+| Failed | Failed | reserve_due_refresh | guard_reserve_due_refresh | |
+| Selected | Selected | join_due_refresh | guard_join_due_refresh | |
+| Fresh | Fresh | join_due_refresh | guard_join_due_refresh | |
+| Partial | Partial | join_due_refresh | guard_join_due_refresh | |
+| NoData | NoData | join_due_refresh | guard_join_due_refresh | |
+| Stale | Stale | join_due_refresh | guard_join_due_refresh | |
+| Failed | Failed | join_due_refresh | guard_join_due_refresh | |
+| Fetching | Fetching | join_due_refresh | guard_join_due_refresh | |
+| Unselected | Unselected | ignore_due_refresh | guard_ignore_due_refresh | |
+| Resolving | Resolving | ignore_due_refresh | guard_ignore_due_refresh | |
+| Selected | Selected | ignore_due_refresh | guard_ignore_due_refresh | |
+| Fetching | Fetching | ignore_due_refresh | guard_ignore_due_refresh | |
+| Fresh | Fresh | ignore_due_refresh | guard_ignore_due_refresh | |
+| Partial | Partial | ignore_due_refresh | guard_ignore_due_refresh | |
+| NoData | NoData | ignore_due_refresh | guard_ignore_due_refresh | |
+| Stale | Stale | ignore_due_refresh | guard_ignore_due_refresh | |
+| Failed | Failed | ignore_due_refresh | guard_ignore_due_refresh | |
 | Unselected | Unselected | open_view | open_verified | |
 | Unselected | Unselected | refuse_open | open_refused | |
 | Unselected | Resolving | request_selection | selection_admitted | |
