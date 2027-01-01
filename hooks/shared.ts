@@ -1,14 +1,9 @@
 import type { EngineInterface } from 'claude-code'
-import { meter } from './meter'
 import { ACCENT, BLOCKED, DONE, IN_PROGRESS, READY, STALLED, TRACK } from './ui/glyphs'
 
 // ---------------------------------------------------------------- options
 
 export type Options = {
-  prometheusUrl: string
-  grafanaUrl: string
-  /** The teams ix-board may be asked about when the selection names none (herdr workspace labels). */
-  teams: string[]
   refreshSeconds: number
   /** band | status | off: what a classic (non-fullscreen) session shows. */
   inlineView: 'band' | 'status' | 'off'
@@ -17,13 +12,6 @@ export type Options = {
 }
 
 export const readOptions = (options: Record<string, unknown>): Options => ({
-  // Empty means "not set": session start fills it in from the shared ix config (hooks/endpoints.ts).
-  prometheusUrl: String(options.prometheusUrl ?? '').trim(),
-  grafanaUrl: String(options.grafanaUrl ?? '').trim(),
-  teams: String(options.teams ?? '')
-    .split(',')
-    .map(t => t.trim())
-    .filter(Boolean),
   refreshSeconds: Math.max(5, Number(options.refreshSeconds ?? 15) || 15),
   // Quiet unless asked: nothing is drawn or read until the person opens a view.
   inlineView: ['band', 'status'].includes(String(options.inlineView)) ? (String(options.inlineView) as 'band' | 'status') : 'off',
@@ -58,153 +46,11 @@ export const agoShort = (at: number, now: number): string => ago(at, now).replac
 /** How long until a moment: "58m", "2h". */
 export const until = (at: number, now: number): string => ago(now, at).replace(/ ago$/, '')
 
-/** The line a pane shows while Linear's rate limit holds. */
-export const pausedText = (backoffUntil: number, now: number): string =>
-  `Linear rate limit · paused ${until(backoffUntil, now)}`
 
-// ---------------------------------------------------------------- files
-
-/**
- * Writes a file by writing a temporary file and renaming it, so another session reads the old file or the new one,
- * never a part. Throws, leaving the old file, where it cannot.
- */
-export async function writeWhole($: EngineInterface, path: string, text: string): Promise<void> {
-  const temp = `${path}.${Math.random().toString(36).slice(2, 10)}.tmp`
-  await $.fs.write(temp, text)
-  const moved = await spawn($, ['mv', '-f', temp, path], 5_000)
-  if (moved.exitCode === 0) return
-  await spawn($, ['rm', '-f', temp], 5_000)
-  throw new Error(moved.stderr.trim() || `could not write ${path}`)
+/** Execute a bounded host visibility probe. No business source uses this helper. */
+export function spawn($: EngineInterface, argv: readonly string[], timeoutMs: number, _purpose?: string) {
+  return $.process.run([...argv], { timeoutMs })
 }
-
-// ---------------------------------------------------------------- Prometheus
-
-export type Sample = { metric: Record<string, string>; value: [number, string] }
-export type RangeSeries = { metric: Record<string, string>; values: [number, string][] }
-
-/** A Prometheus call is given up on after this long. */
-export const PROMETHEUS_TIMEOUT_MS = 5_000
-
-/** Resolves true once `ms` have passed on the host's clock; never resolves where the clock cannot wait. */
-export function after($: EngineInterface, ms: number): Promise<true> {
-  return Promise.resolve()
-    .then(() => $.clock.sleep(ms))
-    .then(
-      () => true as const,
-      () => new Promise<true>(() => undefined),
-    )
-}
-
-/** One Prometheus call, counted under `prometheus:<group>` with its round trip and the bytes it brought back. */
-async function promGet<T>($: EngineInterface, url: string, body: string, group: string): Promise<T> {
-  const began = Date.now()
-  let bytes = 0
-  let ok = false
-  try {
-    const data = await promCall<T>($, url, body, n => (bytes = n))
-    ok = true
-    return data
-  } finally {
-    meter.http(`prometheus:${group}`, Date.now() - began, bytes, ok)
-  }
-}
-
-async function promCall<T>($: EngineInterface, url: string, body: string, sized: (bytes: number) => void): Promise<T> {
-  const timedOut = after($, PROMETHEUS_TIMEOUT_MS).then((): never => {
-    throw new Error(`Prometheus timed out after ${PROMETHEUS_TIMEOUT_MS}ms`)
-  })
-  const response = await Promise.race([
-    $.http.fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body,
-    }),
-    timedOut,
-  ])
-  sized(typeof response.text === 'string' ? response.text.length : 0)
-  if (!response.ok) throw new Error(`Prometheus ${response.status}`)
-  const parsed = JSON.parse(response.text) as { status: string; data?: T; error?: string }
-  if (parsed.status !== 'success' || parsed.data === undefined) {
-    throw new Error(parsed.error ?? 'Prometheus query failed')
-  }
-  return parsed.data
-}
-
-/** An instant query; `group` names the source it is counted under. */
-export async function promQuery($: EngineInterface, base: string, query: string, group: string): Promise<Sample[]> {
-  const data = await promGet<{ result?: Sample[] }>(
-    $,
-    `${base.replace(/\/$/, '')}/api/v1/query`,
-    `query=${encodeURIComponent(query)}`,
-    group,
-  )
-  return Array.isArray(data.result) ? data.result : []
-}
-
-/** A range query ending now: `seconds` of history at `step` seconds per point. */
-export async function promRange(
-  $: EngineInterface,
-  base: string,
-  query: string,
-  seconds: number,
-  step: number,
-  group: string,
-): Promise<RangeSeries[]> {
-  const end = Math.floor((await $.clock.now()) / 1000)
-  const data = await promGet<{ result?: RangeSeries[] }>(
-    $,
-    `${base.replace(/\/$/, '')}/api/v1/query_range`,
-    `query=${encodeURIComponent(query)}&start=${end - seconds}&end=${end}&step=${step}`,
-    group,
-  )
-  return Array.isArray(data.result) ? data.result : []
-}
-
-// ---------------------------------------------------------------- commands
-
-/**
- * The one place the mod starts a host process, so that each is counted (hooks/meter.ts). `name` is the row it is
- * counted under: the source behind it where the caller names one, else the program.
- */
-export async function spawn($: EngineInterface, argv: readonly string[], timeoutMs: number, name: string = argv[0] ?? '?') {
-  const began = Date.now()
-  try {
-    return await $.process.run([...argv], { timeoutMs })
-  } finally {
-    meter.spawn(name, Date.now() - began)
-  }
-}
-
-/** Runs a host command and parses its standard output as JSON, whatever its exit code. */
-export async function runJson<T>($: EngineInterface, argv: string[], timeoutMs: number, name?: string): Promise<T> {
-  const ran = await spawn($, argv, timeoutMs, name)
-  try {
-    return JSON.parse(ran.stdout) as T
-  } catch {
-    const why = ran.stderr.trim().split('\n').pop()
-    throw new Error(why || `${argv[0]} exited ${ran.exitCode}`)
-  }
-}
-
-/** Runs a host command for its text; a non-zero exit throws with its last error line. */
-export async function runText($: EngineInterface, argv: string[], timeoutMs: number, name?: string): Promise<string> {
-  const ran = await spawn($, argv, timeoutMs, name)
-  if (ran.exitCode !== 0) {
-    const why = ran.stderr.trim().split('\n').pop() || ran.stdout.trim().split('\n').pop()
-    throw new Error(why || `${argv[0]} exited ${ran.exitCode}`)
-  }
-  return ran.stdout
-}
-
-const MAX_MESSAGE = 200
-
-/** What ix-board said as it failed: its `error:` line where it leads with one, else its last line. */
-export function failureText(stderr: string, exitCode: number): string {
-  const lines = stderr.split('\n').map(l => l.trim()).filter(l => l !== '')
-  const said = (lines[0]?.startsWith('error:') ? lines[0] : lines[lines.length - 1]) ?? `ix-board exited ${exitCode}`
-  return said.length > MAX_MESSAGE ? `${said.slice(0, MAX_MESSAGE - 1)}…` : said
-}
-
 // ---------------------------------------------------------------- drawing
 
 // The bar tokens of ui/glyphs and status steps from the dataviz reference palette: they read on light and dark surfaces.
@@ -334,23 +180,4 @@ export async function settlePanes($: EngineInterface, specs: readonly PaneSpec[]
 /** The specs an attach should open: those still open but unplaced, and any never opened. */
 export async function paneIdsToReopen($: EngineInterface): Promise<ReadonlySet<string>> {
   return new Set((await $.ui.panes()).filter(p => !p.isPlaced).map(p => p.id))
-}
-
-// ---------------------------------------------------------------- limits
-
-/** Runs at most `places` of the calls given to it at once; the rest wait in turn (the pattern of `limited` in hooks/board.ts). */
-export function limiter(places: number): <T>(run: () => Promise<T>) => Promise<T> {
-  let busy = 0
-  const waiting: (() => void)[] = []
-  return async <T>(run: () => Promise<T>): Promise<T> => {
-    if (busy < places) busy++
-    else await new Promise<void>(resolve => waiting.push(resolve))
-    try {
-      return await run()
-    } finally {
-      const next = waiting.shift()
-      if (next === undefined) busy--
-      else next()
-    }
-  }
 }

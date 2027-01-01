@@ -120,6 +120,13 @@ impl Store {
     }
 
     pub fn prepare(&self, client: &str, action: Action) -> Result<ActionRecord, Code> {
+        if let Some(original) = self
+            .pending_actions(client)?
+            .into_iter()
+            .find(|a| a.action == action)
+        {
+            return Ok(original);
+        }
         let open: u32 = self
             .db
             .query_row(

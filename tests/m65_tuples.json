@@ -1,0 +1,5619 @@
+[
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "ignore_aging_cache",
+    "operation": "ignore_aging_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "remember_aged_cache",
+    "operation": "remember_aged_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_incomplete_cache_hit",
+    "operation": "ignore_incomplete_cache_hit",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E223",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "result_ignored_e223",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E223",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_incomplete_publication",
+    "operation": "ignore_incomplete_publication",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E227",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "result_ignored_e227",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E227",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_aging_cache",
+    "operation": "ignore_aging_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "remember_aged_cache",
+    "operation": "remember_aged_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fresh",
+    "trigger": "show_fresh_cache_hit",
+    "operation": "show_fresh_cache_hit",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E223",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "complete_e223",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E223",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fresh",
+    "trigger": "show_fresh_publication",
+    "operation": "show_fresh_publication",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E227",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "complete_e227",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E227",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "ignore_aging_cache",
+    "operation": "ignore_aging_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "NoData",
+    "trigger": "show_empty_cache_hit",
+    "operation": "show_empty_cache_hit",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E223",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "verified_empty_e223",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E223",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "NoData",
+    "trigger": "show_empty_publication",
+    "operation": "show_empty_publication",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E227",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "verified_empty_e227",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E227",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "ignore_aging_cache",
+    "operation": "ignore_aging_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "remember_aged_cache",
+    "operation": "remember_aged_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Partial",
+    "trigger": "show_partial_publication",
+    "operation": "show_partial_publication",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E227",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "partial_e227",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E227",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "ignore_aging_cache",
+    "operation": "ignore_aging_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_unselected_cache_hit",
+    "operation": "ignore_unselected_cache_hit",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E223",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e223",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E223",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_unselected_publication",
+    "operation": "ignore_unselected_publication",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E227",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e227",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E227",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "ignore_aging_cache",
+    "operation": "ignore_aging_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "remember_aged_cache",
+    "operation": "remember_aged_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Stale",
+    "trigger": "stale_cache",
+    "operation": "stale_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Stale",
+    "trigger": "stale_cache",
+    "operation": "stale_cache",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E230",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e230",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E230",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_unselected_cache_hit",
+    "operation": "ignore_unselected_cache_hit",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E223",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e223",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E223",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_unselected_publication",
+    "operation": "ignore_unselected_publication",
+    "actor": "cache",
+    "authority": "ix://agent-ix/ix-board/M51",
+    "event": "ix://agent-ix/ix-board/E227",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e227",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M51",
+        "fact": "ix://agent-ix/ix-board/E227",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Closed",
+    "trigger": "close_view",
+    "operation": "close_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Closed",
+    "trigger": "close_view",
+    "operation": "close_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Closed",
+    "trigger": "close_view",
+    "operation": "close_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "Closed",
+    "trigger": "close_view",
+    "operation": "close_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Closed",
+    "trigger": "close_view",
+    "operation": "close_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Closed",
+    "trigger": "close_view",
+    "operation": "close_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Closed",
+    "trigger": "close_view",
+    "operation": "close_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Closed",
+    "trigger": "close_view",
+    "operation": "close_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Closed",
+    "trigger": "close_view",
+    "operation": "close_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "reserve_explicit_read",
+    "operation": "reserve_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "ignore_close",
+    "operation": "ignore_close",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "refuse_selection",
+    "operation": "refuse_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "join_explicit_read",
+    "operation": "join_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "refuse_explicit_read",
+    "operation": "refuse_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_refuse_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_close",
+    "operation": "ignore_close",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "refuse_selection",
+    "operation": "refuse_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "join_explicit_read",
+    "operation": "join_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "refuse_explicit_read",
+    "operation": "refuse_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_refuse_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "reserve_explicit_read",
+    "operation": "reserve_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "ignore_close",
+    "operation": "ignore_close",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "refuse_selection",
+    "operation": "refuse_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "join_explicit_read",
+    "operation": "join_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "refuse_explicit_read",
+    "operation": "refuse_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_refuse_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "reserve_explicit_read",
+    "operation": "reserve_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "ignore_close",
+    "operation": "ignore_close",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "refuse_selection",
+    "operation": "refuse_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "join_explicit_read",
+    "operation": "join_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "refuse_explicit_read",
+    "operation": "refuse_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_refuse_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "reserve_explicit_read",
+    "operation": "reserve_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "ignore_close",
+    "operation": "ignore_close",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "refuse_selection",
+    "operation": "refuse_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "join_explicit_read",
+    "operation": "join_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "refuse_explicit_read",
+    "operation": "refuse_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_refuse_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_resolution",
+    "operation": "ignore_resolution",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E264",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "resolution_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E264",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_close",
+    "operation": "ignore_close",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Resolving",
+    "trigger": "request_selection",
+    "operation": "request_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Resolving",
+    "trigger": "request_selection",
+    "operation": "request_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Resolving",
+    "trigger": "request_selection",
+    "operation": "request_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "Resolving",
+    "trigger": "request_selection",
+    "operation": "request_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Resolving",
+    "trigger": "request_selection",
+    "operation": "request_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "request_selection",
+    "operation": "request_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Resolving",
+    "trigger": "request_selection",
+    "operation": "request_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Resolving",
+    "trigger": "request_selection",
+    "operation": "request_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Resolving",
+    "trigger": "request_selection",
+    "operation": "request_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "refuse_selection",
+    "operation": "refuse_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "refuse_explicit_read",
+    "operation": "refuse_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_refuse_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "reserve_explicit_read",
+    "operation": "reserve_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Selected",
+    "trigger": "select_scope",
+    "operation": "select_scope",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E264",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "resolved",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E264",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "ignore_close",
+    "operation": "ignore_close",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "refuse_selection",
+    "operation": "refuse_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "join_explicit_read",
+    "operation": "join_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "refuse_explicit_read",
+    "operation": "refuse_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_refuse_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "reserve_explicit_read",
+    "operation": "reserve_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "ignore_close",
+    "operation": "ignore_close",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "refuse_selection",
+    "operation": "refuse_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "join_explicit_read",
+    "operation": "join_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "refuse_explicit_read",
+    "operation": "refuse_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_refuse_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "refuse_open",
+    "operation": "refuse_open",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E263",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "open_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E263",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-1"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "open_view",
+    "operation": "open_view",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E263",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "open_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E263",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-1"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Unselected",
+    "trigger": "show_resolution_unknown",
+    "operation": "show_resolution_unknown",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E264",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "resolution_unknown",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E264",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Unselected",
+    "trigger": "show_unresolved",
+    "operation": "show_unresolved",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E264",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "unresolved",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E264",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_close",
+    "operation": "ignore_close",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E266",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "close_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E266",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-7"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "refuse_selection",
+    "operation": "refuse_selection",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E485",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "selection_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E485",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-2"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "refuse_explicit_read",
+    "operation": "refuse_explicit_read",
+    "actor": "client",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-ReadRequested",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_refuse_explicit_read",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-ReadRequested",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "ignore_aging_journal",
+    "operation": "ignore_aging_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "remember_aged_journal",
+    "operation": "remember_aged_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_aging_journal",
+    "operation": "ignore_aging_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "remember_aged_journal",
+    "operation": "remember_aged_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_incomplete_replay",
+    "operation": "ignore_incomplete_replay",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E241",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "result_ignored_e241",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E241",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "ignore_aging_journal",
+    "operation": "ignore_aging_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fresh",
+    "trigger": "show_fresh_replay",
+    "operation": "show_fresh_replay",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E241",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "complete_e241",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E241",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "ignore_aging_journal",
+    "operation": "ignore_aging_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "remember_aged_journal",
+    "operation": "remember_aged_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "NoData",
+    "trigger": "show_empty_replay",
+    "operation": "show_empty_replay",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E241",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "verified_empty_e241",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E241",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "ignore_aging_journal",
+    "operation": "ignore_aging_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Partial",
+    "trigger": "show_partial_replay",
+    "operation": "show_partial_replay",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E241",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "partial_e241",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E241",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_unselected_replay",
+    "operation": "ignore_unselected_replay",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E241",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e241",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E241",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "ignore_aging_journal",
+    "operation": "ignore_aging_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "remember_aged_journal",
+    "operation": "remember_aged_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Stale",
+    "trigger": "stale_journal",
+    "operation": "stale_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Stale",
+    "trigger": "stale_journal",
+    "operation": "stale_journal",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E240",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e240",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E240",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_unselected_replay",
+    "operation": "ignore_unselected_replay",
+    "actor": "journal",
+    "authority": "ix://agent-ix/ix-board/M55",
+    "event": "ix://agent-ix/ix-board/E241",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e241",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M55",
+        "fact": "ix://agent-ix/ix-board/E241",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "ignore_aging_series",
+    "operation": "ignore_aging_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "remember_aged_series",
+    "operation": "remember_aged_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_aging_series",
+    "operation": "ignore_aging_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "remember_aged_series",
+    "operation": "remember_aged_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "ignore_aging_series",
+    "operation": "ignore_aging_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "ignore_aging_series",
+    "operation": "ignore_aging_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "remember_aged_series",
+    "operation": "remember_aged_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "ignore_aging_series",
+    "operation": "ignore_aging_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "ignore_aging_series",
+    "operation": "ignore_aging_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "remember_aged_series",
+    "operation": "remember_aged_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Stale",
+    "trigger": "stale_series",
+    "operation": "stale_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Stale",
+    "trigger": "stale_series",
+    "operation": "stale_series",
+    "actor": "measurement_clock",
+    "authority": "ix://agent-ix/ix-board/M64",
+    "event": "ix://agent-ix/dev-team/E262",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e262",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M64",
+        "fact": "ix://agent-ix/dev-team/E262",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_incomplete_observation",
+    "operation": "ignore_incomplete_observation",
+    "actor": "observation_store",
+    "authority": "ix://agent-ix/ix-board/M56",
+    "event": "ix://agent-ix/ix-board/E242",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "result_ignored_e242",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M56",
+        "fact": "ix://agent-ix/ix-board/E242",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fresh",
+    "trigger": "show_fresh_observation",
+    "operation": "show_fresh_observation",
+    "actor": "observation_store",
+    "authority": "ix://agent-ix/ix-board/M56",
+    "event": "ix://agent-ix/ix-board/E242",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "complete_e242",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M56",
+        "fact": "ix://agent-ix/ix-board/E242",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "NoData",
+    "trigger": "show_empty_observation",
+    "operation": "show_empty_observation",
+    "actor": "observation_store",
+    "authority": "ix://agent-ix/ix-board/M56",
+    "event": "ix://agent-ix/ix-board/E242",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "verified_empty_e242",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M56",
+        "fact": "ix://agent-ix/ix-board/E242",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Partial",
+    "trigger": "show_partial_observation",
+    "operation": "show_partial_observation",
+    "actor": "observation_store",
+    "authority": "ix://agent-ix/ix-board/M56",
+    "event": "ix://agent-ix/ix-board/E242",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "partial_e242",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M56",
+        "fact": "ix://agent-ix/ix-board/E242",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_unselected_observation",
+    "operation": "ignore_unselected_observation",
+    "actor": "observation_store",
+    "authority": "ix://agent-ix/ix-board/M56",
+    "event": "ix://agent-ix/ix-board/E242",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e242",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M56",
+        "fact": "ix://agent-ix/ix-board/E242",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_unselected_observation",
+    "operation": "ignore_unselected_observation",
+    "actor": "observation_store",
+    "authority": "ix://agent-ix/ix-board/M56",
+    "event": "ix://agent-ix/ix-board/E242",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e242",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M56",
+        "fact": "ix://agent-ix/ix-board/E242",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "submit_command",
+    "operation": "submit_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_allowed",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-ForwardOwnerCommand"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "refuse_command",
+    "operation": "refuse_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "submit_command",
+    "operation": "submit_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_allowed",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-ForwardOwnerCommand"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "refuse_command",
+    "operation": "refuse_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "submit_command",
+    "operation": "submit_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_allowed",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-ForwardOwnerCommand"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "refuse_command",
+    "operation": "refuse_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "submit_command",
+    "operation": "submit_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_allowed",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-ForwardOwnerCommand"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "refuse_command",
+    "operation": "refuse_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "submit_command",
+    "operation": "submit_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_allowed",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-ForwardOwnerCommand"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "refuse_command",
+    "operation": "refuse_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "submit_command",
+    "operation": "submit_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_allowed",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-ForwardOwnerCommand"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "refuse_command",
+    "operation": "refuse_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "submit_command",
+    "operation": "submit_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_allowed",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-ForwardOwnerCommand"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "refuse_command",
+    "operation": "refuse_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "submit_command",
+    "operation": "submit_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_allowed",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-ForwardOwnerCommand"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "refuse_command",
+    "operation": "refuse_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "submit_command",
+    "operation": "submit_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_allowed",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-ForwardOwnerCommand"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "refuse_command",
+    "operation": "refuse_command",
+    "actor": "operator",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E265",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "command_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E265",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-6"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "refuse_read",
+    "operation": "refuse_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Failed",
+    "trigger": "show_failed_failure",
+    "operation": "show_failed_failure",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E228",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "failed_e228",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E228",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Failed",
+    "trigger": "show_failed_deferral",
+    "operation": "show_failed_deferral",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E229",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "failed_e229",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E229",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Fetching",
+    "trigger": "attach_read",
+    "operation": "attach_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fetching",
+    "trigger": "attach_read",
+    "operation": "attach_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "Fetching",
+    "trigger": "attach_read",
+    "operation": "attach_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Fetching",
+    "trigger": "attach_read",
+    "operation": "attach_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Fetching",
+    "trigger": "attach_read",
+    "operation": "attach_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Fetching",
+    "trigger": "attach_read",
+    "operation": "attach_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_admitted",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "join_read",
+    "operation": "join_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_joined",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "refuse_read",
+    "operation": "refuse_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_old_failure",
+    "operation": "ignore_old_failure",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E228",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "result_ignored_e228",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E228",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_old_deferral",
+    "operation": "ignore_old_deferral",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E229",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "result_ignored_e229",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E229",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "refuse_read",
+    "operation": "refuse_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "refuse_read",
+    "operation": "refuse_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "refuse_read",
+    "operation": "refuse_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "read_without_selection",
+    "operation": "read_without_selection",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e222",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_unselected_failure",
+    "operation": "ignore_unselected_failure",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E228",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e228",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E228",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_unselected_deferral",
+    "operation": "ignore_unselected_deferral",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E229",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e229",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E229",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "refuse_read",
+    "operation": "refuse_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "refuse_read",
+    "operation": "refuse_read",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_refused",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Stale",
+    "trigger": "show_stale_failure",
+    "operation": "show_stale_failure",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E228",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "stale_fallback_e228",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E228",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Stale",
+    "trigger": "show_stale_deferral",
+    "operation": "show_stale_deferral",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E229",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "stale_fallback_e229",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E229",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "read_without_selection",
+    "operation": "read_without_selection",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E222",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e222",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E222",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_unselected_failure",
+    "operation": "ignore_unselected_failure",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E228",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e228",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E228",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_unselected_deferral",
+    "operation": "ignore_unselected_deferral",
+    "actor": "source_layer",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E229",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e229",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E229",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_incomplete_validation",
+    "operation": "ignore_incomplete_validation",
+    "actor": "validator",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E226",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "result_ignored_e226",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E226",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fresh",
+    "trigger": "show_fresh_validation",
+    "operation": "show_fresh_validation",
+    "actor": "validator",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E226",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "complete_e226",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E226",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "NoData",
+    "trigger": "show_empty_validation",
+    "operation": "show_empty_validation",
+    "actor": "validator",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E226",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "verified_empty_e226",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E226",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Partial",
+    "trigger": "show_partial_validation",
+    "operation": "show_partial_validation",
+    "actor": "validator",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E226",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "partial_e226",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E226",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-4"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_unselected_validation",
+    "operation": "ignore_unselected_validation",
+    "actor": "validator",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E226",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e226",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E226",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_unselected_validation",
+    "operation": "ignore_unselected_validation",
+    "actor": "validator",
+    "authority": "ix://agent-ix/ix-board/M50",
+    "event": "ix://agent-ix/ix-board/E226",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "read_unselected_e226",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/ix-board/M50",
+        "fact": "ix://agent-ix/ix-board/E226",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-3"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Closed",
+    "trigger": "expire_view",
+    "operation": "expire_view",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Closed",
+    "trigger": "expire_view",
+    "operation": "expire_view",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Closed",
+    "trigger": "expire_view",
+    "operation": "expire_view",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "Closed",
+    "trigger": "expire_view",
+    "operation": "expire_view",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Closed",
+    "trigger": "expire_view",
+    "operation": "expire_view",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Closed",
+    "trigger": "expire_view",
+    "operation": "expire_view",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Closed",
+    "trigger": "expire_view",
+    "operation": "expire_view",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Closed",
+    "trigger": "expire_view",
+    "operation": "expire_view",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Closed",
+    "trigger": "expire_view",
+    "operation": "expire_view",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_verified",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "reserve_due_refresh",
+    "operation": "reserve_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "ignore_aging_age",
+    "operation": "ignore_aging_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "ignore_idle",
+    "operation": "ignore_idle",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "ignore_due_refresh",
+    "operation": "ignore_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_ignore_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Failed",
+    "destination": "Failed",
+    "trigger": "join_due_refresh",
+    "operation": "join_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_aging_age",
+    "operation": "ignore_aging_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "remember_aged_age",
+    "operation": "remember_aged_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_idle",
+    "operation": "ignore_idle",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "ignore_due_refresh",
+    "operation": "ignore_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_ignore_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fetching",
+    "destination": "Fetching",
+    "trigger": "join_due_refresh",
+    "operation": "join_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "reserve_due_refresh",
+    "operation": "reserve_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "ignore_aging_age",
+    "operation": "ignore_aging_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "ignore_idle",
+    "operation": "ignore_idle",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "ignore_due_refresh",
+    "operation": "ignore_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_ignore_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Fresh",
+    "trigger": "join_due_refresh",
+    "operation": "join_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "reserve_due_refresh",
+    "operation": "reserve_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "ignore_aging_age",
+    "operation": "ignore_aging_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "ignore_idle",
+    "operation": "ignore_idle",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "ignore_due_refresh",
+    "operation": "ignore_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_ignore_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "NoData",
+    "destination": "NoData",
+    "trigger": "join_due_refresh",
+    "operation": "join_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "reserve_due_refresh",
+    "operation": "reserve_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "ignore_aging_age",
+    "operation": "ignore_aging_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "ignore_idle",
+    "operation": "ignore_idle",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "ignore_due_refresh",
+    "operation": "ignore_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_ignore_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Partial",
+    "trigger": "join_due_refresh",
+    "operation": "join_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_idle",
+    "operation": "ignore_idle",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Resolving",
+    "destination": "Resolving",
+    "trigger": "ignore_due_refresh",
+    "operation": "ignore_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_ignore_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "reserve_due_refresh",
+    "operation": "reserve_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "ignore_idle",
+    "operation": "ignore_idle",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "ignore_due_refresh",
+    "operation": "ignore_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_ignore_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Selected",
+    "destination": "Selected",
+    "trigger": "join_due_refresh",
+    "operation": "join_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "reserve_due_refresh",
+    "operation": "reserve_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_reserve_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [
+      "ix://agent-ix/factory-panel/M65-RequestSharedRead"
+    ],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "ignore_aging_age",
+    "operation": "ignore_aging_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_ignored_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "remember_aged_age",
+    "operation": "remember_aged_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Fresh",
+    "destination": "Stale",
+    "trigger": "stale_age",
+    "operation": "stale_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Partial",
+    "destination": "Stale",
+    "trigger": "stale_age",
+    "operation": "stale_age",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E486",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "age_verified_e486",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E486",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "ignore_idle",
+    "operation": "ignore_idle",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "ignore_due_refresh",
+    "operation": "ignore_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_ignore_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Stale",
+    "destination": "Stale",
+    "trigger": "join_due_refresh",
+    "operation": "join_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_join_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_idle",
+    "operation": "ignore_idle",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/dev-team/E487",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "idle_ignored",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/dev-team/E487",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  },
+  {
+    "source": "Unselected",
+    "destination": "Unselected",
+    "trigger": "ignore_due_refresh",
+    "operation": "ignore_due_refresh",
+    "actor": "view_clock",
+    "authority": "ix://agent-ix/factory-panel/FR-1620",
+    "event": "ix://agent-ix/factory-panel/M65-RefreshDue",
+    "guardMode": "clause",
+    "guard": {
+      "clauseId": "guard_ignore_due_refresh",
+      "language": "filament"
+    },
+    "evidence": [
+      {
+        "authority": "ix://agent-ix/factory-panel/FR-1620",
+        "fact": "ix://agent-ix/factory-panel/M65-RefreshDue",
+        "freshness_rule": "ix://agent-ix/factory-panel/FR-1620-AC-5"
+      }
+    ],
+    "unknown": "wait-for-evidence",
+    "effects": [],
+    "emittedEvents": [],
+    "tableEmits": []
+  }
+]

@@ -33,6 +33,8 @@ pub enum Action {
     Open {
         view_kind: ViewKind,
         slot: String,
+        /// Stable identity for retries of this logical open; a later open gets a new ID.
+        open_id: Uuid,
     },
     Select {
         view: ViewId,

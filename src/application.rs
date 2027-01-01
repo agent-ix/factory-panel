@@ -179,7 +179,9 @@ impl Application {
             .map_or_else(|| ViewId(Uuid::new_v4()), |v| v.id);
         let mut authorization = Fact::Verified(());
         let (subject_revision, body) = match action {
-            Action::Open { view_kind, slot } => {
+            Action::Open {
+                view_kind, slot, ..
+            } => {
                 if let Some(live) = self.store.live(key, *view_kind, slot)? {
                     if !self.owns(enrollment, &live, Permission::Open) {
                         return Err(Code::NotFound);

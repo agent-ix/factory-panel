@@ -343,6 +343,21 @@ pub struct Row {
     pub label: String,
     pub value: String,
     pub detail: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<RowAction>,
+}
+
+/// Owner-qualified target proposed by a displayed row. Submission has a separate guard.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum RowAction {
+    Message {
+        recipient: Reference,
+    },
+    Answer {
+        escalation: Reference,
+        expected_status: String,
+    },
 }
 
 /// Exact owner disposition for a required key.
