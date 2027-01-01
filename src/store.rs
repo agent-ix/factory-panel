@@ -120,12 +120,19 @@ impl Store {
     }
 
     pub fn prepare(&self, client: &str, action: Action) -> Result<ActionRecord, Code> {
-        if let Some(original) = self
-            .pending_actions(client)?
-            .into_iter()
-            .find(|a| a.action == action)
-        {
-            return Ok(original);
+        let encoded_action = encode(&action)?;
+        let original: Option<String> = self
+            .db
+            .query_row(
+                "SELECT id FROM actions WHERE client = ?1 AND action = ?2 ORDER BY rowid LIMIT 1",
+                params![client, encoded_action],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(fail)?;
+        if let Some(original) = original {
+            let id = Uuid::parse_str(&original).map_err(fail)?;
+            return self.action(client, ActionId(id));
         }
         let open: u32 = self
             .db
@@ -146,7 +153,7 @@ impl Store {
                 params![
                     id.0.to_string(),
                     client,
-                    encode(&action)?,
+                    encoded_action,
                     encode(&disposition)?
                 ],
             )

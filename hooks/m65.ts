@@ -106,6 +106,7 @@ export function answerText(answer: Answer): string {
     case 'action': {
       const { disposition, effect_status } = answer.action
       if (disposition.status === 'prepared') return 'Action prepared.'
+      if (disposition.status === 'rejected') return reasonText(disposition.reason)
       if (disposition.reason !== null) return reasonText(disposition.reason)
       if (effect_status?.reason) return reasonText(effect_status.reason)
       if (effect_status !== null) return `Owner handoff · ${effect_status.state}`

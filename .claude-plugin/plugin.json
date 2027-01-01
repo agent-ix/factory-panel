@@ -16,7 +16,6 @@
     "ix-board",
     "panes"
   ],
-  "types": "./types/index.d.ts",
   "userConfig": {
     "prometheusUrl": {
       "type": "string",

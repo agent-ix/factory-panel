@@ -316,10 +316,33 @@ fn original_operator_action_recovers_after_restart_without_a_second_handoff() {
             &mut after,
             Call::Apply {
                 action_id: repeat.id,
-                action
+                action: action.clone()
             }
         ))
         .effect_status,
+        Some(EffectStatus::Settled {
+            receipt: r(Owner::M23, "receipt")
+        })
+    );
+    assert_eq!(owners.sent.lock().unwrap().len(), 1);
+    assert_eq!(
+        call(
+            &mut after,
+            Call::Acknowledge {
+                action_id: repeat.id,
+            }
+        ),
+        Answer::Acknowledged
+    );
+    let retried_after_ack = record(call(
+        &mut after,
+        Call::Prepare {
+            action: action.clone(),
+        },
+    ));
+    assert_eq!(retried_after_ack.id, repeat.id);
+    assert_eq!(
+        retried_after_ack.effect_status,
         Some(EffectStatus::Settled {
             receipt: r(Owner::M23, "receipt")
         })
