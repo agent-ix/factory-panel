@@ -18,6 +18,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** M50 and M51 own the read/cache policy and original observation. M52 and M53 own admission, rate limits, retry and reservation. M65 projects current, partial or stale evidence. The prior 30-minute gate and progress-file/missed-record rules are historical, and the panel may not apply them to establish freshness or permission. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL key last-good records by project id, remember which projects belong to an initiative, and read progress at most once in 30 minutes across all sessions, so that a failing project keeps its old numbers and costs no repeated calls.
 
 ## Behavior

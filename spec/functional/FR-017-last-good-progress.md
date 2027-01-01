@@ -14,6 +14,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** M65 may show an attributable prior observation only within its exact authorized scope and program revision, with the original observation and age, coverage and failure or deferral reason. Legacy progress records and local TTLs do not qualify that observation. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL keep the last successful progress of each selector and show it, marked old, when a refresh of that selector fails.
 
 ## Behavior

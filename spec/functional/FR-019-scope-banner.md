@@ -14,6 +14,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** The scope banner represents the current M65 selection and the verified selection source. It may report held or unresolved scope and its cause. A filter or draft does not count as the selected scope. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL state in one line why the scope cards it shows are shown.
 
 ## Behavior

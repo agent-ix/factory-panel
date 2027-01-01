@@ -18,6 +18,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** Visibility rules govern the presentation's demand for authoritative M65 projections. A visible drawing may read a local authorized projection. A user refresh or other explicit action may request an authorized M65 read. A declared D-131 deadline follows the eligible logical session across seat changes, independently of presentation polling. The old source matrix, polling, retry, gates and fetch budget describe the replaced client implementation. Source admission, budgets and coverage belong to M50–M56. Missing enrollment or owner bindings give an unavailable outcome. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL read a source only while something on screen draws its data.
 
 ## Behavior

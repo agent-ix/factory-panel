@@ -12,6 +12,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** Program scope is a candidate for M65 selection. Exact authorization and canonical identity come from M03 at the selected program revision. Pane settings and the old local program-list lookup confer no scope. Unavailable program evidence produces a named gap. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL show the scopes of the session's programs, as `ix-board program list --mine` gives them, wherever the user has not chosen a scope for the pane.
 
 ## Context

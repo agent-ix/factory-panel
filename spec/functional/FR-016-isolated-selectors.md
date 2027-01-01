@@ -22,6 +22,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** Each required selector comes from an authorized M50 read plan. Owner coverage disposes each required key independently, including declared gaps. The panel has no command path to fetch a missing selector directly or to change the plan based on partial results. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL keep the progress of a scope per selector, so that one failing selector never removes the progress of the others, with a bounded number of calls.
 
 ## Behavior
