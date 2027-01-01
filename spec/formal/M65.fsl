@@ -10,7 +10,8 @@ enum Choice { User, Lead, Default, Unavailable }
 enum Resolution { Resolved, Unresolved, Unknown }
 enum ResultKind { Rows, Failure, Deferred, Superseded, Pending }
 enum Cause { None, Failed, Deferred, Aged }
-enum AgeKind { Clock, SourceInvalidation }
+enum AgeKind { Clock, SeriesExpiry, CacheInvalidation, JournalInvalidation }
+enum AgeDisposition { Ignored, ClockConsumed, SourceInvalidated }
 enum PriorCommand { Unseen, Recorded, Uncertain }
 enum CommandOwner { M17, M23, Other }
 enum ReadTrigger { Explicit, RefreshDue }
@@ -104,6 +105,18 @@ record AgeInput {
   observation: Integer;
   exactDependency: Boolean;
   deadline: Deadline;
+}
+
+record AgingView {
+  selection: SelectionKey;
+  projection: Display;
+  observation: Integer;
+  ageDeadline: Integer;
+}
+
+record AgingOutcome {
+  view: AgingView;
+  disposition: AgeDisposition;
 }
 
 function start using v(phase: Phase, proof: Proof, registered: Boolean,
@@ -230,19 +243,50 @@ function dueClock using v(expectedInstance: Integer, input: Deadline): Boolean p
   input.configured and input.proof = Proof::Verified and expectedInstance = input.instance and input.due
 }
 
-function markAged using v(currentValue: Display, selection: SelectionKey, observation: Integer,
-                          clockInstance: Integer, input: AgeInput): Display pure {
-  if input.proof = Proof::Verified and sameSelection(selection, input.selection)
-    and observation > 0 and observation = input.observation
-    and (if input.kind = AgeKind::Clock then dueClock(clockInstance, input.deadline) else input.exactDependency)
-    and currentValue.phase != Phase::Closed
-  then
-    let next: Phase = if currentValue.phase = Phase::Fresh or currentValue.phase = Phase::Partial
-                      then Phase::Stale else currentValue.phase in
-    let cause: Cause = if next != currentValue.phase or currentValue.phase = Phase::NoData
-                       then Cause::Aged else currentValue.cause in
-    display(next, false, cause, currentValue.figures, currentValue.retryKnown)
-  else currentValue
+function agingView using v(selection: SelectionKey, projection: Display, observation: Integer,
+                           ageDeadline: Integer): AgingView pure {
+  AgingView {selection: selection, projection: projection, observation: observation, ageDeadline: ageDeadline}
+}
+
+// Only an eligible installation arms an instance. Zero means no current deadline.
+function installAgingReading using v(view: AgingView, expected: ReadKey, readingValue: Reading,
+                                     previous: LastGood, observation: Integer, instance: Integer): AgingView pure {
+  let next: Display = project(view.projection, expected, readingValue, previous) in
+  if next.phase = Phase::Fresh or next.phase = Phase::Partial
+  then agingView(view.selection, next, observation, instance)
+  else if next.phase = Phase::NoData then agingView(view.selection, next, observation, 0)
+  else if next.phase = Phase::Failed then agingView(view.selection, next, 0, 0)
+  else if next.phase = Phase::Stale
+  then agingView(view.selection, next, previous.observation,
+                 if previous.observation = view.observation then view.ageDeadline else 0)
+  else view
+}
+
+function ageDisposition using v(view: AgingView, input: AgeInput): AgeDisposition pure {
+  if input.proof != Proof::Verified or not sameSelection(view.selection, input.selection)
+    or view.observation <= 0 or view.observation != input.observation
+    or view.projection.phase = Phase::Closed
+  then AgeDisposition::Ignored
+  else if input.kind = AgeKind::Clock then
+    if view.ageDeadline > 0 and dueClock(view.ageDeadline, input.deadline)
+    then AgeDisposition::ClockConsumed else AgeDisposition::Ignored
+  else if input.exactDependency then AgeDisposition::SourceInvalidated
+  else AgeDisposition::Ignored
+}
+
+function markAged using v(view: AgingView, input: AgeInput): AgingOutcome pure {
+  let disposition: AgeDisposition = ageDisposition(view, input) in
+  if disposition = AgeDisposition::Ignored
+  then AgingOutcome {view: view, disposition: disposition}
+  else
+    let currentDisplay: Display = view.projection in
+    let next: Phase = if currentDisplay.phase = Phase::Fresh or currentDisplay.phase = Phase::Partial
+                      then Phase::Stale else currentDisplay.phase in
+    let cause: Cause = if next != currentDisplay.phase or currentDisplay.phase = Phase::NoData
+                       then Cause::Aged else currentDisplay.cause in
+    let remaining: Integer = if disposition = AgeDisposition::ClockConsumed then 0 else view.ageDeadline in
+    let aged: Display = display(next, false, cause, currentDisplay.figures, currentDisplay.retryKnown) in
+    AgingOutcome {view: agingView(view.selection, aged, view.observation, remaining), disposition: disposition}
 }
 
 function closeView using v(phase: Phase, proof: Proof, exactSession: Boolean): Phase pure {
@@ -321,6 +365,29 @@ function ageInput using v(kind: AgeKind, proof: Proof, selection: SelectionKey, 
                           dependency: Boolean, deadline: Deadline): AgeInput pure {
   AgeInput {kind: kind, proof: proof, selection: selection, observation: observation,
             exactDependency: dependency, deadline: deadline}
+}
+
+function attachAgingRead using v(view: AgingView, key: ReadKey, requestKey: Integer): AgingView pure {
+  let unbound: ReadKey = readKey(key.selection, key.scopeRef, key.attemptId, 0) in
+  let free: LocalReadReservation = localReadReservation(false, unbound, requestKey, 6) in
+  let input: LocalReadInput = localReadInput(ReadTrigger::Explicit, Proof::Verified, unbound, requestKey, 6,
+                                            true, deadlineProof(false, Proof::Unknown, 0, false)) in
+  let admitted: Boolean = admitReadRequest(view.projection.phase, unbound, 6, 0, free, input)
+                          = ReadAdmission::ReserveAndRequest in
+  let reserved: LocalReadReservation = localReadReservation(admitted, unbound, requestKey, 6) in
+  let phase: Phase = beginRead(view.projection.phase, unbound, 6, reserved,
+                               originalReadReceipt(Proof::Verified, key, requestKey)) in
+  let previous: Display = view.projection in
+  agingView(view.selection, display(phase, previous.sourceCurrent, previous.cause,
+                                   previous.figures, previous.retryKnown), view.observation, view.ageDeadline)
+}
+
+function initialAgingView using v(selection: SelectionKey): AgingView pure {
+  let opened: Boolean = start(Phase::Unselected, Proof::Verified, true, true) in
+  let resolving: Phase = beginSelection(Phase::Unselected, Proof::Verified, opened) in
+  let selected: Phase = resolve(resolving, selection, selection,
+                                Proof::Verified, Resolution::Resolved, Proof::Verified) in
+  agingView(selection, display(selected, false, Cause::None, false, false), 0, 0)
 }
 
 function selectionTraces using v(): Boolean pure {
@@ -418,31 +485,89 @@ function readBindingTraces using v(): Boolean pure {
 
 function agingTraces using v(): Boolean pure {
   let selection: SelectionKey = selectionKey(1, 20, 3) in
-  let fresh: Display = display(Phase::Fresh, true, Cause::None, true, false) in
-  let emptyReading: Display = display(Phase::NoData, true, Cause::None, false, false) in
+  let scopeRef: ScopeKey = scopeKey(7, 2) in
+  let noPrevious: LastGood = LastGood {scopeRef: scopeRef, proof: Proof::Unknown, observation: 0, figures: false} in
+  let initial: AgingView = initialAgingView(selection) in
+  let firstRead: ReadKey = readKey(selection, scopeRef, 4, 17) in
+  let fetching: AgingView = attachAgingRead(initial, firstRead, 52) in
+  let full: Reading = reading(ResultKind::Rows, Proof::Verified, firstRead, true, 2, 2, false, false) in
+  let incomplete: Reading = reading(ResultKind::Rows, Proof::Verified, firstRead, true, 1, 1, true, false) in
+  let fresh: AgingView = installAgingReading(fetching, firstRead, full, noPrevious, 8, 6) in
+  let partial: AgingView = installAgingReading(fetching, firstRead, incomplete, noPrevious, 9, 7) in
+  let inFlight: AgingView = attachAgingRead(fresh, readKey(selection, scopeRef, 5, 18), 53) in
   let due: Deadline = deadlineProof(true, Proof::Verified, 6, true) in
   let unset: Deadline = deadlineProof(false, Proof::Verified, 6, true) in
   let wrongClock: Deadline = deadlineProof(true, Proof::Verified, 7, true) in
   let unverifiedClock: Deadline = deadlineProof(true, Proof::Unknown, 6, true) in
   let early: Deadline = deadlineProof(true, Proof::Verified, 6, false) in
   let verifiedAge: AgeInput = ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, due) in
-  let invalidation: AgeInput = ageInput(AgeKind::SourceInvalidation, Proof::Verified, selection, 8, true, unset) in
-  markAged(fresh, selection, 8, 6, verifiedAge).phase = Phase::Stale
-    and markAged(fresh, selection, 8, 6, ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, unset)).phase = Phase::Fresh
-    and markAged(fresh, selection, 8, 6, ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, wrongClock)).phase = Phase::Fresh
-    and markAged(fresh, selection, 8, 6, ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, unverifiedClock)).phase = Phase::Fresh
-    and markAged(fresh, selection, 8, 6, ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, early)).phase = Phase::Fresh
-    and markAged(fresh, selection, 9, 6, invalidation).phase = Phase::Fresh
-    and markAged(fresh, selectionKey(1, 20, 4), 8, 6, invalidation).phase = Phase::Fresh
-    and markAged(fresh, selection, 8, 6, ageInput(AgeKind::SourceInvalidation, Proof::Verified, selection, 8, false, due)).phase = Phase::Fresh
-    and markAged(fresh, selection, 8, 6, ageInput(AgeKind::SourceInvalidation, Proof::WrongIssuer, selection, 8, true, due)).phase = Phase::Fresh
-    and markAged(fresh, selection, 8, 6, invalidation).phase = Phase::Stale
-    and markAged(emptyReading, selection, 8, 6, invalidation).phase = Phase::NoData
-    and not markAged(emptyReading, selection, 8, 6, invalidation).sourceCurrent
+  let invalidation: AgeInput = ageInput(AgeKind::CacheInvalidation, Proof::Verified, selection, 8, true, unset) in
+  let sourceStale: AgingOutcome = markAged(fresh, invalidation) in
+  let expiredFresh: AgingOutcome = markAged(fresh, verifiedAge) in
+  let expiredPartial: AgingOutcome =
+    markAged(partial, ageInput(AgeKind::Clock, Proof::Verified, selection, 9, false, wrongClock)) in
+  let expiredFetching: AgingOutcome = markAged(inFlight, verifiedAge) in
+  let expiredStale: AgingOutcome = markAged(sourceStale.view, verifiedAge) in
+  fresh.projection.phase = Phase::Fresh and fresh.observation = 8 and fresh.ageDeadline = 6
+    and partial.projection.phase = Phase::Partial and partial.ageDeadline = 7
+    and inFlight.projection.phase = Phase::Fetching and inFlight.ageDeadline = 6
+    and sourceStale.disposition = AgeDisposition::SourceInvalidated
+    and sourceStale.view.projection.phase = Phase::Stale and sourceStale.view.ageDeadline = 6
+    and expiredFresh.disposition = AgeDisposition::ClockConsumed and expiredFresh.view.ageDeadline = 0
+    and expiredFresh.view.projection.phase = Phase::Stale and not expiredFresh.view.projection.sourceCurrent
+    and expiredPartial.disposition = AgeDisposition::ClockConsumed and expiredPartial.view.ageDeadline = 0
+    and expiredPartial.view.projection.phase = Phase::Stale
+    and expiredFetching.disposition = AgeDisposition::ClockConsumed and expiredFetching.view.ageDeadline = 0
+    and expiredFetching.view.projection.phase = Phase::Fetching and not expiredFetching.view.projection.sourceCurrent
+    and expiredStale.disposition = AgeDisposition::ClockConsumed and expiredStale.view.ageDeadline = 0
+    and expiredStale.view.projection.phase = Phase::Stale
+    and markAged(expiredFresh.view, verifiedAge).disposition = AgeDisposition::Ignored
+    and markAged(fresh, ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, unset)).disposition = AgeDisposition::Ignored
+    and markAged(fresh, ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, wrongClock)).disposition = AgeDisposition::Ignored
+    and markAged(fresh, ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, unverifiedClock)).disposition = AgeDisposition::Ignored
+    and markAged(fresh, ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, early)).disposition = AgeDisposition::Ignored
+    and markAged(fresh, ageInput(AgeKind::Clock, Proof::Verified, selection, 8, true, early)).disposition = AgeDisposition::Ignored
+    and markAged(fresh, ageInput(AgeKind::CacheInvalidation, Proof::Verified, selection, 9, true, due)).disposition = AgeDisposition::Ignored
+    and markAged(fresh, ageInput(AgeKind::CacheInvalidation, Proof::Verified, selectionKey(1, 20, 4), 8, true, due)).disposition = AgeDisposition::Ignored
+    and markAged(fresh, ageInput(AgeKind::CacheInvalidation, Proof::Verified, selection, 8, false, due)).disposition = AgeDisposition::Ignored
+    and markAged(fresh, ageInput(AgeKind::CacheInvalidation, Proof::WrongIssuer, selection, 8, true, due)).disposition = AgeDisposition::Ignored
     and requestRefresh(Phase::Selected, true, 6, due)
     and not requestRefresh(Phase::Selected, true, 6, unset)
     and not requestRefresh(Phase::Selected, false, 6, due)
     and not requestRefresh(Phase::Fetching, true, 6, due)
+}
+
+function retiredAgeDeadlineTraces using v(): Boolean pure {
+  let selection: SelectionKey = selectionKey(1, 20, 3) in
+  let scopeRef: ScopeKey = scopeKey(7, 2) in
+  let noPrevious: LastGood = LastGood {scopeRef: scopeRef, proof: Proof::Unknown, observation: 0, figures: false} in
+  let firstRead: ReadKey = readKey(selection, scopeRef, 4, 17) in
+  let refresh: ReadKey = readKey(selection, scopeRef, 5, 18) in
+  let fetching: AgingView = attachAgingRead(initialAgingView(selection), firstRead, 52) in
+  let full: Reading = reading(ResultKind::Rows, Proof::Verified, firstRead, true, 2, 2, false, false) in
+  let fresh: AgingView = installAgingReading(fetching, firstRead, full, noPrevious, 8, 6) in
+  let inFlight: AgingView = attachAgingRead(fresh, refresh, 53) in
+  let verifiedEmpty: Reading = reading(ResultKind::Rows, Proof::Verified, refresh, true, 2, 0, false, false) in
+  let emptyView: AgingView = installAgingReading(inFlight, refresh, verifiedEmpty, noPrevious, 10, 7) in
+  let failedRead: Reading = reading(ResultKind::Failure, Proof::Verified, firstRead, true, 0, 0, true, false) in
+  let failed: AgingView = installAgingReading(fetching, firstRead, failedRead, noPrevious, 8, 6) in
+  let oldDeadline: Deadline = deadlineProof(true, Proof::Verified, 6, true) in
+  let oldDue: AgeInput = ageInput(AgeKind::Clock, Proof::Verified, selection, 8, false, oldDeadline) in
+  let reboundDue: AgeInput = ageInput(AgeKind::Clock, Proof::Verified, selection, 10, false, oldDeadline) in
+  let sourceKinds: Sequence<AgeKind>[3, 3] =
+    sequence[AgeKind::SeriesExpiry, AgeKind::CacheInvalidation, AgeKind::JournalInvalidation] in
+  inFlight.ageDeadline = 6 and emptyView.projection.phase = Phase::NoData and emptyView.projection.sourceCurrent
+    and emptyView.observation = 10 and emptyView.ageDeadline = 0
+    and markAged(emptyView, oldDue).disposition = AgeDisposition::Ignored
+    and markAged(emptyView, reboundDue).disposition = AgeDisposition::Ignored
+    and markAged(emptyView, reboundDue).view.projection.sourceCurrent
+    and failed.projection.phase = Phase::Failed and failed.observation = 0 and failed.ageDeadline = 0
+    and markAged(failed, oldDue).disposition = AgeDisposition::Ignored
+    and forall(kind in sourceKinds:
+      let aged: AgingOutcome = markAged(emptyView, ageInput(kind, Proof::Verified, selection, 10, true, oldDeadline)) in
+      aged.disposition = AgeDisposition::SourceInvalidated and aged.view.projection.phase = Phase::NoData
+        and aged.view.projection.cause = Cause::Aged and not aged.view.projection.sourceCurrent
+        and aged.view.observation = 10 and aged.view.ageDeadline = 0)
 }
 
 function exitsAndCommandTraces using v(): Boolean pure {
@@ -526,5 +651,6 @@ function ownerAttachmentTraces using v(): Boolean pure {
 
 function checkOperatorView using v(): Boolean pure {
   selectionTraces() and delegationTraces() and readingTraces() and readBindingTraces()
-    and agingTraces() and exitsAndCommandTraces() and localAdmissionTraces() and ownerAttachmentTraces()
+    and agingTraces() and retiredAgeDeadlineTraces() and exitsAndCommandTraces()
+    and localAdmissionTraces() and ownerAttachmentTraces()
 }

@@ -392,7 +392,9 @@ The selector properties below are disjoint outcomes for one original event and s
 
 An authenticated explicit input or verified local refresh due input first reserves the exact active read attempt under the current session/selection fence and requests Board M50 through the typed shared-read permission. An identical active attempt joins without another request. An occupied, uncertain, wrong-cut or closed projection cannot reserve a replacement. Only then can Board's E222 attach its exact original SourceRun. The local request key, reserved attempt and authenticated owner record must join. E222 alone cannot allocate a local read attempt, call M50, act as a clock, or start provider access. An authorized M50 chain can return E229 after recording E222 without acquiring a live provider reservation. Hold results arriving before the matching E222 until the original Board record is verified.
 
-Each displayed-age clock row lists an eligible result kind whose verified Fresh or Partial installation can anchor that logical clock. Only one instance for a displayed observation is current. Installing another observation replaces it. Refresh begins on the selected E264 branch. It expires only as local M65-RefreshDue and advances at most once for the exact current configured deadline when its original disposition is recorded. The Board receipt consumes no client clock. Authenticated current contact supersedes the idle clock. Clock binding alone supplies neither a duration nor a run. D-129, D-130 and D-131 leave values unset.
+Each displayed-age clock row lists an eligible result kind whose verified Fresh or Partial installation can anchor that logical clock. E486 consumes the exact current instance for the displayed observation once. Fetching or Stale can retain that same reading and its still-current deadline. Installing a different observation or ceasing to display the reading retires the deadline. NoData installs verified empty evidence without a new deadline, and Failed has no authorized displayed reading. E262, E230 and E240 can independently age exact verified-empty evidence and remove its current-empty assertion. A qualified source invalidation leaves any still-bound D-129 instance unspent.
+
+Refresh begins on the selected E264 branch. It expires only as local M65-RefreshDue and advances at most once for the exact current configured deadline when its original disposition is recorded. The Board receipt consumes no client clock. Authenticated current contact supersedes the idle clock. Clock binding alone supplies neither a duration nor a run. D-129, D-130 and D-131 leave values unset.
 
 ```mermaid
 stateDiagram-v2
@@ -788,7 +790,7 @@ self.read_disposition = "unselected"
 
 ### age_verified_e486
 
-Authenticated exact displayed reading and active selection revision. A verified due E486 with the current configured clock instance, or attributable E262/E230/E240 invalidation on a bound reading dependency.
+Authenticated due E486 binds the exact displayed reading and active selection revision to their current, configured, unspent D-129 instance. Only this clock proof authorizes consumption.
 
 ```filament
 self.age_disposition = "verified"
@@ -796,7 +798,7 @@ self.age_disposition = "verified"
 
 ### age_verified_e262
 
-Authenticated exact displayed reading and active selection revision. A verified due E486 with the current configured clock instance, or attributable E262/E230/E240 invalidation on a bound reading dependency.
+Authenticated E262 joins the series and prior sample time to the exact displayed observation and active selection revision.
 
 ```filament
 self.age_disposition = "verified"
@@ -804,7 +806,7 @@ self.age_disposition = "verified"
 
 ### age_verified_e230
 
-Authenticated exact displayed reading and active selection revision. A verified due E486 with the current configured clock instance, or attributable E262/E230/E240 invalidation on a bound reading dependency.
+Authenticated E230 joins the entity and key, previous provider generation and authorized successor to the exact displayed observation and active selection revision.
 
 ```filament
 self.age_disposition = "verified"
@@ -812,7 +814,7 @@ self.age_disposition = "verified"
 
 ### age_verified_e240
 
-Authenticated exact displayed reading and active selection revision. A verified due E486 with the current configured clock instance, or attributable E262/E230/E240 invalidation on a bound reading dependency.
+Authenticated E240 joins the original append identity and sequence to an affected dependency of the exact displayed observation and active selection revision.
 
 ```filament
 self.age_disposition = "verified"
@@ -1214,13 +1216,13 @@ Pre: read_unselected_e229
 
 ### stale_age
 
-Draft T14. E486. Mark only the exact bound observation old while retaining its original age and coverage.
+Draft T14. E486. Consume the exact deadline and mark its bound observation old while retaining original age and coverage.
 
 Pre: age_verified_e486
 
 ### remember_aged_age
 
-Draft T15. E486. Preserve lifecycle and mark only exact bound prior evidence aged. No replacement data or empty assertion.
+Draft T15. E486. Consume the exact deadline and mark its still-displayed observation aged while preserving Fetching or Stale.
 
 Pre: age_verified_e486
 
@@ -1501,9 +1503,7 @@ Pre: guard_ignore_due_refresh
 | Fresh | Stale | stale_age | age_verified_e486 | |
 | Partial | Stale | stale_age | age_verified_e486 | |
 | Fetching | Fetching | remember_aged_age | age_verified_e486 | |
-| NoData | NoData | remember_aged_age | age_verified_e486 | |
 | Stale | Stale | remember_aged_age | age_verified_e486 | |
-| Failed | Failed | remember_aged_age | age_verified_e486 | |
 | Fresh | Fresh | ignore_aging_age | age_ignored_e486 | |
 | Partial | Partial | ignore_aging_age | age_ignored_e486 | |
 | Fetching | Fetching | ignore_aging_age | age_ignored_e486 | |
