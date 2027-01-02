@@ -15,7 +15,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use uuid::Uuid;
 
 use crate::application::Application;
-use crate::owners::{Invocation, Owners, Peer};
+use crate::owners::{Invocation, Owners, PanelOwners, Peer};
 use crate::wire::{Answer, Code, FRAME_LIMIT, PROTOCOL, Request, Response};
 
 const IPC_TIMEOUT: Duration = Duration::from_secs(2);
@@ -42,13 +42,32 @@ pub struct Server {
 impl Server {
     /// Bind the explicit service once in a user-owned private directory.
     pub fn bind(root: &Path, owners: Arc<dyn Owners>) -> Result<Self, Code> {
+        Self::bind_with(root, |_, _| Ok(owners))
+    }
+
+    /// Bind the installed service with its versioned, kernel-user-bound local client registry.
+    pub fn bind_panel(root: &Path) -> Result<Self, Code> {
+        Self::bind_with(root, |db, uid| {
+            let owners: Arc<dyn Owners> = Arc::new(PanelOwners::open(db, uid)?);
+            Ok(owners)
+        })
+    }
+
+    fn bind_with(
+        root: &Path,
+        owners: impl FnOnce(&Path, u32) -> Result<Arc<dyn Owners>, Code>,
+    ) -> Result<Self, Code> {
         let uid = geteuid().as_raw();
         if uid == 0 || !root.is_absolute() {
             return Err(Code::Transport);
         }
         let mut builder = DirBuilder::new();
         builder.recursive(true).mode(0o700);
-        builder.create(root).map_err(|_| Code::Transport)?;
+        match builder.create(root) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(_) => return Err(Code::Transport),
+        }
         let metadata = fs::symlink_metadata(root).map_err(|_| Code::Transport)?;
         if !metadata.is_dir()
             || metadata.uid() != uid
@@ -98,6 +117,7 @@ impl Server {
             .custom_flags(OFlag::O_NOFOLLOW.bits())
             .open(&db)
             .map_err(|_| Code::Transport)?;
+        let owners = owners(&db, uid)?;
         let app = Application::open(&db, owners)?;
         let path = root.join(SOCKET);
         match fs::symlink_metadata(&path) {

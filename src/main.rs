@@ -2,12 +2,10 @@
 use std::io::{self, Read};
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::Arc;
 use std::time::Duration;
 
 use factory_panel::{
     ingress,
-    owners::HeldOwners,
     wire::{Code, FRAME_LIMIT, Request},
 };
 
@@ -34,7 +32,7 @@ fn launch() -> Result<(), Code> {
     }
     match mode.to_str() {
         Some("serve") => {
-            let mut server = ingress::Server::bind(&root, Arc::new(HeldOwners))?;
+            let mut server = ingress::Server::bind_panel(&root)?;
             loop {
                 match server.step() {
                     Ok(true) => (),
