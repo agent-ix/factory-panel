@@ -7,5 +7,6 @@ export const USER_COMMANDS = [
   '/factory use <modules> · Choose band modules',
   '/factory reset · Return to the declared default',
   '/factory show · Show the current scope and owner status',
-  '/factory show fetch · Show original action and owner handoff status',
+  '/factory show fetch · Show fetch counters when a metrics owner is attached',
+  '/factory show actions · Show original action and owner handoff status',
 ]

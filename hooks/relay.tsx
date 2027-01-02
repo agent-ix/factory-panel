@@ -21,7 +21,7 @@ export function commandControl($: EngineInterface, e: RenderInput, projection: P
       return
     }
     const intent: Command = target.kind === 'message' ? { ...target, text: draft.text } : { ...target, decision: draft.text }
-    const result = await act($, { kind: 'command', view: projection.view, expected: projection.selection_revision, intent })
+    const result = await act($, { kind: 'command', view: projection.view, expected: projection.selection_revision, intent, intent_id: crypto.randomUUID() })
     notice(answerText(result))
     if (result.kind === 'action') drafts.delete(key)
     await acknowledge($, result)

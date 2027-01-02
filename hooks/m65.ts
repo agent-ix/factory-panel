@@ -21,9 +21,9 @@ export type Command = (Extract<RowAction, { kind: 'message' }> & { text: string 
   | (Extract<RowAction, { kind: 'answer' }> & { decision: string })
 export type Choice = { choices?: string[]; teams?: string[]; hosts?: string[]; reset?: boolean }
 export type Action = { kind: 'open'; view_kind: Seat; slot: string; open_id: string }
-  | { kind: 'select'; view: string; expected: number; intent: Choice }
-  | { kind: 'refresh' | 'close'; view: string; expected: number }
-  | { kind: 'command'; view: string; expected: number; intent: Command }
+  | { kind: 'select'; view: string; expected: number; intent: Choice; intent_id: string }
+  | { kind: 'refresh' | 'close'; view: string; expected: number; intent_id: string }
+  | { kind: 'command'; view: string; expected: number; intent: Command; intent_id: string }
 export type ActionRecord = {
   id: string
   action: Action

@@ -6,6 +6,7 @@ use std::path::Path;
 use std::sync::Mutex;
 use uuid::Uuid;
 
+use ix_trace_rs::implements;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use crate::m65::{evidence::*, model::*};
@@ -302,6 +303,7 @@ impl PanelOwners {
 }
 
 impl Owners for PanelOwners {
+    #[implements("FR-1620-AC-1")]
     fn attest(&self, invocation: Invocation, request: &Request) -> Fact<Attestation> {
         if invocation.peer.uid != self.uid || invocation.challenge.is_nil() {
             return Fact::Disproved(Reason::new(Cause::Forbidden, Owner::Panel));

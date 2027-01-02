@@ -12,7 +12,7 @@ export async function choose($: EngineInterface, view: Seat, intent: Choice): Pr
   const opened = await openLogical($, view)
   if (opened.kind !== 'projection' || opened.projection === null) return answerText(opened)
   const { view: session, selection_revision } = opened.projection
-  const result = await act($, { kind: 'select', view: session, expected: selection_revision, intent })
+  const result = await act($, { kind: 'select', view: session, expected: selection_revision, intent, intent_id: crypto.randomUUID() })
   $.ui.invalidate('ui.render')
   await acknowledge($, result)
   return answerText(result)
@@ -23,8 +23,8 @@ export async function refresh($: EngineInterface, view: Seat): Promise<string> {
   if (opened.kind !== 'projection' || opened.projection === null) return answerText(opened)
   const { view: session, selection_revision, phase } = opened.projection
   const result = await act($, phase === 'Unselected'
-    ? { kind: 'select', view: session, expected: selection_revision, intent: { choices: [] } }
-    : { kind: 'refresh', view: session, expected: selection_revision })
+    ? { kind: 'select', view: session, expected: selection_revision, intent: { choices: [] }, intent_id: crypto.randomUUID() }
+    : { kind: 'refresh', view: session, expected: selection_revision, intent_id: crypto.randomUUID() })
   $.ui.invalidate('ui.render')
   await acknowledge($, result)
   return answerText(result)
@@ -37,6 +37,9 @@ export async function runFactory($: EngineInterface, options: Options, args: str
   if (verb === 'help' && value === '') return help
   if (verb === 'show' && value === '') return answerText(await lookup($, 'scope'))
   if (verb === 'show' && value === 'fetch') {
+    return 'Fetch counters are unavailable: no metrics owner is attached to this Panel session.'
+  }
+  if (verb === 'show' && value === 'actions') {
     const result = await rpc($, { call: 'resume' })
     if (result.kind !== 'actions') return answerText(result)
     return result.actions.map(action => `${action.action.kind} · ${answerText({ kind: 'action', action })}`).join('\n') || 'No pending actions.'

@@ -13,11 +13,11 @@ use crate::wire::{Action, ActionRecord, Code, Disposition, EffectStatus};
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS views (id TEXT PRIMARY KEY, client TEXT NOT NULL, kind TEXT NOT NULL, slot TEXT NOT NULL, phase TEXT NOT NULL, data TEXT NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS live_slots ON views(client, kind, slot) WHERE phase != 'Closed';
-CREATE TABLE IF NOT EXISTS actions (id TEXT PRIMARY KEY, client TEXT NOT NULL, action TEXT NOT NULL, outcome TEXT NOT NULL, acknowledged INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS actions (id TEXT PRIMARY KEY, client TEXT NOT NULL, action TEXT NOT NULL, outcome TEXT NOT NULL, acknowledged INTEGER NOT NULL DEFAULT 0, intent_id TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, original TEXT NOT NULL, operation TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS inbox (id TEXT PRIMARY KEY, view_id TEXT NOT NULL, original TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS outbox (lookup TEXT PRIMARY KEY, intent TEXT NOT NULL, phase TEXT NOT NULL, status TEXT NOT NULL);
-PRAGMA user_version = 1;";
+";
 const MAX_PENDING: u32 = 128;
 
 pub(crate) struct Store {
@@ -81,12 +81,58 @@ impl Store {
         let schema: i32 = db
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .map_err(fail)?;
-        if !matches!(schema, 0 | 1) {
+        if !matches!(schema, 0 | 1 | 2) {
             return Err(Code::Store);
         }
         db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")
             .map_err(fail)?;
         db.execute_batch(SCHEMA).map_err(fail)?;
+        if schema < 2 {
+            let has_intent_id = {
+                let mut stmt = db.prepare("PRAGMA table_info(actions)").map_err(fail)?;
+                let columns = stmt
+                    .query_map([], |row| row.get::<_, String>(1))
+                    .map_err(fail)?;
+                columns
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(fail)?
+                    .iter()
+                    .any(|column| column == "intent_id")
+            };
+            if !has_intent_id {
+                db.execute_batch(
+                    "ALTER TABLE actions ADD COLUMN intent_id TEXT NOT NULL DEFAULT '';",
+                )
+                .map_err(fail)?;
+            }
+            let tx = db.unchecked_transaction().map_err(fail)?;
+            let legacy = {
+                let mut stmt = tx
+                    .prepare("SELECT id, action FROM actions ORDER BY rowid")
+                    .map_err(fail)?;
+                stmt.query_map([], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                })
+                .map_err(fail)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(fail)?
+            };
+            for (id, encoded) in legacy {
+                let mut action: Action = decode(encoded)?;
+                if action.intent_id().is_nil() {
+                    action.set_intent_id(Uuid::new_v4());
+                }
+                let encoded = encode(&action)?;
+                tx.execute(
+                    "UPDATE actions SET action=?1, intent_id=?2 WHERE id=?3",
+                    params![encoded, action.intent_id().to_string(), id],
+                )
+                .map_err(fail)?;
+            }
+            tx.execute_batch("CREATE UNIQUE INDEX IF NOT EXISTS action_intents ON actions(client,intent_id); PRAGMA user_version = 2;")
+                .map_err(fail)?;
+            tx.commit().map_err(fail)?;
+        }
         Ok(Self { db })
     }
 
@@ -121,16 +167,20 @@ impl Store {
 
     pub fn prepare(&self, client: &str, action: Action) -> Result<ActionRecord, Code> {
         let encoded_action = encode(&action)?;
-        let original: Option<String> = self
+        let intent_id = action.intent_id().to_string();
+        let original: Option<(String, String)> = self
             .db
             .query_row(
-                "SELECT id FROM actions WHERE client = ?1 AND action = ?2 ORDER BY rowid LIMIT 1",
-                params![client, encoded_action],
-                |row| row.get(0),
+                "SELECT id, action FROM actions WHERE client = ?1 AND intent_id = ?2",
+                params![client, intent_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .optional()
             .map_err(fail)?;
-        if let Some(original) = original {
+        if let Some((original, original_action)) = original {
+            if original_action != encoded_action {
+                return Err(Code::Conflict);
+            }
             let id = Uuid::parse_str(&original).map_err(fail)?;
             return self.action(client, ActionId(id));
         }
@@ -149,12 +199,13 @@ impl Store {
         let disposition = Disposition::Prepared;
         self.db
             .execute(
-                "INSERT INTO actions(id,client,action,outcome) VALUES(?1,?2,?3,?4)",
+                "INSERT INTO actions(id,client,action,outcome,intent_id) VALUES(?1,?2,?3,?4,?5)",
                 params![
                     id.0.to_string(),
                     client,
                     encoded_action,
-                    encode(&disposition)?
+                    encode(&disposition)?,
+                    intent_id
                 ],
             )
             .map_err(fail)?;

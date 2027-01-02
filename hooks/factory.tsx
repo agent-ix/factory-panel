@@ -48,7 +48,7 @@ export function registerPanes(on: On): void {
             notice($, projection?.view ?? id, await refresh($, id))
           }} />
           {projection !== null && projection.phase !== 'Closed' && <Button key="close-view" plain label="Close view" onPress={async () => {
-            const result = await act($, { kind: 'close', view: projection.view, expected: projection.selection_revision })
+            const result = await act($, { kind: 'close', view: projection.view, expected: projection.selection_revision, intent_id: crypto.randomUUID() })
             notice($, projection.view, answerText(result))
             if (result.kind === 'action' && result.action.disposition.status === 'applied' && result.action.disposition.operation === 'close_view') await $.ui.close({ id })
             await acknowledge($, result)

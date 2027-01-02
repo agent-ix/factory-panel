@@ -40,19 +40,29 @@ pub enum Action {
         view: ViewId,
         expected: Revision,
         intent: SelectionIntent,
+        /// Stable identity for retries of this user intent; a fresh intent gets a new ID.
+        #[serde(default)]
+        intent_id: Uuid,
     },
     Refresh {
         view: ViewId,
         expected: Revision,
+        /// Stable identity for retries of this user intent; a fresh refresh gets a new ID.
+        #[serde(default)]
+        intent_id: Uuid,
     },
     Command {
         view: ViewId,
         expected: Revision,
         intent: Command,
+        #[serde(default)]
+        intent_id: Uuid,
     },
     Close {
         view: ViewId,
         expected: Revision,
+        #[serde(default)]
+        intent_id: Uuid,
     },
 }
 
@@ -64,6 +74,26 @@ impl Action {
             | Self::Refresh { view, .. }
             | Self::Command { view, .. }
             | Self::Close { view, .. } => Some(*view),
+        }
+    }
+
+    pub(crate) fn intent_id(&self) -> Uuid {
+        match self {
+            Self::Open { open_id, .. } => *open_id,
+            Self::Select { intent_id, .. }
+            | Self::Refresh { intent_id, .. }
+            | Self::Command { intent_id, .. }
+            | Self::Close { intent_id, .. } => *intent_id,
+        }
+    }
+
+    pub(crate) fn set_intent_id(&mut self, id: Uuid) {
+        match self {
+            Self::Open { open_id, .. } => *open_id = id,
+            Self::Select { intent_id, .. }
+            | Self::Refresh { intent_id, .. }
+            | Self::Command { intent_id, .. }
+            | Self::Close { intent_id, .. } => *intent_id = id,
         }
     }
 

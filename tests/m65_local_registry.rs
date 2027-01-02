@@ -16,6 +16,8 @@ use rusqlite::Connection;
 use tempfile::tempdir;
 use uuid::Uuid;
 
+use ix_trace_rs::trace;
+
 fn request(root: &std::path::Path, input: Call) -> Response {
     ingress::request(
         root,
@@ -29,6 +31,7 @@ fn request(root: &std::path::Path, input: Call) -> Response {
 }
 
 #[test]
+#[trace("FR-1620-AC-1")]
 fn production_ingress_uses_versioned_uid_registry_and_replays_original_action() {
     let dir = tempdir().unwrap();
     let root = dir.path().join("panel-state");
@@ -130,11 +133,77 @@ fn production_ingress_uses_versioned_uid_registry_and_replays_original_action() 
     assert!(stored.selection.is_none());
     assert!(stored.age.is_none() && stored.refresh.is_none() && stored.idle.is_none());
 
+    let refresh_id = Uuid::new_v4();
+    let first_refresh = Action::Refresh {
+        view: *view,
+        expected: factory_panel::m65::model::Revision(0),
+        intent_id: refresh_id,
+    };
+    let Answer::Action {
+        action: first_attempt,
+    } = request(
+        &root,
+        Call::Prepare {
+            action: first_refresh.clone(),
+        },
+    )
+    .answer
+    else {
+        panic!("first refresh intent should be prepared")
+    };
+    let Answer::Action {
+        action: retried_attempt,
+    } = request(
+        &root,
+        Call::Prepare {
+            action: first_refresh.clone(),
+        },
+    )
+    .answer
+    else {
+        panic!("refresh retry should recover the original action")
+    };
+    assert_eq!(retried_attempt.id, first_attempt.id);
+    assert!(matches!(
+        request(
+            &root,
+            Call::Prepare {
+                action: Action::Close {
+                    view: *view,
+                    expected: factory_panel::m65::model::Revision(0),
+                    intent_id: refresh_id,
+                },
+            },
+        )
+        .answer,
+        Answer::Error {
+            code: factory_panel::wire::Code::Conflict
+        }
+    ));
+    let Answer::Action {
+        action: fresh_attempt,
+    } = request(
+        &root,
+        Call::Prepare {
+            action: Action::Refresh {
+                view: *view,
+                expected: factory_panel::m65::model::Revision(0),
+                intent_id: Uuid::new_v4(),
+            },
+        },
+    )
+    .answer
+    else {
+        panic!("fresh refresh intent should be prepared separately")
+    };
+    assert_ne!(fresh_attempt.id, first_attempt.id);
+
     stop.store(true, Ordering::Release);
     worker.join().unwrap();
 }
 
 #[test]
+#[trace("FR-1620-AC-1")]
 fn production_registry_keeps_board_selection_unknown_and_denies_relay_commands() {
     let dir = tempdir().unwrap();
     let root = dir.path().join("panel-state");
@@ -183,6 +252,7 @@ fn production_registry_keeps_board_selection_unknown_and_denies_relay_commands()
         view,
         expected: factory_panel::m65::model::Revision(0),
         intent: Default::default(),
+        intent_id: Uuid::new_v4(),
     };
     let Answer::Action { action: pending } = request(
         &root,
@@ -220,6 +290,7 @@ fn production_registry_keeps_board_selection_unknown_and_denies_relay_commands()
             },
             text: "not authorized by local registry".into(),
         },
+        intent_id: Uuid::new_v4(),
     };
     assert!(matches!(
         request(&root, Call::Prepare { action: command }).answer,
@@ -262,6 +333,7 @@ fn production_registry_keeps_board_selection_unknown_and_denies_relay_commands()
 }
 
 #[test]
+#[trace("FR-1620-AC-1")]
 fn production_panel_owner_refuses_an_invocation_from_another_uid() {
     let dir = tempdir().unwrap();
     let db_path = dir.path().join("views.sqlite3");

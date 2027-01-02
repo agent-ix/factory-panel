@@ -220,6 +220,7 @@ fn select_default(app: &mut Application, view: ViewId) {
             view,
             expected: Revision(0),
             intent: SelectionIntent::default(),
+            intent_id: Uuid::new_v4(),
         },
     );
     assert!(matches!(result.disposition, Disposition::Applied { .. }));
@@ -260,6 +261,7 @@ fn original_operator_action_recovers_after_restart_without_a_second_handoff() {
         view,
         expected: Revision(1),
         intent: intent.clone(),
+        intent_id: Uuid::new_v4(),
     };
     let missing_reply = submit(&mut app_before, action.clone());
     let Disposition::Applied {
@@ -288,6 +290,7 @@ fn original_operator_action_recovers_after_restart_without_a_second_handoff() {
             recipient: r(Owner::M17, "other"),
             text: "Changed".into(),
         },
+        intent_id: Uuid::new_v4(),
     };
     assert_eq!(
         call(
@@ -372,6 +375,7 @@ fn overtaking_result_survives_restart_and_requires_exact_receipt() {
             Action::Refresh {
                 view,
                 expected: Revision(1),
+                intent_id: Uuid::new_v4(),
             },
         );
         before.tick().unwrap();
@@ -495,6 +499,7 @@ fn restart_without_a_seat_drives_exact_clock_and_close_fences_ready_work() {
             view,
             expected: Revision(1),
             intent: command,
+            intent_id: Uuid::new_v4(),
         },
     );
     assert_eq!(ready.effect_status, Some(EffectStatus::Ready));
@@ -503,6 +508,7 @@ fn restart_without_a_seat_drives_exact_clock_and_close_fences_ready_work() {
         Action::Close {
             view,
             expected: Revision(1),
+            intent_id: Uuid::new_v4(),
         },
     );
     after.tick().unwrap();
