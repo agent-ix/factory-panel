@@ -16,6 +16,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** M65 submits one typed identity or the configured default in each protected selection. Ordered input and `all` can request qualifying constituent views or a declared aggregate, with no wildcard scope. M03 authorizes and resolves the exact scope. Older direct Board CLI discovery and selector caching examples are superseded. [M65 view authority](../machines/FR-1620.md)
+
 The user's scope choice for a pane SHALL be `all`, or an ordered list of refs that ix-board resolves from names or refs, stored as refs and shown by their names.
 
 ## Context

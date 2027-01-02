@@ -16,6 +16,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** `all` and team and host filters apply to the authorized projection. A missing session identity or owner binding displays an attributable unavailable status with no broader data. Earlier fallback examples that display every lane or host on identity failure are superseded. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL narrow the hosts, scopes, tickets and lanes it shows to the selection made for each.
 
 ## Behavior

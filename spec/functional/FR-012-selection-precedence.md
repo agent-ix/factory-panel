@@ -14,6 +14,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** For protected scope selection, M65 applies explicit choice, current authorized lead instruction, and configured program default in that order. Unknown higher-priority evidence holds the request. Lower-priority selection and the `all` presentation control confer no independent scope. Independent presentation choices remain valid. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL decide each feature from the highest source that selects it.
 
 ## Behavior

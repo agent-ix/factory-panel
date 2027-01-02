@@ -16,6 +16,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** M65 hands off a declared source operation and key manifest to M50. The shared source layer selects batching, admission, provider requests and terminal dispositions. Per-project command examples document the former client strategy and grant no provider access. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL request the progress of all healthy projects of a scope in one ix-board call, and remember a selector that ix-board cannot answer, so that a large scope costs one call per refresh and a project with bad data costs the others nothing.
 
 ## Behavior

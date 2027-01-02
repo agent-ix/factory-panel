@@ -16,6 +16,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** The existing inputs are presentation intent. The native M65 client prepares and submits protected choices and renders the exact winning or refused outcome. Prior choice files and lane placement are not authoritative inputs. Invalid input is visible and cannot widen scope. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL let the user choose the modules, scope, teams and hosts of a pane from `/factory`, and the choice outranks every other source.
 
 ## Behavior

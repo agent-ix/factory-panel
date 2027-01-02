@@ -16,6 +16,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** The watch input requests a canonical M65 program selection. M03 establishes current program authority. Watching cannot bypass scope, select a synthetic program or take precedence over a higher authorized choice. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL let a session that is not a placed lead, such as one outside herdr or one in the desktop app, watch a program by its own choice. A surface that attaches, interactive or not, draws and opens the panes.
 
 ## Behavior

@@ -14,6 +14,8 @@ relationships:
 
 ## Description
 
+**M65 cutover.** M65 owns the source lifecycle shown to the operator. Fresh, Partial, NoData, Stale and Failed come from its authorized observation, coverage and failure dispositions. Aged empty evidence renders as aged evidence. An unverified read or an unknown owner contributes no figures. The presentation requirements here apply to the qualified projection. [M65 view authority](../machines/FR-1620.md)
+
 The mod SHALL show a missing, failed or old source as missing, or as old with its age, with its reason, in the band and in the detail views.
 
 ## Behavior
